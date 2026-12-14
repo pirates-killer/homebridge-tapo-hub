@@ -148,6 +148,33 @@ test('several targets on one dial: each moves on every notch; old single target 
   assert.equal(pb.describe(), 'right → TV up + Bar up, left → nothing');
 });
 
+test('hub watcher: after a button event it follows that button closely, others keep the normal pace', async () => {
+  const { HubWatcher } = require('../lib/hubwatch');
+  const logs = { A: [{ id: 1, event: 'singleClick' }], M: [{ id: 1, event: 'motion' }] };
+  const calls = { A: 0, M: 0 };
+  const hub = { triggerLogs: async (id) => {calls[id]++; return logs[id];} };
+  const w = new HubWatcher(hub, { intervalMs: 300, hotMs: 500, hotGapMs: 20 });
+  w.watch('A', 'button');
+  w.watch('M', 'motion');
+  const seen = [];
+  w.on('event', (e) => seen.push(`${e.childId}:${e.type}`));
+  w.start();
+  await new Promise((r) => setTimeout(r, 100));
+  logs.A = [...logs.A, { id: 2, event: 'singleClick' }];
+  await new Promise((r) => setTimeout(r, 350)); // the next full round (t≈300) sees it, then A is hot
+  const a0 = calls.A, m0 = calls.M;
+  await new Promise((r) => setTimeout(r, 300));
+  const hotA = calls.A - a0, hotM = calls.M - m0;
+  await new Promise((r) => setTimeout(r, 700)); // hot period over: back to normal
+  const a1 = calls.A;
+  await new Promise((r) => setTimeout(r, 600));
+  w.stop();
+  assert.deepEqual(seen, ['A:single']);
+  assert.ok(hotA >= 8, `hot button polled ${hotA}x in 300 ms`);
+  assert.ok(hotM <= 2, `motion polled ${hotM}x in 300 ms`);
+  assert.ok(calls.A - a1 <= 3, `idle button polled ${calls.A - a1}x in 600 ms`);
+});
+
 test('kasa-python move: config swap keeps the child bridge and login; cache adopted only after the swap', () => {
   const fs = require('node:fs');
   const os = require('node:os');
