@@ -42,7 +42,8 @@ class ButtonAccessory extends BaseAccessory {
       for (const [svc, idx] of [[this.right, 2], [this.left, 3]]) {
         svc.getCharacteristic(SPE).setProps({ validValues: [SPE.SINGLE_PRESS] });
         svc.setCharacteristic(Characteristic.ServiceLabelIndex, idx);
-        svc.setCharacteristic(Characteristic.Name, idx === 2 ? 'Turn right' : 'Turn left');
+        // name only once: never overwrite what the user renamed it to in Home
+        if (!svc.getCharacteristic(Characteristic.Name).value) {svc.setCharacteristic(Characteristic.Name, idx === 2 ? 'Turn right' : 'Turn left');}
       }
     } else {
       for (const sub of ['right', 'left']) {
