@@ -1,0 +1,55 @@
+# All options <span class="badge adv">advanced</span>
+
+The settings page writes everything for you. This page is for people who edit `config.json` by
+hand.
+
+```json
+{
+  "platform": "TapoHub",
+  "name": "Tapo Hub",
+  "accounts": [
+    { "name": "Me", "email": "me@example.com", "password": "secret" },
+    { "name": "Partner", "email": "partner@example.com", "password": "secret2" }
+  ],
+  "devices": [
+    { "id": "<device id>", "hidden": true }
+  ],
+  "buttons": [
+    {
+      "id": "<button id>",
+      "turnButtons": true,
+      "rotate": { "mode": "level", "step": 10, "offAtMin": true, "target": { "type": "tapo", "id": "<device id>" } }
+    }
+  ],
+  "_bridge": { "username": "0E:AA:BB:CC:DD:EE", "port": 51900 }
+}
+```
+
+## Platform options
+
+| Option | Default | What it does |
+|---|---|---|
+| `accounts` | — | TP-Link accounts: `email`, `password`, optional `name`. Each device is matched to its owner. |
+| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home). |
+| `buttons` | — | Per S200 button: `id`, `turnButtons`, `rotate` (below). |
+| `hosts` | — | Extra IP addresses to check, for networks that block discovery. |
+| `pollSeconds` | `3` | How often plugs and bulbs are read (1–60). |
+| `buttonPollMs` | `400` | How often hubs are asked for button presses and motion (150–5000). |
+| `discoverySeconds` | `120` | How often the network is searched for new or moved devices (min. 30). |
+| `sweep` | `true` | Also ask every address of the local network directly (mesh Wi-Fi). |
+| `powerThreshold` | `2` | Watts above which a plug shows *In Use*. |
+| `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears. |
+| `homebridgeConfigPath` | Homebridge's own | Where to find the bridges for [dial targets](advanced/dial.md). |
+
+Device and button ids are shown by the settings page (it writes them for you); they are the ids the
+devices report themselves.
+
+## `buttons[].rotate`
+
+| Option | Default | What it does |
+|---|---|---|
+| `mode` | `level` | `level`: step a value. `press`: press a switch per notch. |
+| `target` | — | `level` mode: what to change ([targets](advanced/dial.md)). |
+| `step` | `10` | `level` mode: change per notch, in % of the range. |
+| `offAtMin` | `true` | `level` mode: turning left at the minimum switches off. |
+| `right`, `left` | — | `press` mode: the switch pressed per notch in each direction. |

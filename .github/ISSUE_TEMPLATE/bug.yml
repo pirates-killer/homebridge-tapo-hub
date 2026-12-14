@@ -1,0 +1,25 @@
+name: Problem report
+description: Something doesn't work as expected
+body:
+  - type: input
+    id: model
+    attributes: { label: "Device model(s)", placeholder: "P110, L530E, H100 + S200B…" }
+    validations: { required: true }
+  - type: input
+    id: firmware
+    attributes: { label: "Firmware version (Tapo app → device → Settings → Firmware)", placeholder: "1.4.1 Build 240314" }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: "Tapo Hub / Homebridge / Node.js versions", placeholder: "0.1.0 / 2.5.1 / 24.x" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you expect?" }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Homebridge log lines starting with [Tapo Hub], ideally with Homebridge debug mode on. Remove e-mail addresses.
+      render: text

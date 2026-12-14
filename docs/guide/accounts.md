@@ -1,0 +1,16 @@
+# Shared devices and several accounts <span class="badge user">everyone</span>
+
+A Tapo device only accepts the login of **the account that owns it**. When someone shares a device
+with you in the Tapo app, it still belongs to their account.
+
+So if your partner set up the bedroom lamp and shared it with you, add **both accounts** in step 1 of
+the settings. Tapo Hub works out which device belongs to which account by itself, **without trying
+wrong passwords** on your devices (a device can lock you out after several failed logins).
+
+- The settings page shows the owning account of every device in the **Account** column.
+- **owner's account missing** means a device belongs to an account that isn't in the list.
+- Passwords are stored in Homebridge's config, like every other plugin's settings, and are only used
+  to log in to your devices on your own network.
+
+?> Cameras are the exception: they will use a separate local **Camera Account** that the owner creates
+in the Tapo app. Camera support is planned for a later version.

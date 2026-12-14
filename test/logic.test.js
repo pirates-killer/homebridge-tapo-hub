@@ -1,0 +1,157 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { newEntries, normaliseEntry, HubWatcher } = require('../lib/hubwatch');
+const { stepValue, RotationBinding } = require('../lib/rotation');
+const { shortType, bridgesFromConfig } = require('../lib/homekit-remote');
+const { kindOf, b64 } = require('../lib/device');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+test('trigger log cursor: baseline, new events in order, no replay, log reset', () => {
+  const logs = [{ id: 12, event: 'singleClick' }, { id: 11, event: 'doubleClick' }, { id: 10, event: 'singleClick' }];
+  let r = newEntries(logs, null);
+  assert.deepEqual(r.events, []);
+  assert.equal(r.cursor, 12);
+  r = newEntries([{ id: 14, event: 'rotation' }, { id: 13, event: 'singleClick' }, ...logs], 12);
+  assert.deepEqual(r.events.map((e) => e.id), [13, 14]);
+  assert.equal(r.cursor, 14);
+  r = newEntries([{ id: 14 }, { id: 13 }], 14);
+  assert.deepEqual(r.events, []);
+  r = newEntries([{ id: 3 }], 14); // hub log was reset
+  assert.deepEqual(r.events, []);
+  assert.equal(r.cursor, 3);
+});
+
+test('events: click, double, rotation with direction', () => {
+  assert.deepEqual(normaliseEntry({ event: 'singleClick' }), { type: 'single' });
+  assert.deepEqual(normaliseEntry({ event: 'doubleClick' }), { type: 'double' });
+  assert.deepEqual(normaliseEntry({ event: 'rotation', params: { rotate_deg: -60 } }), { type: 'rotate', degrees: -60 });
+  assert.deepEqual(normaliseEntry({ event: 'motion' }), { type: 'motion' });
+});
+
+test('rotation steps: up, down, clamp, turn on from off, off at minimum', () => {
+  assert.equal(stepValue({ current: 50, on: true, degrees: 30, step: 10 }).value, 60);
+  assert.equal(stepValue({ current: 50, on: true, degrees: -90, step: 10 }).value, 20);
+  assert.equal(stepValue({ current: 95, on: true, degrees: 60, step: 10 }).value, 100);
+  const fromOff = stepValue({ current: 80, on: false, degrees: 30, step: 10, min: 1 });
+  assert.equal(fromOff.turnOn, true);
+  assert.ok(fromOff.value > 1 && fromOff.value <= 11);
+  assert.equal(stepValue({ current: 1, on: true, degrees: -30, step: 10, min: 1 }).turnOn, false);
+  assert.equal(stepValue({ current: 1, on: true, degrees: -30, step: 10, min: 1, offAtMin: false }).turnOn, undefined);
+  // fan rotation speed with minStep 25
+  assert.equal(stepValue({ current: 50, on: true, degrees: 30, step: 25, minStep: 25 }).value, 75);
+});
+
+test('rotation binding: merges a burst into few writes on a Tapo bulb', async () => {
+  const writes = [];
+  const dev = { info: { brightness: 50, device_on: true }, setInfo: async (p) => {writes.push(p); await new Promise((r) => setTimeout(r, 20));} };
+  const platform = { tapoDevice: () => dev, deviceChanged: () => {}, log: { warn: (m) => assert.fail(m) } };
+  const b = new RotationBinding({ target: { type: 'tapo', id: 'x' }, platform, step: 10 });
+  b.rotate(30); b.rotate(30); b.rotate(30);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.ok(writes.length <= 2, `writes: ${writes.length}`);
+  assert.equal(writes[writes.length - 1].brightness, 80);
+});
+
+test('rotation binding: HomeKit target sets On first when the light is off', async () => {
+  const calls = [];
+  const values = { 9: 40, 10: false };
+  const remote = { get: async (t) => values[t.iid], set: async (t, v) => {calls.push([t.iid, v]); values[t.iid] = v;} };
+  const platform = { remote, log: { warn: (m) => assert.fail(m) } };
+  const b = new RotationBinding({ target: { type: 'homekit', bridge: 'AA', aid: 2, iid: 9, onIid: 10, kind: 'range', min: 0, max: 100 }, platform, step: 10 });
+  b.rotate(30);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(calls[0], [10, true]);
+  assert.equal(calls[1][0], 9);
+  assert.equal(calls[1][1], 10);
+});
+
+test('hub watcher: emits each new event once', async () => {
+  let logs = [{ id: 5, event: 'singleClick' }];
+  const hub = { triggerLogs: async () => logs };
+  const w = new HubWatcher(hub, { intervalMs: 150 });
+  w.watch('c1', 'button');
+  const got = [];
+  w.on('event', (e) => got.push(e));
+  await w.pollOnce();
+  logs = [{ id: 7, event: 'doubleClick' }, { id: 6, event: 'rotation', params: { rotate_deg: 30 } }, ...logs];
+  await w.pollOnce();
+  await w.pollOnce();
+  assert.deepEqual(got.map((e) => e.type), ['rotate', 'double']);
+});
+
+test('HAP helpers', () => {
+  assert.equal(shortType('00000025-0000-1000-8000-0026BB765291'), '25');
+  assert.equal(shortType('0000007C-0000-1000-8000-0026BB765291'), '7C');
+  assert.equal(shortType('8'), '8');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'th-'));
+  const p = path.join(dir, 'config.json');
+  fs.writeFileSync(p, JSON.stringify({ bridge: { username: 'AA', port: 51826, pin: '031-45-154' }, platforms: [{ platform: 'X', _bridge: { username: 'BB', port: 4000 } }, { platform: 'Y' }] }));
+  const b = bridgesFromConfig(p);
+  assert.deepEqual(b.map((x) => [x.username, x.port, x.pin]), [['AA', 51826, '031-45-154'], ['BB', 4000, '031-45-154']]);
+});
+
+test('device kinds and nickname decoding', () => {
+  assert.equal(kindOf({ type: 'SMART.TAPOPLUG', model: 'P110' }), 'plug');
+  assert.equal(kindOf({ type: 'SMART.TAPOBULB', model: 'L530E' }), 'bulb');
+  assert.equal(kindOf({ type: 'SMART.TAPOHUB', model: 'H100' }), 'hub');
+  assert.equal(kindOf({ model: 'S200D', category: 'subg.trigger.button' }), 'button');
+  assert.equal(kindOf({ model: 'T100' }), 'motion');
+  assert.equal(kindOf({ family: 'kasa', type: 'IOT.SMARTBULB', model: 'KL130' }), 'kasa-bulb');
+  assert.equal(kindOf({ type: 'SMART.IPCAMERA', model: 'C200' }), 'camera');
+  assert.equal(b64(Buffer.from('Kettle').toString('base64')), 'Kettle');
+});
+
+test('press mode: one press per notch, right/left targets, capped', async () => {
+  const { PressBinding, createRotation } = require('../lib/rotation');
+  const sets = [];
+  const platform = { log: { warn: () => {} }, remote: { set: async (t, v) => {sets.push([t.label, v]);} } };
+  const b = new PressBinding({ right: { type: 'homekit', label: 'Brighter', kind: 'bool' }, left: { type: 'homekit', label: 'Dimmer', kind: 'bool' }, platform, gapMs: 5, maxNotches: 3 });
+  b.rotate(300); // 10 notches in one event: capped to 3
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(sets, [['Brighter', true], ['Brighter', true], ['Brighter', true]]);
+  sets.length = 0;
+  b.rotate(-30);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(sets, [['Dimmer', true]]);
+  assert.equal(createRotation({ mode: 'press' }, platform), null);
+  assert.ok(createRotation({ mode: 'press', left: { label: 'x' } }, platform) instanceof PressBinding);
+  assert.equal(createRotation({ step: 10 }, platform), null);
+});
+
+test('kasa-python move: config swap keeps the child bridge and login; cache adopted only after the swap', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { findKasa, migrateConfig, adoptCachedAccessories } = require('../lib/migrate');
+  const kasaBridge = { username: '0E:11:22:33:44:55', port: 50000, name: 'Homebridge Kasa Python' };
+  const config = { bridge: {}, platforms: [
+    { platform: 'config' },
+    { platform: 'KasaPython', username: 'me@example.com', password: 'pw', powerThreshold: 3, _bridge: kasaBridge },
+    { platform: 'TapoHub', accounts: [{ email: 'wife@example.com', password: 'x' }], buttons: [{ id: 'b' }] },
+  ] };
+  assert.deepEqual(findKasa(config), { index: 1, childBridge: true, bridgeName: 'Homebridge Kasa Python', hasLogin: true, email: 'me@example.com' });
+  const next = migrateConfig(config);
+  assert.equal(next.platforms.length, 2);
+  const hub = next.platforms[1];
+  assert.equal(hub.platform, 'TapoHub');
+  assert.deepEqual(hub._bridge, { ...kasaBridge, name: 'Tapo Hub' });
+  assert.deepEqual(hub.accounts.map((a) => a.email), ['me@example.com', 'wife@example.com']);
+  assert.equal(hub.powerThreshold, 3);
+  assert.deepEqual(hub.buttons, [{ id: 'b' }]);
+  assert.equal(findKasa(next), null);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-mig-'));
+  fs.mkdirSync(path.join(dir, 'accessories'));
+  const file = path.join(dir, 'accessories', 'cachedAccessories.0E1122334455');
+  fs.writeFileSync(file, JSON.stringify([{ plugin: 'homebridge-kasa-python', platform: 'KasaPython', UUID: 'u1' }, { plugin: 'other', UUID: 'u2' }]));
+  assert.equal(adoptCachedAccessories(dir, config), 0, 'never while kasa-python is still configured');
+  assert.equal(adoptCachedAccessories(dir, next), 1);
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(after.map((a) => a.plugin), ['homebridge-tapo-hub', 'other']);
+  assert.equal(after[0].platform, 'TapoHub');
+  assert.equal(adoptCachedAccessories(dir, next), 0, 'idempotent');
+  assert.ok(fs.existsSync(`${file}.before-tapo-hub`));
+});

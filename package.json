@@ -1,0 +1,57 @@
+{
+  "name": "homebridge-tapo-hub",
+  "displayName": "Tapo Hub",
+  "version": "0.1.0",
+  "description": "Fast, local Apple Home control for TP-Link Tapo and Kasa: plugs, bulbs, H100/H200 hub buttons (S200B/S200D single, double press and dial) and motion sensors. Sign in once in the Homebridge UI, everything is found automatically. Works with devices shared from other Tapo accounts.",
+  "license": "Apache-2.0",
+  "author": "pirates-killer",
+  "homepage": "https://github.com/pirates-killer/homebridge-tapo-hub#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pirates-killer/homebridge-tapo-hub.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pirates-killer/homebridge-tapo-hub/issues"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "tapo",
+    "kasa",
+    "tp-link",
+    "s200",
+    "h100",
+    "p110",
+    "l530"
+  ],
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "platform.js",
+    "lib",
+    "accessories",
+    "homebridge-ui",
+    "config.schema.json",
+    "README.md",
+    "NOTICE",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^20.18.0 || ^22.12.0 || ^24.0.0 || ^26.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "lint": "eslint .",
+    "prepublishOnly": "npm run lint && npm test"
+  },
+  "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.34.0",
+    "eslint": "^9.34.0",
+    "globals": "^16.3.0",
+    "homebridge": "2.5.0"
+  }
+}

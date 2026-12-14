@@ -1,0 +1,170 @@
+{
+  "pluginAlias": "TapoHub",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Sign in with your Tapo account once: every plug, bulb, hub button and sensor on your network is found automatically. Your password is only used on your network, never sent to TP-Link.",
+  "footerDisplay": "Docs: https://github.com/pirates-killer/homebridge-tapo-hub",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "Tapo Hub"
+      },
+      "accounts": {
+        "title": "TP-Link accounts",
+        "description": "Add every account that owns devices you use, e.g. your partner's account for devices they share with you.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Label",
+              "type": "string",
+              "placeholder": "Me"
+            },
+            "email": {
+              "title": "E-mail",
+              "type": "string",
+              "format": "email",
+              "required": true
+            },
+            "password": {
+              "title": "Password",
+              "type": "string",
+              "required": true,
+              "x-schema-form": {
+                "type": "password"
+              }
+            }
+          }
+        }
+      },
+      "devices": {
+        "title": "Device settings",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "title": "Device id",
+              "type": "string",
+              "required": true
+            },
+            "name": {
+              "title": "Name in Home",
+              "type": "string"
+            },
+            "hidden": {
+              "title": "Hide from HomeKit",
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "buttons": {
+        "title": "Buttons",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "title": "Button id",
+              "type": "string",
+              "required": true
+            },
+            "turnButtons": {
+              "title": "Show 'Turn right' / 'Turn left' as buttons in Home",
+              "type": "boolean",
+              "default": true
+            },
+            "rotate": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "title": "Change per notch (%)",
+                  "type": "number",
+                  "default": 10,
+                  "minimum": 1,
+                  "maximum": 50
+                },
+                "offAtMin": {
+                  "title": "Turning left at the minimum switches off",
+                  "type": "boolean",
+                  "default": true
+                },
+                "target": {
+                  "type": "object"
+                },
+                "mode": {
+                  "title": "Turning the dial",
+                  "type": "string",
+                  "enum": [
+                    "level",
+                    "press"
+                  ],
+                  "default": "level"
+                },
+                "right": {
+                  "type": "object"
+                },
+                "left": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "hosts": {
+        "title": "Extra addresses to look at",
+        "description": "Only needed if your network blocks discovery.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "pollSeconds": {
+        "title": "Plugs and bulbs: check every (seconds)",
+        "type": "number",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 60
+      },
+      "buttonPollMs": {
+        "title": "Buttons and sensors: check every (milliseconds)",
+        "type": "number",
+        "default": 400,
+        "minimum": 150,
+        "maximum": 5000
+      },
+      "discoverySeconds": {
+        "title": "Look for new or moved devices every (seconds)",
+        "type": "number",
+        "default": 120,
+        "minimum": 30
+      },
+      "sweep": {
+        "title": "Also probe every address of the local network (for mesh/Wi-Fi networks that drop broadcasts)",
+        "type": "boolean",
+        "default": true
+      },
+      "powerThreshold": {
+        "title": "Plug 'In Use' above (watts)",
+        "type": "number",
+        "default": 2
+      },
+      "motionClearSeconds": {
+        "title": "Motion clears after (seconds)",
+        "type": "number",
+        "default": 30
+      },
+      "homebridgeConfigPath": {
+        "title": "Homebridge config.json for dial targets (advanced)",
+        "type": "string"
+      }
+    }
+  }
+}

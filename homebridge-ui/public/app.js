@@ -1,0 +1,370 @@
+// Tapo Hub settings page. Owns the whole platform block: every change is a read-modify-write of
+// the live config, so options this page doesn't show are kept.
+
+(() => {
+  const hb = window.homebridge;
+  const $ = (id) => document.getElementById(id);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const DEFAULT = { platform: 'TapoHub', name: 'Tapo Hub', accounts: [], devices: [], buttons: [] };
+
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) {continue;}
+      if (k === 'class') {el.className = v;}
+      else if (k.startsWith('on')) {el.addEventListener(k.slice(2), v);}
+      else if (k === 'value') {el.value = v;}
+      else if (k === 'checked') {el.checked = Boolean(v);}
+      else if (k === 'selected') {el.selected = Boolean(v);}
+      else {el.setAttribute(k, v === true ? '' : v);}
+    }
+    for (const kid of kids.flat()) {
+      if (kid === undefined || kid === null || kid === false) {continue;}
+      el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  const clear = (el) => {while (el.firstChild) {el.removeChild(el.firstChild);} return el;};
+  const result = (el, text, kind) => {el.textContent = text || ''; el.className = `th-result ${kind || ''}`;};
+  const badge = (text, kind) => h('span', { class: `th-badge ${kind || ''}` }, text);
+
+  let blocks = [];
+  let cfg = clone(DEFAULT);
+  let found = null; // last discovery result
+  let targets = null; // HomeKit targets
+
+  async function load() {
+    blocks = await hb.getPluginConfig();
+    cfg = blocks[0] ? clone(blocks[0]) : clone(DEFAULT);
+    cfg.platform = 'TapoHub';
+    for (const k of ['accounts', 'devices', 'buttons']) {if (!Array.isArray(cfg[k])) {cfg[k] = [];}}
+  }
+
+  async function commit() {
+    blocks = [cfg, ...blocks.slice(1)];
+    await hb.updatePluginConfig(clone(blocks));
+  }
+
+  const accountLabel = (email) => {
+    const a = cfg.accounts.find((x) => x.email === email);
+    return a ? (a.name || a.email) : null;
+  };
+  const override = (id) => cfg.devices.find((d) => d.id === id);
+  function setHidden(id, hidden) {
+    let o = override(id);
+    if (!o) {o = { id }; cfg.devices.push(o);}
+    if (hidden) {o.hidden = true;} else {delete o.hidden;}
+    if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
+    commit();
+  }
+  const buttonCfg = (id) => {
+    let b = cfg.buttons.find((x) => x.id === id);
+    if (!b) {b = { id }; cfg.buttons.push(b);}
+    return b;
+  };
+
+  // ------------------------------------------------------------ accounts
+
+  function renderAccounts() {
+    const t = clear($('th-accounts'));
+    if (!cfg.accounts.length) {
+      t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No account yet. Add the one you use in the Tapo app.')));
+      return;
+    }
+    t.append(h('tr', {}, h('th', {}, 'Label'), h('th', {}, 'E-mail'), h('th', {}, 'Devices'), h('th', {})));
+    cfg.accounts.forEach((a, i) => {
+      const n = found ? found.devices.filter((d) => d.account === a.email).length : null;
+      t.append(h('tr', {},
+        h('td', {}, a.name || '—'),
+        h('td', {}, a.email),
+        h('td', {}, n === null ? h('span', { class: 'th-muted' }, 'press Find devices') : n ? badge(`${n} found`, 'ok') : badge('none found', 'warn')),
+        h('td', { class: 'th-r' }, h('button', { class: 'btn btn-sm btn-outline-danger', onclick: async () => {
+          cfg.accounts.splice(i, 1);
+          await commit();
+          renderAccounts();
+        } }, 'Remove'))));
+    });
+  }
+
+  $('th-a-add').addEventListener('click', async () => {
+    const email = $('th-a-email').value.trim(), password = $('th-a-pass').value, name = $('th-a-name').value.trim();
+    if (!/^[^@\s]+@[^@\s]+$/.test(email) || !password) {
+      return result($('th-a-result'), 'Enter the e-mail and password of the Tapo account.', 'bad');
+    }
+    if (cfg.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
+      return result($('th-a-result'), 'That account is already in the list.', 'bad');
+    }
+    cfg.accounts.push({ name: name || undefined, email, password });
+    await commit();
+    $('th-a-email').value = ''; $('th-a-pass').value = ''; $('th-a-name').value = '';
+    result($('th-a-result'), 'Added. Press "Find devices" to check it.', 'ok');
+    renderAccounts();
+  });
+
+  // ------------------------------------------------------------ devices
+
+  const STATUS = {
+    ok: () => badge('ready', 'ok'),
+    'no-account': () => badge('owner\'s account missing', 'bad'),
+    camera: () => badge('camera: coming in a later version', 'warn'),
+    unsupported: (d) => h('span', { title: d.error || '' }, badge('not supported yet', 'warn'), d.error ? h('div', { class: 'th-muted' }, d.error) : null),
+    error: (d) => badge(d.error || 'error', 'bad'),
+  };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
+
+  function inHome(id, disabled) {
+    return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });
+  }
+
+  function renderDevices() {
+    const t = clear($('th-devices'));
+    if (!found) {return;}
+    $('th-dev-count').textContent = String(found.devices.length);
+    t.append(h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Address'), h('th', {}, 'Account'), h('th', {}, 'Status'), h('th', { class: 'th-r' }, 'In Home')));
+    for (const d of found.devices) {
+      const usable = d.status === 'ok' && d.kind !== 'hub';
+      t.append(h('tr', {},
+        h('td', {}, d.name || d.model),
+        h('td', {}, `${KIND[d.kind] || d.kind} · ${d.model}`),
+        h('td', { class: 'th-muted' }, d.ip),
+        h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
+        h('td', {}, (STATUS[d.status] || STATUS.error)(d)),
+        h('td', { class: 'th-r' }, d.kind === 'hub' ? h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
+      for (const c of d.children || []) {
+        t.append(h('tr', { class: 'th-child' },
+          h('td', {}, c.name),
+          h('td', {}, `${KIND[c.kind] || c.kind} · ${c.model}`),
+          h('td', { class: 'th-muted' }, 'via hub'),
+          h('td', {}),
+          h('td', {}, ['button', 'motion'].includes(c.kind) ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
+          h('td', { class: 'th-r' }, inHome(c.id, !['button', 'motion'].includes(c.kind)))));
+      }
+    }
+    const missing = found.devices.filter((d) => d.status === 'no-account').length;
+    if (missing) {
+      result($('th-find-result'), `${missing} device(s) belong to an account that isn't in the list: add that account in step 1 (for example a partner who shared them with you).`, 'bad');
+    }
+  }
+
+  $('th-find').addEventListener('click', async () => {
+    const btn = $('th-find');
+    btn.disabled = true;
+    $('th-find-state').textContent = 'Looking… (about 5 seconds)';
+    result($('th-find-result'), '');
+    try {
+      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [] });
+      $('th-find-state').textContent = '';
+      if (!found.devices.length) {result($('th-find-result'), 'Nothing answered. Is Homebridge on the same network as your Tapo devices?', 'bad');}
+      renderAccounts();
+      renderDevices();
+      renderButtons();
+    } catch (err) {
+      $('th-find-state').textContent = '';
+      result($('th-find-result'), err.message || String(err), 'bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ------------------------------------------------------------ buttons
+
+  const targetKey = (t) => !t ? '' : t.type === 'tapo' ? `tapo:${t.id}` : `hk:${t.bridge}:${t.aid}:${t.iid}`;
+
+  async function loadTargets() {
+    if (targets) {return targets;}
+    try {
+      const r = await hb.request('/homekit/targets', { configPath: cfg.homebridgeConfigPath });
+      targets = r.targets || [];
+      if (r.errors && r.errors.length) {console.warn('HomeKit targets:', r.errors);}
+    } catch (err) {
+      targets = [];
+      console.warn(err);
+    }
+    return targets;
+  }
+
+  // A dropdown of things the dial can drive. only = 'bool' lists just switches (for press mode).
+  function targetSelect(current, only, placeholder, onChange) {
+    const sel = h('select', { class: 'form-control' });
+    const cur = targetKey(current);
+    sel.append(h('option', { value: '' }, placeholder));
+    const lights = found.devices.filter((d) => d.status === 'ok' && !override(d.id)?.hidden
+      && ['bulb', 'kasa-bulb', 'plug', 'kasa-plug'].includes(d.kind));
+    const g1 = h('optgroup', { label: 'Tapo / Kasa (direct, fastest)' });
+    for (const d of lights) {
+      const t = { type: 'tapo', id: d.id, label: d.name };
+      const what = only === 'bool' ? 'switch on' : d.kind.includes('bulb') ? 'brightness' : 'on/off';
+      g1.append(h('option', { value: targetKey(t), selected: targetKey(t) === cur }, `${d.name} — ${what}`));
+    }
+    sel.append(g1);
+    const hk = (targets || []).filter((t) => only !== 'bool' || t.kind === 'bool');
+    const g2 = h('optgroup', { label: 'Any accessory on this Homebridge' });
+    for (const t of hk) {
+      const tt = { type: 'homekit', ...t };
+      const label = `${t.service}${t.service !== t.accessory ? ` (${t.accessory})` : ''} — ${t.characteristic} · ${t.bridgeName}`;
+      g2.append(h('option', { value: targetKey(tt), selected: targetKey(tt) === cur }, label));
+    }
+    if (!hk.length) {g2.append(h('option', { disabled: true }, 'none found (Homebridge insecure mode off?)'));}
+    sel.append(g2);
+    sel.addEventListener('change', () => {
+      const v = sel.value;
+      let target = null;
+      if (v.startsWith('tapo:')) {
+        const d = lights.find((x) => `tapo:${x.id}` === v);
+        target = { type: 'tapo', id: d.id, label: d.name };
+      } else if (v.startsWith('hk:')) {
+        const t = hk.find((x) => targetKey({ type: 'homekit', ...x }) === v);
+        target = { type: 'homekit', bridge: t.bridge, aid: t.aid, iid: t.iid, onIid: t.onIid, kind: t.kind, char: t.char, min: t.min, max: t.max, step: t.step, label: `${t.service} ${t.characteristic}` };
+      }
+      onChange(target);
+    });
+    return sel;
+  }
+
+  const field = (label, el, grow) => h('div', { class: `th-field${grow ? ' th-grow' : ''}` }, h('label', {}, label), el);
+
+  function dialEditor(b) {
+    const box = h('div', {});
+    const r = () => (b.rotate = b.rotate || {});
+    const setT = (key) => (target) => {
+      if (target) {r()[key] = target;} else {delete r()[key];}
+      commit();
+    };
+    function draw() {
+      clear(box);
+      const mode = !b.rotate ? '' : b.rotate.mode === 'press' ? 'press' : (b.rotate.target || b.rotate.mode === 'level') ? 'level' : '';
+      const modeSel = h('select', { class: 'form-control', onchange: (e) => {
+        const m = e.target.value;
+        if (!m) {delete b.rotate;} else {r().mode = m;}
+        commit();
+        draw();
+      } },
+      h('option', { value: '', selected: mode === '' }, 'Nothing extra (use the Turn buttons in Home automations)'),
+      h('option', { value: 'level', selected: mode === 'level' }, 'Dim / adjust something, step by step'),
+      h('option', { value: 'press', selected: mode === 'press' }, 'Press a switch for every notch (e.g. an IR "Brighter" / "Dimmer")'));
+      box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' }, field('Turning the dial', modeSel, true)));
+      if (mode === 'level') {
+        const step = h('input', { type: 'number', min: 1, max: 50, class: 'form-control', style: 'width:6rem', value: b.rotate.step || 10,
+          onchange: (e) => {r().step = Number(e.target.value) || 10; commit();} });
+        const offAtMin = h('input', { type: 'checkbox', checked: b.rotate.offAtMin !== false,
+          onchange: (e) => {r().offAtMin = e.target.checked; commit();} });
+        box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
+          field('Controls', targetSelect(b.rotate.target, 'any', 'Choose…', setT('target')), true),
+          field('Change per notch (%)', step),
+          h('div', { class: 'th-field' }, h('label', {}, offAtMin, ' Turning left at the bottom switches off'))));
+      } else if (mode === 'press') {
+        box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
+          field('Each notch right presses', targetSelect(b.rotate.right, 'bool', 'Nothing', setT('right')), true),
+          field('Each notch left presses', targetSelect(b.rotate.left, 'bool', 'Nothing', setT('left')), true)));
+      }
+    }
+    draw();
+    return box;
+  }
+
+  let watching = null;
+  async function renderButtons() {
+    const box = clear($('th-buttons'));
+    const buttons = [];
+    for (const d of found.devices) {
+      for (const c of d.children || []) {if (c.kind === 'button') {buttons.push({ hub: d, c });}}
+    }
+    $('th-buttons-card').classList.toggle('th-hidden', !buttons.length);
+    if (!buttons.length) {return;}
+    await loadTargets();
+    for (const { hub, c } of buttons) {
+      const b = buttonCfg(c.id);
+      const events = h('div', { class: 'th-events th-muted' }, 'Press "Test" and use the button.');
+      const card = h('div', { class: 'th-btncard', 'data-child': c.id },
+        h('div', { class: 'th-row' },
+          h('div', { class: 'th-grow' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, c.model)),
+          h('button', { class: 'btn btn-sm btn-secondary th-test', onclick: async (e) => {
+            if (watching === hub.id) {
+              await hb.request('/watch/stop');
+              watching = null;
+              document.querySelectorAll('.th-test').forEach((x) => (x.textContent = 'Test'));
+              return;
+            }
+            await hb.request('/watch/start', { hubId: hub.id, accounts: cfg.accounts });
+            watching = hub.id;
+            e.target.textContent = 'Stop test';
+            events.textContent = 'Listening… press, double-press or turn the button.';
+          } }, 'Test')),
+        h('div', { class: 'th-row', style: 'margin-top:.5rem' },
+          h('label', {}, h('input', { type: 'checkbox', checked: b.turnButtons !== false, onchange: (e) => {
+            if (e.target.checked) {delete b.turnButtons;} else {b.turnButtons = false;}
+            commit();
+          } }), ' Show "Turn right" / "Turn left" as buttons in Home')),
+        dialEditor(b),
+        events);
+      box.append(card);
+    }
+  }
+
+  hb.addEventListener('button', (ev) => {
+    const card = document.querySelector(`[data-child="${CSS.escape(ev.data.childId)}"]`);
+    if (!card) {return;}
+    const box = card.querySelector('.th-events');
+    const text = ev.data.type === 'single' ? 'single press' : ev.data.type === 'double' ? 'double press'
+      : ev.data.type === 'rotate' ? `turned ${ev.data.degrees > 0 ? 'right' : 'left'} ${Math.abs(ev.data.degrees)}°` : ev.data.type;
+    if (box.classList.contains('th-muted')) {box.textContent = ''; box.classList.remove('th-muted');}
+    box.prepend(h('div', {}, `${new Date(ev.data.at).toLocaleTimeString()}  ${text}`));
+    card.classList.remove('th-flash'); void card.offsetWidth; card.classList.add('th-flash');
+  });
+
+  // ------------------------------------------------------------ kasa-python move
+
+  async function checkKasa() {
+    let k;
+    try {
+      k = await hb.request('/kasa/check');
+    } catch {
+      return;
+    }
+    if (!k.found) {return;}
+    $('th-kasa').classList.remove('th-hidden');
+    $('th-kasa-text').textContent = k.childBridge
+      ? `homebridge-kasa-python is set up on its own bridge ("${k.bridgeName}"). Tapo Hub can take that bridge over: your devices keep their rooms, scenes and automations in the Home app${k.hasLogin ? ', and your Tapo login is copied over' : ''}. A backup of your config is kept.`
+      : 'homebridge-kasa-python runs on the main bridge. Moving works, but the Home app will see the devices as new: rooms and automations for them must be set again. Tip: put kasa-python on a child bridge first (Homebridge UI → kasa-python → Bridge Settings), restart, then come back here.';
+    $('th-kasa-move').addEventListener('click', async () => {
+      $('th-kasa-move').disabled = true;
+      try {
+        const r = await hb.request('/kasa/move');
+        cfg = { ...r.block };
+        for (const key of ['accounts', 'devices', 'buttons']) {if (!Array.isArray(cfg[key])) {cfg[key] = [];}}
+        await commit();
+        renderAccounts();
+        result($('th-kasa-result'), 'Done. Press Save, then restart Homebridge. You can uninstall homebridge-kasa-python afterwards. Backup: ' + r.backup, 'ok');
+      } catch (err) {
+        $('th-kasa-move').disabled = false;
+        result($('th-kasa-result'), err.message || String(err), 'bad');
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ advanced
+
+  function bindNumber(id, key, def) {
+    const el = $(id);
+    el.value = cfg[key] ?? def;
+    el.addEventListener('change', () => {
+      const v = Number(el.value);
+      if (!Number.isFinite(v) || v === def) {delete cfg[key];} else {cfg[key] = v;}
+      commit();
+    });
+  }
+
+  (async () => {
+    await load();
+    renderAccounts();
+    bindNumber('th-poll', 'pollSeconds', 3);
+    bindNumber('th-bpoll', 'buttonPollMs', 400);
+    bindNumber('th-power', 'powerThreshold', 2);
+    $('th-sweep').checked = cfg.sweep !== false;
+    $('th-sweep').addEventListener('change', (e) => {if (e.target.checked) {delete cfg.sweep;} else {cfg.sweep = false;} commit();});
+    if (!blocks[0]) {await commit();}
+    checkKasa();
+    if (cfg.accounts.length) {$('th-find').click();}
+    hb.hideSpinner();
+  })();
+})();

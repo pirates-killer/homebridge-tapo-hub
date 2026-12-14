@@ -1,0 +1,41 @@
+# Tapo Hub for Homebridge
+
+Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home: **local, fast and simple**.
+
+Sign in once with the account you use in the Tapo app. Every device on your network is found by
+itself. Your password is only used on your network to log in to your devices; it is never sent to
+TP-Link.
+
+<div class="persona-grid">
+<a class="persona" href="#/guide/requirements">
+<strong>I just want it working</strong>
+<p>Install, sign in, press <em>Find devices</em>. About five minutes.</p>
+<p class="go">Getting started →</p>
+</a>
+<a class="persona" href="#/advanced/config">
+<strong>I like to fine-tune</strong>
+<p>Every option, supported models, dial targets, special networks.</p>
+<p class="go">Configuration →</p>
+</a>
+<a class="persona" href="#/developer/architecture">
+<strong>I write code</strong>
+<p>How it works inside, the Tapo local protocol, tests and releases.</p>
+<p class="go">Developers →</p>
+</a>
+</div>
+
+## What it does
+
+- **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
+- **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
+- **Hub H100/H200**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
+- **Older Kasa devices** (HS, KP, KL…): on/off, brightness, colour; no login needed.
+- **Several accounts**: devices someone shares with you (a partner, family) work too.
+- **Never gives up**: a device that drops off Wi-Fi is retried until it is back, and found again if
+  its address changes.
+- **Coming from homebridge-kasa-python?** One button moves your devices, and the Home app keeps
+  their rooms, scenes and automations.
+
+## Not affiliated with TP-Link
+
+Tapo Hub is an independent project. TP-Link, Tapo and Kasa are trademarks of TP-Link Systems Inc.

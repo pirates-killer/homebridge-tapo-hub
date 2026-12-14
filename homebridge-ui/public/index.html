@@ -1,0 +1,77 @@
+<style>
+  .th-card { border: 1px solid rgba(127, 127, 127, .3); border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; }
+  .th-card h5 { margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; }
+  .th-hint { font-size: .85rem; opacity: .75; margin-bottom: .75rem; }
+  .th-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-end; }
+  .th-row > .th-grow { flex: 1 1 11rem; }
+  .th-field label { display: block; font-size: .85rem; margin-bottom: .2rem; }
+  .th-list { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .th-list td, .th-list th { padding: .4rem .35rem; border-top: 1px solid rgba(127, 127, 127, .2); vertical-align: middle; }
+  .th-list th { font-weight: 600; font-size: .8rem; opacity: .7; border-top: 0; text-align: left; }
+  .th-list td.th-r { text-align: right; white-space: nowrap; }
+  .th-list tr.th-child td:first-child { padding-left: 1.6rem; }
+  .th-badge { display: inline-block; font-size: .75rem; padding: .05rem .45rem; border-radius: 1rem; border: 1px solid rgba(127, 127, 127, .4); margin-left: .25rem; white-space: nowrap; }
+  .th-badge.ok { border-color: #28a745; color: #28a745; }
+  .th-badge.bad { border-color: #dc3545; color: #dc3545; }
+  .th-badge.warn { border-color: #d39e00; color: #d39e00; }
+  .th-result { margin-top: .5rem; font-size: .9rem; min-height: 1.3em; }
+  .th-result.ok { color: #28a745; }
+  .th-result.bad { color: #dc3545; }
+  .th-hidden { display: none !important; }
+  .th-btncard { border-top: 1px solid rgba(127, 127, 127, .2); padding: .75rem 0; }
+  .th-btncard:first-of-type { border-top: 0; }
+  .th-events { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; max-height: 8rem; overflow: auto; margin-top: .4rem; }
+  .th-note { font-size: .85rem; padding: .5rem .75rem; border-radius: .4rem; background: rgba(29, 122, 243, .1); margin-bottom: 1rem; }
+  .th-muted { opacity: .65; font-size: .85rem; }
+  .th-flash { animation: thflash .8s ease-out; }
+  @keyframes thflash { from { background: rgba(40, 167, 69, .35); } to { background: transparent; } }
+</style>
+
+<div class="th-note">Changes are kept in the form until you press <b>Save</b> at the bottom of this window. Your passwords are only used on your network to log in to your devices; they are never sent to TP-Link.</div>
+
+<div class="th-card th-hidden" id="th-kasa">
+  <h5>Moving from homebridge-kasa-python</h5>
+  <div class="th-hint" id="th-kasa-text"></div>
+  <button id="th-kasa-move" class="btn btn-primary">Move my devices to Tapo Hub</button>
+  <div id="th-kasa-result" class="th-result"></div>
+</div>
+
+<div class="th-card">
+  <h5>1. TP-Link accounts</h5>
+  <div class="th-hint">The e-mail and password you use in the Tapo app. If someone shares devices with you (for example your partner), add their account too: each device is matched to the account that owns it automatically.</div>
+  <table class="th-list" id="th-accounts"></table>
+  <div class="th-row" style="margin-top:.75rem">
+    <div class="th-field" style="flex:0 1 8rem"><label for="th-a-name">Label</label><input id="th-a-name" class="form-control" placeholder="Me" autocomplete="off"></div>
+    <div class="th-field th-grow"><label for="th-a-email">E-mail</label><input id="th-a-email" class="form-control" type="email" autocomplete="off" spellcheck="false"></div>
+    <div class="th-field th-grow"><label for="th-a-pass">Password</label><input id="th-a-pass" class="form-control" type="password" autocomplete="new-password"></div>
+    <button id="th-a-add" class="btn btn-primary">Add account</button>
+  </div>
+  <div id="th-a-result" class="th-result"></div>
+</div>
+
+<div class="th-card">
+  <h5>2. Devices <span class="th-badge" id="th-dev-count"></span></h5>
+  <div class="th-hint">Everything found on your network. Untick a device to keep it out of the Home app.</div>
+  <div class="th-row"><button id="th-find" class="btn btn-primary">Find devices on my network</button><span id="th-find-state" class="th-muted"></span></div>
+  <div id="th-find-result" class="th-result"></div>
+  <table class="th-list" id="th-devices"></table>
+</div>
+
+<div class="th-card th-hidden" id="th-buttons-card">
+  <h5>3. Buttons</h5>
+  <div class="th-hint">Single and double press always appear in the Home app (set what they do in Home → the button → Add Automation).
+    Turning the dial can show up as two extra buttons (<i>Turn right</i>, <i>Turn left</i>). It can also dim a light step by step, or press a switch on every notch, even one from another plugin. HomeKit automations can't do either, so the plugin does it itself.</div>
+  <div id="th-buttons"></div>
+</div>
+
+<div class="th-card">
+  <h5>Advanced</h5>
+  <div class="th-row">
+    <div class="th-field"><label for="th-poll">Plugs &amp; bulbs: check every (s)</label><input id="th-poll" type="number" min="1" max="60" class="form-control" style="width:7rem"></div>
+    <div class="th-field"><label for="th-bpoll">Buttons: check every (ms)</label><input id="th-bpoll" type="number" min="150" max="5000" step="50" class="form-control" style="width:7rem"></div>
+    <div class="th-field"><label for="th-power">Plug "In Use" above (W)</label><input id="th-power" type="number" min="0" step="0.5" class="form-control" style="width:7rem"></div>
+    <div class="th-field"><label><input id="th-sweep" type="checkbox"> Probe every address (mesh / Wi-Fi networks)</label></div>
+  </div>
+</div>
+
+<script src="app.js"></script>

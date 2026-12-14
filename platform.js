@@ -1,0 +1,355 @@
+'use strict';
+// Tapo Hub platform: discovers Tapo/Kasa devices on the LAN, logs in locally with the account(s)
+// that own them, keeps polling (never gives up on a device), follows IP changes by device id,
+// and turns hub button/sensor logs into HomeKit events.
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { discover } = require('./lib/discovery');
+const { createDevice, kindOf, unsupportedReason } = require('./lib/device');
+const { HubWatcher } = require('./lib/hubwatch');
+const { HomeKitRemote } = require('./lib/homekit-remote');
+const { createRotation } = require('./lib/rotation');
+const { PlugAccessory } = require('./accessories/plug');
+const { BulbAccessory } = require('./accessories/bulb');
+const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
+
+const PLUGIN = 'homebridge-tapo-hub';
+const PLATFORM = 'TapoHub';
+
+class TapoHubPlatform {
+  constructor(log, config, api) {
+    this.log = log;
+    this.config = config || {};
+    this.api = api;
+    this.cached = new Map(); // uuid -> PlatformAccessory
+    this.handlers = new Map(); // device id (discovery id, or child id) -> accessory handler
+    this.devices = new Map(); // device id -> device
+    this.loops = new Map();
+    this.watchers = new Map();
+    this.failures = new Map();
+    this.stopped = false;
+
+    this.accounts = (this.config.accounts || []).filter((a) => a && a.email && a.password)
+      .map((a) => ({ email: String(a.email).trim(), password: String(a.password), name: a.name || a.email }));
+    this.pollMs = Math.max(1, Number(this.config.pollSeconds) || 3) * 1000;
+    this.buttonPollMs = Math.max(150, Number(this.config.buttonPollMs) || 400);
+    this.overrides = new Map((this.config.devices || []).filter((d) => d && d.id).map((d) => [d.id, d]));
+    this.buttonCfg = new Map((this.config.buttons || []).filter((b) => b && b.id).map((b) => [b.id, b]));
+    this.cacheFile = path.join(api.user.storagePath(), 'tapo-hub', 'devices.json');
+    this.remote = new HomeKitRemote({
+      configPath: this.config.homebridgeConfigPath || path.join(api.user.storagePath(), 'config.json'),
+      log: (m) => this.log.debug(m),
+    });
+
+    if (!this.accounts.length) {
+      this.log.warn('No TP-Link account set: only legacy Kasa devices will work. Add your Tapo e-mail and password in the plugin settings (used only on your network).');
+    }
+    api.on('didFinishLaunching', () => this.start().catch((err) => this.log.error(`startup failed: ${err.stack || err}`)));
+    api.on('shutdown', () => this.stop());
+  }
+
+  configureAccessory(accessory) {
+    this.cached.set(accessory.UUID, accessory);
+  }
+
+  // ------------------------------------------------------------------ lifecycle
+
+  async start() {
+    // Devices given by address (networks that block discovery) and test rigs.
+    for (const rec of this.config._testDevices || []) {this.upsertDevice(rec);}
+    const known = this.loadCache();
+    for (const rec of known) {this.upsertDevice(rec);}
+    if (known.length) {this.log.info(`Starting with ${known.length} known device(s) while looking for changes on the network.`);}
+    await this.discoverNow(true);
+    this.discoveryTimer = setInterval(() => this.discoverNow(false), Math.max(30, Number(this.config.discoverySeconds) || 120) * 1000);
+    this.removeHidden();
+  }
+
+  stop() {
+    this.stopped = true;
+    clearInterval(this.discoveryTimer);
+    for (const t of this.loops.values()) {clearTimeout(t);}
+    for (const w of this.watchers.values()) {w.stop();}
+  }
+
+  loadCache() {
+    try {
+      return JSON.parse(fs.readFileSync(this.cacheFile, 'utf8')).devices || [];
+    } catch {
+      return [];
+    }
+  }
+
+  saveCache() {
+    try {
+      fs.mkdirSync(path.dirname(this.cacheFile), { recursive: true });
+      const devices = [...this.devices.values()].map((d) => ({ ...d.rec, sysinfo: undefined }));
+      fs.writeFileSync(this.cacheFile, JSON.stringify({ savedAt: new Date().toISOString(), devices }, null, 2));
+    } catch (err) {
+      this.log.debug(`could not save device cache: ${err.message}`);
+    }
+  }
+
+  async discoverNow(first) {
+    if (this.discovering) {return this.discovering;}
+    const lastIps = [...this.devices.values()].map((d) => d.ip).filter(Boolean)
+      .concat((this.config.hosts || []).map((h) => String(h.address || h).trim()).filter(Boolean));
+    this.discovering = discover({ timeoutMs: first ? 3500 : 2500, sweep: this.config.sweep !== false, hosts: lastIps })
+      .then(async (found) => {
+        this.log.debug(`discovery: ${found.length} device(s)`);
+        for (const rec of found) {
+          const before = this.devices.get(rec.id);
+          if (before && before.ip !== rec.ip) {this.log.info(`${this.label(before)} moved ${before.ip} → ${rec.ip}`);}
+          this.upsertDevice(rec);
+        }
+        this.saveCache();
+      })
+      .catch((err) => this.log.warn(`discovery failed: ${err.message}`))
+      .finally(() => {this.discovering = null;});
+    return this.discovering;
+  }
+
+  /** Rediscovery soon (an unreachable device may have a new IP). Debounced. */
+  requestRediscovery() {
+    const now = Date.now();
+    if (this.lastRediscovery && now - this.lastRediscovery < 20_000) {return;}
+    this.lastRediscovery = now;
+    this.discoverNow(false);
+  }
+
+  label(dev) {
+    return (dev.info && dev.info.nickname) || this.overrides.get(dev.id)?.name || `${dev.rec.model} ${dev.ip}`;
+  }
+
+  upsertDevice(rec) {
+    let dev = this.devices.get(rec.id);
+    if (dev) {
+      dev.update(rec);
+      return dev;
+    }
+    dev = createDevice(rec, { accounts: this.accounts });
+    this.devices.set(rec.id, dev);
+    if (this.overrides.get(rec.id)?.hidden) {
+      this.purgeHidden(dev);
+      return dev;
+    }
+    if (!dev.supported) {
+      this.log.info(`Found ${rec.model} at ${rec.ip}: ${unsupportedReason(rec) || 'not supported yet.'}`);
+      return dev;
+    }
+    this.schedule(dev, 0);
+    return dev;
+  }
+
+  tapoDevice(id) {
+    return this.devices.get(id);
+  }
+
+  // ------------------------------------------------------------------ polling
+
+  schedule(dev, ms) {
+    clearTimeout(this.loops.get(dev.id));
+    if (this.stopped) {return;}
+    this.loops.set(dev.id, setTimeout(() => this.poll(dev), ms));
+  }
+
+  /** Called by accessories after a write: read the real state back soon. */
+  devicePolled(dev, when) {
+    if (when === 'soon') {this.schedule(dev, 1200);}
+  }
+
+  /** Called by the rotation engine after it changed a device. */
+  deviceChanged(dev, partial) {
+    const h = this.handlers.get(dev.id);
+    if (h && h.update) {h.update(partial);}
+    if (dev.info) {Object.assign(dev.info, partial);}
+  }
+
+  async poll(dev) {
+    let ok = false;
+    try {
+      const info = await dev.getInfo();
+      ok = true;
+      if (!dev.ready) {await this.setupDevice(dev, info);}
+      const h = this.handlers.get(dev.id);
+      if (h) {
+        h.setReachable(true);
+        h.update(info);
+        if (h.updateEnergy && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > 30_000)) {
+          dev.lastEnergy = Date.now();
+          try {
+            h.updateEnergy(await dev.getEnergy());
+            dev.energyCapable = true;
+          } catch {
+            if (dev.energyCapable === undefined) {dev.energyCapable = false;}
+          }
+        }
+      }
+      if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
+        await this.refreshChildren(dev);
+      }
+      if (this.failures.get(dev.id) >= 2) {
+        this.log.info(`${this.label(dev)} is reachable again.`);
+        for (const c of dev.childHandlers || []) {c.setReachable(true);}
+      }
+      this.failures.set(dev.id, 0);
+    } catch (err) {
+      const n = (this.failures.get(dev.id) || 0) + 1;
+      this.failures.set(dev.id, n);
+      if (err.code === 'NO_ACCOUNT') {
+        if (n === 1) {this.log.warn(`${dev.rec.model} at ${dev.ip}: ${err.message}.`);}
+        this.schedule(dev, 10 * 60_000);
+        return;
+      }
+      if (n === 2) {
+        this.log.warn(`${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
+        const h = this.handlers.get(dev.id);
+        if (h) {h.setReachable(false);}
+        for (const c of dev.childHandlers || []) {c.setReachable(false);}
+      }
+      if (n >= 2) {this.requestRediscovery();}
+    }
+    // never stop polling: back off to at most 30 s while a device is away
+    const n = this.failures.get(dev.id) || 0;
+    this.schedule(dev, ok ? this.pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
+  }
+
+  // ------------------------------------------------------------------ accessories
+
+  /**
+   * HomeKit identity of a device: generated from the device's own id (the 40-character
+   * device_id / Kasa deviceId), the same way homebridge-kasa-python does. Switching from that
+   * plugin on the same bridge therefore keeps every accessory, room and automation.
+   */
+  uuid(deviceId) {
+    return this.api.hap.uuid.generate(String(deviceId));
+  }
+
+  accessoryFor(deviceId, name, category) {
+    const uuid = this.uuid(deviceId);
+    let acc = this.cached.get(uuid);
+    if (!acc) {
+      acc = new this.api.platformAccessory(name, uuid, category);
+      acc.context.deviceId = deviceId;
+      this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [acc]);
+      this.cached.set(uuid, acc);
+      this.log.info(`Added "${name}" to HomeKit.`);
+    }
+    return acc;
+  }
+
+  async setupDevice(dev, info) {
+    dev.ready = true;
+    const o = this.overrides.get(dev.id) || {};
+    const name = o.name || info.nickname || `${dev.rec.model}`;
+    const { Categories } = this.api.hap;
+    const hkId = info.device_id || dev.id;
+    let handler = null;
+    if (dev.kind === 'plug' || dev.kind === 'kasa-plug' || dev.kind === 'switch') {
+      handler = new PlugAccessory(this, this.accessoryFor(hkId, name, Categories.OUTLET), dev);
+    } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
+      handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
+    } else if (dev.kind === 'hub') {
+      await this.setupHub(dev);
+    } else {
+      this.log.info(`${name} (${dev.rec.model}) is not supported yet.`);
+    }
+    if (handler) {
+      handler.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
+      this.handlers.set(dev.id, handler);
+      if (dev.accountIndex !== null && dev.accountIndex >= 0 && this.accounts.length > 1) {
+        this.log.debug(`${name}: account ${this.accounts[dev.accountIndex].name}`);
+      }
+    }
+  }
+
+  async setupHub(hub) {
+    const children = await hub.getChildren();
+    hub.lastChildren = Date.now();
+    hub.childHandlers = [];
+    const watcher = new HubWatcher(hub, { intervalMs: this.buttonPollMs, debug: (m) => this.log.debug(m) });
+    const { Categories } = this.api.hap;
+    for (const child of children) {
+      const rec = { model: child.model, category: child.category, type: child.type, family: 'tapo' };
+      const kind = kindOf(rec);
+      const o = this.overrides.get(child.device_id) || {};
+      if (o.hidden) {continue;}
+      const name = o.name || child.nickname || child.model;
+      let h = null;
+      if (kind === 'button') {
+        const bc = this.buttonCfg.get(child.device_id) || {};
+        const rot = createRotation(bc.rotate, this);
+        h = new ButtonAccessory(this, this.accessoryFor(child.device_id, name, Categories.PROGRAMMABLE_SWITCH), hub, child, {
+          turnButtons: bc.turnButtons !== false,
+          rotation: rot,
+        });
+        if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
+      } else if (kind === 'motion') {
+        h = new MotionAccessory(this, this.accessoryFor(child.device_id, name, Categories.SENSOR), hub, child);
+      } else {
+        this.log.info(`${name} (${child.model}) on the hub is not supported yet.`);
+        continue;
+      }
+      h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
+      h.updateChild(child);
+      this.handlers.set(child.device_id, h);
+      hub.childHandlers.push(h);
+      watcher.watch(child.device_id, kind);
+    }
+    if (hub.childHandlers.length) {
+      watcher.on('event', (ev) => {
+        const h = this.handlers.get(ev.childId);
+        if (h) {h.onEvent(ev);}
+      });
+      watcher.on('error', () => {});
+      watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
+      watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
+      this.watchers.set(hub.id, watcher);
+      watcher.start();
+      this.log.info(`Hub ${this.label(hub)}: watching ${hub.childHandlers.length} button(s)/sensor(s) every ${this.buttonPollMs} ms.`);
+    }
+  }
+
+  async refreshChildren(hub) {
+    hub.lastChildren = Date.now();
+    try {
+      const children = await hub.getChildren();
+      for (const c of children) {
+        const h = this.handlers.get(c.device_id);
+        if (h) {
+          h.setReachable(c.status !== 'offline');
+          h.updateChild(c);
+        }
+      }
+    } catch (err) {
+      this.log.debug(`hub children refresh: ${err.message}`);
+    }
+  }
+
+  /** Hub children the user hid in the settings: remove them from HomeKit. */
+  removeHidden() {
+    for (const [id, o] of this.overrides) {
+      if (o.hidden) {this.unregister(this.uuid(id));}
+    }
+  }
+
+  /** A hidden device: read its id once (never switch it) and remove its accessory if there is one. */
+  async purgeHidden(dev) {
+    if (!dev.supported) {return;}
+    try {
+      const info = await dev.getInfo();
+      if (info.device_id) {this.unregister(this.uuid(info.device_id));}
+    } catch {}
+  }
+
+  unregister(uuid) {
+    const acc = this.cached.get(uuid);
+    if (!acc) {return;}
+    this.cached.delete(uuid);
+    this.api.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]);
+    this.log.info(`Removed hidden "${acc.displayName}" from HomeKit.`);
+  }
+}
+
+module.exports = { TapoHubPlatform, PLUGIN, PLATFORM };
