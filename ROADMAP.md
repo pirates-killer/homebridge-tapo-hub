@@ -15,5 +15,6 @@
 - [x] Clear message for older-firmware devices (AES) instead of silence
 - [x] Docs site (setup, buttons and dial, accounts and shared devices, FAQ); screenshots from a demo setup
 - [x] CI on Node 20–26, publish workflow (npm Trusted Publishing), issue template
-- [ ] Create the GitHub repo, push, Pages, npm publish, GitHub Release (needs the owner's OK)
+- [x] GitHub repo + Pages (2026-12-14)
+- [ ] npm publish + GitHub Release v0.1.0 (needs the owner's OK)
 - [x] Final scan for personal data
