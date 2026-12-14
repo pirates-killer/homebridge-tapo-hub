@@ -1,12 +1,16 @@
 # Dial targets in detail <span class="badge adv">advanced</span>
 
+`targets` is a list: each entry gets every notch, independently and at the same time (a 40 % lamp
+and a 70 % lamp both go up one step). The writes for a fast spin are merged per target, so a long
+list stays quick. In `press` mode, `right` and `left` can also be lists.
+
 ## Tapo and Kasa lights (`"type": "tapo"`)
 
 Talks to the light directly: the fastest option. Dimmable lights change brightness per notch;
 plugs switch on (right) and off (left).
 
 ```json
-"target": { "type": "tapo", "id": "<device id>", "label": "Desk lamp" }
+"targets": [{ "type": "tapo", "id": "<device id>", "label": "Desk lamp" }]
 ```
 
 ## Any accessory on this Homebridge (`"type": "homekit"`)

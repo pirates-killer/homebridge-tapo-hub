@@ -8,4 +8,6 @@
 - Same HomeKit identity as homebridge-kasa-python (drop-in switch keeps rooms and automations).
 - "Move from homebridge-kasa-python" button: takes over its child bridge, login and accessories (rooms and automations stay).
 - Clear messages for devices that can't be used yet (older firmware, cameras).
+- Dial controls a list of things at once (like a Home automation), in both modes.
+- Settings page fits phone screens (stacked rows, no sideways scrolling).
 - Settings page: accounts, device finder, hide devices, live button tester, dial editor.

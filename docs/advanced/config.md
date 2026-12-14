@@ -18,7 +18,7 @@ hand.
     {
       "id": "<button id>",
       "turnButtons": true,
-      "rotate": { "mode": "level", "step": 10, "offAtMin": true, "target": { "type": "tapo", "id": "<device id>" } }
+      "rotate": { "mode": "level", "step": 10, "offAtMin": true, "targets": [{ "type": "tapo", "id": "<device id>" }] }
     }
   ],
   "_bridge": { "username": "0E:AA:BB:CC:DD:EE", "port": 51900 }
@@ -49,7 +49,7 @@ devices report themselves.
 | Option | Default | What it does |
 |---|---|---|
 | `mode` | `level` | `level`: step a value. `press`: press a switch per notch. |
-| `target` | — | `level` mode: what to change ([targets](advanced/dial.md)). |
+| `targets` | — | `level` mode: what to change, a list; every entry moves on each notch ([targets](advanced/dial.md)). The older single `target` is still read. |
 | `step` | `10` | `level` mode: change per notch, in % of the range. |
 | `offAtMin` | `true` | `level` mode: turning left at the minimum switches off. |
-| `right`, `left` | — | `press` mode: the switch pressed per notch in each direction. |
+| `right`, `left` | — | `press` mode: the switch (or list of switches) pressed per notch in each direction. |

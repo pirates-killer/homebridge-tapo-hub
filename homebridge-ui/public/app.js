@@ -71,12 +71,12 @@
       t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No account yet. Add the one you use in the Tapo app.')));
       return;
     }
-    t.append(h('tr', {}, h('th', {}, 'Label'), h('th', {}, 'E-mail'), h('th', {}, 'Devices'), h('th', {})));
+    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Label'), h('th', {}, 'E-mail'), h('th', {}, 'Devices'), h('th', {})));
     cfg.accounts.forEach((a, i) => {
       const n = found ? found.devices.filter((d) => d.account === a.email).length : null;
       t.append(h('tr', {},
-        h('td', {}, a.name || '—'),
-        h('td', {}, a.email),
+        h('td', { class: 'th-name' }, a.name || '—'),
+        h('td', { class: 'th-wide' }, a.email),
         h('td', {}, n === null ? h('span', { class: 'th-muted' }, 'press Find devices') : n ? badge(`${n} found`, 'ok') : badge('none found', 'warn')),
         h('td', { class: 'th-r' }, h('button', { class: 'btn btn-sm btn-outline-danger', onclick: async () => {
           cfg.accounts.splice(i, 1);
@@ -120,19 +120,19 @@
     const t = clear($('th-devices'));
     if (!found) {return;}
     $('th-dev-count').textContent = String(found.devices.length);
-    t.append(h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Address'), h('th', {}, 'Account'), h('th', {}, 'Status'), h('th', { class: 'th-r' }, 'In Home')));
+    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Address'), h('th', {}, 'Account'), h('th', {}, 'Status'), h('th', { class: 'th-r' }, 'In Home')));
     for (const d of found.devices) {
       const usable = d.status === 'ok' && d.kind !== 'hub';
       t.append(h('tr', {},
-        h('td', {}, d.name || d.model),
+        h('td', { class: 'th-name' }, d.name || d.model),
         h('td', {}, `${KIND[d.kind] || d.kind} · ${d.model}`),
         h('td', { class: 'th-muted' }, d.ip),
         h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
-        h('td', {}, (STATUS[d.status] || STATUS.error)(d)),
+        h('td', { class: 'th-wide' }, (STATUS[d.status] || STATUS.error)(d)),
         h('td', { class: 'th-r' }, d.kind === 'hub' ? h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
       for (const c of d.children || []) {
         t.append(h('tr', { class: 'th-child' },
-          h('td', {}, c.name),
+          h('td', { class: 'th-name' }, c.name),
           h('td', {}, `${KIND[c.kind] || c.kind} · ${c.model}`),
           h('td', { class: 'th-muted' }, 'via hub'),
           h('td', {}),
@@ -184,7 +184,7 @@
   }
 
   // A dropdown of things the dial can drive. only = 'bool' lists just switches (for press mode).
-  function targetSelect(current, only, placeholder, onChange) {
+  function targetSelect(current, only, placeholder, onChange, exclude) {
     const sel = h('select', { class: 'form-control' });
     const cur = targetKey(current);
     sel.append(h('option', { value: '' }, placeholder));
@@ -194,6 +194,7 @@
     for (const d of lights) {
       const t = { type: 'tapo', id: d.id, label: d.name };
       const what = only === 'bool' ? 'switch on' : d.kind.includes('bulb') ? 'brightness' : 'on/off';
+      if (exclude && exclude.has(targetKey(t)) && targetKey(t) !== cur) {continue;}
       g1.append(h('option', { value: targetKey(t), selected: targetKey(t) === cur }, `${d.name} — ${what}`));
     }
     sel.append(g1);
@@ -201,6 +202,7 @@
     const g2 = h('optgroup', { label: 'Any accessory on this Homebridge' });
     for (const t of hk) {
       const tt = { type: 'homekit', ...t };
+      if (exclude && exclude.has(targetKey(tt)) && targetKey(tt) !== cur) {continue;}
       const label = `${t.service}${t.service !== t.accessory ? ` (${t.accessory})` : ''} — ${t.characteristic} · ${t.bridgeName}`;
       g2.append(h('option', { value: targetKey(tt), selected: targetKey(tt) === cur }, label));
     }
@@ -221,18 +223,44 @@
     return sel;
   }
 
+  const asList = (x) => !x ? [] : (Array.isArray(x) ? x : [x]).filter(Boolean);
+
+  // An iOS-automation-style list: every chosen accessory on its own row (change or remove it),
+  // plus an "Add…" dropdown. onChange gets the new list.
+  function targetList(list, only, onChange) {
+    const box = h('div', { class: 'th-tlist' });
+    const keys = new Set(list.map(targetKey));
+    list.forEach((t, i) => {
+      box.append(h('div', { class: 'th-trow' },
+        targetSelect(t, only, 'Choose…', (nt) => {
+          const next = list.slice();
+          if (nt) {next[i] = nt;} else {next.splice(i, 1);}
+          onChange(next);
+        }, keys),
+        h('button', { class: 'btn btn-sm btn-outline-danger th-x', title: 'Remove', 'aria-label': 'Remove', onclick: () => {
+          onChange(list.filter((_, j) => j !== i));
+        } }, '✕')));
+    });
+    box.append(h('div', { class: 'th-trow' }, targetSelect(null, only, list.length ? '+ Add another…' : '+ Add…', (nt) => {
+      if (nt) {onChange([...list, nt]);}
+    }, keys)));
+    return box;
+  }
+
   const field = (label, el, grow) => h('div', { class: `th-field${grow ? ' th-grow' : ''}` }, h('label', {}, label), el);
 
   function dialEditor(b) {
     const box = h('div', {});
     const r = () => (b.rotate = b.rotate || {});
-    const setT = (key) => (target) => {
-      if (target) {r()[key] = target;} else {delete r()[key];}
+    const setList = (key) => (list) => {
+      if (list.length) {r()[key] = list;} else {delete r()[key];}
+      if (key === 'targets') {delete r().target;} // older single-target form, now part of the list
       commit();
+      draw();
     };
     function draw() {
       clear(box);
-      const mode = !b.rotate ? '' : b.rotate.mode === 'press' ? 'press' : (b.rotate.target || b.rotate.mode === 'level') ? 'level' : '';
+      const mode = !b.rotate ? '' : b.rotate.mode === 'press' ? 'press' : (b.rotate.target || asList(b.rotate.targets).length || b.rotate.mode === 'level') ? 'level' : '';
       const modeSel = h('select', { class: 'form-control', onchange: (e) => {
         const m = e.target.value;
         if (!m) {delete b.rotate;} else {r().mode = m;}
@@ -248,14 +276,16 @@
           onchange: (e) => {r().step = Number(e.target.value) || 10; commit();} });
         const offAtMin = h('input', { type: 'checkbox', checked: b.rotate.offAtMin !== false,
           onchange: (e) => {r().offAtMin = e.target.checked; commit();} });
+        const list = [...asList(b.rotate.targets), ...asList(b.rotate.target).filter((t) => !asList(b.rotate.targets).some((x) => targetKey(x) === targetKey(t)))];
         box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
-          field('Controls', targetSelect(b.rotate.target, 'any', 'Choose…', setT('target')), true),
+          field('Controls (all of these move together)', targetList(list, 'any', setList('targets')), true)),
+        h('div', { class: 'th-row', style: 'margin-top:.5rem' },
           field('Change per notch (%)', step),
           h('div', { class: 'th-field' }, h('label', {}, offAtMin, ' Turning left at the bottom switches off'))));
       } else if (mode === 'press') {
         box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
-          field('Each notch right presses', targetSelect(b.rotate.right, 'bool', 'Nothing', setT('right')), true),
-          field('Each notch left presses', targetSelect(b.rotate.left, 'bool', 'Nothing', setT('left')), true)));
+          field('Each notch right presses', targetList(asList(b.rotate.right), 'bool', setList('right')), true),
+          field('Each notch left presses', targetList(asList(b.rotate.left), 'bool', setList('left')), true)));
       }
     }
     draw();

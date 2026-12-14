@@ -121,6 +121,33 @@ test('press mode: one press per notch, right/left targets, capped', async () => 
   assert.equal(createRotation({ step: 10 }, platform), null);
 });
 
+test('several targets on one dial: each moves on every notch; old single target still works', async () => {
+  const { createRotation, GroupBinding, RotationBinding } = require('../lib/rotation');
+  const writes = [];
+  const mk = (id, brightness) => ({ info: { device_on: true, brightness }, setInfo: async (p) => {writes.push([id, p.brightness]);} });
+  const devs = { a: mk('a', 50), b: mk('b', 20) };
+  const vals = { 9: 40 };
+  const platform = { log: { warn: () => {} }, tapoDevice: (id) => devs[id], deviceChanged: () => {},
+    remote: { get: async (t) => vals[t.iid], set: async (t, v) => {writes.push([`hk${t.iid}`, v]);} } };
+  const hk = { type: 'homekit', bridge: 'AA', aid: 2, iid: 9, kind: 'range', min: 0, max: 100, label: 'Fan speed' };
+  const g = createRotation({ step: 10, targets: [{ type: 'tapo', id: 'a', label: 'Lamp' }, { type: 'tapo', id: 'b' }, hk], target: { type: 'tapo', id: 'a' } }, platform);
+  assert.ok(g instanceof GroupBinding);
+  assert.equal(g.bindings.length, 3); // the duplicate legacy target is merged
+  g.rotate(30);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(writes.sort(), [['a', 60], ['b', 30], ['hk9', 50]].sort());
+  assert.ok(createRotation({ step: 10, target: { type: 'tapo', id: 'a' } }, platform) instanceof RotationBinding);
+  assert.equal(createRotation({ step: 10, targets: [] }, platform), null);
+  // press mode with lists: both targets pressed on each notch
+  const presses = [];
+  const p2 = { log: { warn: () => {} }, remote: { set: async (t) => {presses.push(t.label);} } };
+  const pb = createRotation({ mode: 'press', right: [{ type: 'homekit', label: 'TV up' }, { type: 'homekit', label: 'Bar up' }] }, p2);
+  pb.rotate(30);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(presses.sort(), ['Bar up', 'TV up']);
+  assert.equal(pb.describe(), 'right → TV up + Bar up, left → nothing');
+});
+
 test('kasa-python move: config swap keeps the child bridge and login; cache adopted only after the swap', () => {
   const fs = require('node:fs');
   const os = require('node:os');

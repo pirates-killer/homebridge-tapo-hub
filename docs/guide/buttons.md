@@ -27,6 +27,8 @@ Tapo Hub can do that part itself. In the settings page, under **Buttons → Turn
   plugin: a dimmer, fan speed, volume, a thermostat's target temperature, blinds. Each notch
   (30° of the dial) changes it by the step you set (10 % by default). Turning left at the bottom
   switches it off; turning right from off switches it on.
+  Like a Home automation, you can add **several** things to one dial (+ Add another…): every
+  light, fan or speaker in the list moves together on each notch, each from its own level.
 
 **Press a switch for every notch**
 : Choose a switch for turning right and one for turning left. Each notch "presses" it once. Made for

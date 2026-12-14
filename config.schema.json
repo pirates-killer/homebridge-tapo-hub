@@ -96,7 +96,8 @@
                   "default": true
                 },
                 "target": {
-                  "type": "object"
+                  "type": "object",
+                  "description": "Older single-target form; still read."
                 },
                 "mode": {
                   "title": "Turning the dial",
@@ -108,10 +109,23 @@
                   "default": "level"
                 },
                 "right": {
-                  "type": "object"
+                  "type": [
+                    "array",
+                    "object"
+                  ]
                 },
                 "left": {
-                  "type": "object"
+                  "type": [
+                    "array",
+                    "object"
+                  ]
+                },
+                "targets": {
+                  "title": "Controls (each one moves on every notch)",
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
                 }
               }
             }
