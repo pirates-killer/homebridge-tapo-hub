@@ -21,7 +21,14 @@
     "s200",
     "h100",
     "p110",
-    "l530"
+    "l530",
+    "homebridge",
+    "homekit",
+    "matter",
+    "supports-hap",
+    "supports-matter",
+    "smart-plug",
+    "energy"
   ],
   "main": "index.js",
   "files": [

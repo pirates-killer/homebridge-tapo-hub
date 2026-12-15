@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.2.0-beta.4 (unreleased)
+- New logo, shown in the README, the docs and a header at the top of the settings page (version, guide, GitHub, report a problem). `supports-hap` / `supports-matter` keywords for the Homebridge UI.
 - Power in Apple Home (Matter, beta): chosen plugs go on the bridge's Matter side as outlets with live
   power (W) and a lifetime energy total (kWh), shown on the tile (iOS 27+) and in the Energy view (27.3+).
   The HomeKit copy is replaced; with Matter off a plug stays in HomeKit. Settings card with a one-click

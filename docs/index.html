@@ -5,9 +5,14 @@
   <title>Tapo Hub for Homebridge</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Documentation for Tapo Hub, the Homebridge plugin for TP-Link Tapo and Kasa plugs, bulbs, hub buttons and sensors: setup, buttons and dial, every option, and developer reference.">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <meta property="og:title" content="Tapo Hub for Homebridge">
+  <meta property="og:description" content="Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home. Local, fast and simple.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/pirates-killer/homebridge-tapo-hub/main/assets/social-preview.png">
+  <meta name="theme-color" content="#0e7490">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/themes/vue.css">
   <style>
-    :root { --theme-color: #6a3fc1; --sidebar-width: 17rem; }
+    :root { --theme-color: #0e7490; --sidebar-width: 17rem; }
     .markdown-section { max-width: 920px; }
     .markdown-section img { border: 1px solid rgba(127,127,127,.25); border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.12); margin: .4rem 0 1rem; max-width: 100%; }
     .markdown-section img.small { max-width: 360px; }
@@ -20,10 +25,12 @@
     .persona-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
     /* each card is one link: the whole card goes to its section */
     .markdown-section a.persona { display: block; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; padding: 1rem 1.1rem; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
-    .markdown-section a.persona:hover, .markdown-section a.persona:focus-visible { border-color: var(--theme-color); box-shadow: 0 2px 12px rgba(106,63,193,.18); }
+    .markdown-section a.persona:hover, .markdown-section a.persona:focus-visible { border-color: var(--theme-color); box-shadow: 0 2px 12px rgba(0,0,0,.14); }
     .markdown-section a.persona strong { display: block; font-size: 1.15rem; margin-bottom: .4rem; }
     .markdown-section a.persona p { margin: .3rem 0 !important; }
     .markdown-section a.persona .go { color: var(--theme-color); font-weight: 600; }
+    .app-name-link img { width: 2.2rem; height: 2.2rem; border-radius: .5rem; vertical-align: middle; margin-right: .55rem; }
+    .app-name-link { display: inline-flex; align-items: center; }
     .sidebar-nav > ul > li > p { font-weight: 700; margin-top: 1rem; }
   </style>
 </head>
@@ -31,7 +38,7 @@
   <div id="app">Loading…</div>
   <script>
     window.$docsify = {
-      name: 'Tapo Hub',
+      name: '<img src="images/logo.svg" alt="">Tapo Hub',
       repo: 'https://github.com/pirates-killer/homebridge-tapo-hub',
       loadSidebar: true,
       subMaxLevel: 3,

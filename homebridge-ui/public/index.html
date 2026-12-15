@@ -1,4 +1,12 @@
 <style>
+  .th-brand { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .2rem 0 .9rem; margin-bottom: .9rem; border-bottom: 1px solid rgba(127, 127, 127, .25); }
+  .th-brand img { width: 3rem; height: 3rem; border-radius: .7rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); flex: 0 0 auto; }
+  .th-brand-text { flex: 1 1 12rem; min-width: 0; }
+  .th-brand-name { font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+  .th-brand-ver { font-size: .75rem; font-weight: 500; opacity: .6; margin-left: .35rem; }
+  .th-brand-trust { font-size: .8rem; opacity: .7; }
+  .th-brand-links { font-size: .85rem; display: flex; gap: .9rem; flex-wrap: wrap; }
+  .th-brand-links a { white-space: nowrap; }
   .th-card { border: 1px solid rgba(127, 127, 127, .3); border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; }
   .th-card h5 { margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; }
   .th-hint { font-size: .85rem; opacity: .75; margin-bottom: .75rem; }
@@ -62,6 +70,29 @@
   .th-flash { animation: thflash .8s ease-out; }
   @keyframes thflash { from { background: rgba(40, 167, 69, .35); } to { background: transparent; } }
 </style>
+
+<div class="th-brand">
+  <img src="logo.svg" alt="">
+  <div class="th-brand-text">
+    <div class="th-brand-name">Tapo Hub<span class="th-brand-ver" id="th-brand-ver"></span></div>
+    <div class="th-brand-trust">Local control · no TP-Link cloud · open source</div>
+  </div>
+  <div class="th-brand-links">
+    <a href="https://pirates-killer.github.io/homebridge-tapo-hub/" target="_blank" rel="noopener">Guide</a>
+    <a href="https://github.com/pirates-killer/homebridge-tapo-hub" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/pirates-killer/homebridge-tapo-hub/issues" target="_blank" rel="noopener">Report a problem</a>
+  </div>
+</div>
+<script>
+  (function () {
+    var show = function () {
+      var p = window.homebridge && window.homebridge.plugin;
+      if (p && p.installedVersion) {document.getElementById('th-brand-ver').textContent = 'v' + p.installedVersion;}
+    };
+    show();
+    if (window.homebridge && window.homebridge.addEventListener) {window.homebridge.addEventListener('ready', show);}
+  })();
+</script>
 
 <div class="th-steps" id="th-steps"></div>
 
