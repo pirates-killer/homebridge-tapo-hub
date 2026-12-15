@@ -132,6 +132,31 @@
           }
         }
       },
+      "matterFastLane": {
+        "title": "Matter fast lane (beta)",
+        "description": "Dial turns straight from the hub over Matter, as they happen (Homebridge 2.0 or newer). The hub joins this plugin as an extra Matter controller, next to Apple Home.",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "title": "Use the Matter fast lane",
+            "type": "boolean",
+            "default": false
+          },
+          "pairingCode": {
+            "title": "Hub pairing code",
+            "description": "11-digit code from Apple Home (hub → settings → Turn On Pairing Mode) or the Tapo app. Used once; save and restart within a few minutes.",
+            "type": "string",
+            "pattern": "^[0-9 -]*$"
+          },
+          "port": {
+            "title": "Matter port",
+            "type": "integer",
+            "default": 5560,
+            "minimum": 1024,
+            "maximum": 65535
+          }
+        }
+      },
       "hosts": {
         "title": "Extra addresses to look at",
         "description": "Only needed if your network blocks discovery.",

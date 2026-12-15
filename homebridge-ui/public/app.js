@@ -384,8 +384,46 @@
     });
   }
 
+  // ------------------------------------------------------------ Matter fast lane
+
+  async function initFastLane() {
+    const m = () => cfg.matterFastLane || (cfg.matterFastLane = {});
+    const tidy = () => {
+      const o = cfg.matterFastLane;
+      if (o && !o.enabled && !o.pairingCode && !o.port) {delete cfg.matterFastLane;}
+    };
+    $('th-ml-on').checked = Boolean(cfg.matterFastLane && cfg.matterFastLane.enabled);
+    $('th-ml-code').value = (cfg.matterFastLane && cfg.matterFastLane.pairingCode) || '';
+    $('th-ml-on').addEventListener('change', (e) => {
+      if (e.target.checked) {m().enabled = true;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.enabled;}
+      tidy();
+      commit();
+    });
+    $('th-ml-code').addEventListener('change', (e) => {
+      const code = e.target.value.replace(/[^0-9]/g, '');
+      if (code) {m().pairingCode = code;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.pairingCode;}
+      tidy();
+      commit();
+    });
+    try {
+      const st = await hb.request('/matter/status');
+      const el = $('th-ml-status');
+      if (!st || !st.state) {return;}
+      const buttons = (st.hubs || []).flatMap((x) => x.buttons.map((b) => b.name));
+      const text = {
+        running: `Running: ${buttons.length ? buttons.join(', ') : 'no dial buttons found'} send turns directly.`,
+        unpaired: 'Not paired with a hub yet: enter a pairing code, save, restart.',
+        starting: 'Starting…',
+        error: `Off: ${st.error}`,
+        stopped: 'Off.',
+      }[st.state] || st.state;
+      result(el, st.error && st.state !== 'error' ? `${text} Last problem: ${st.error}` : text, st.state === 'running' ? 'ok' : (st.state === 'error' ? 'bad' : ''));
+    } catch {}
+  }
+
   (async () => {
     await load();
+    initFastLane();
     renderAccounts();
     bindNumber('th-poll', 'pollSeconds', 3);
     bindNumber('th-bpoll', 'buttonPollMs', 400);

@@ -88,6 +88,18 @@
 </div>
 
 <div class="th-card">
+  <h5>Matter fast lane <span class="th-badge">beta</span></h5>
+  <div class="th-hint">Without it, the hub reports dial turns 1–3 seconds late. With the fast lane, the hub sends each turn straight to this plugin over Matter, as it happens.
+    Needs Homebridge 2.0 or newer and a hub that is already in Apple Home (or another Matter app) through Matter. Only buttons the hub shares over Matter get it (S200B). Turning keeps working the usual way if the fast lane is down.</div>
+  <div class="th-row">
+    <div class="th-field"><label><input id="th-ml-on" type="checkbox"> Use the Matter fast lane</label></div>
+    <div class="th-field"><label for="th-ml-code">Hub pairing code (used once)</label><input id="th-ml-code" type="text" inputmode="numeric" placeholder="1234-567-8901" class="form-control" style="width:12rem"></div>
+  </div>
+  <div class="th-hint">Get a code: Apple Home → the hub → settings → <i>Turn On Pairing Mode</i> (or Tapo app → the hub → Matter → share with another app). Enter it, press Save and restart this bridge within a few minutes.</div>
+  <div class="th-result" id="th-ml-status"></div>
+</div>
+
+<div class="th-card">
   <h5>Advanced</h5>
   <div class="th-row">
     <div class="th-field"><label for="th-poll">Plugs &amp; bulbs: check every (s)</label><input id="th-poll" type="number" min="1" max="60" class="form-control" style="width:7rem"></div>

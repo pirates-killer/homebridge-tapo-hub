@@ -46,6 +46,9 @@ HomeKit automations can't change brightness "a bit more", so the plugin does it 
 choose a target under *Buttons → Turning the dial*. For targets from other plugins, Homebridge must run
 in insecure mode (*Homebridge settings → Homebridge insecure mode*, or `-I`).
 
+**Matter fast lane (beta):** with Homebridge 2.x and a hub that is in Apple Home through Matter, the hub can send
+dial turns straight to the plugin as they happen instead of 1–3 s late. See the docs (Configuration → Matter fast lane).
+
 ## Documentation
 
 https://pirates-killer.github.io/homebridge-tapo-hub/: setup, buttons and dial, shared accounts,

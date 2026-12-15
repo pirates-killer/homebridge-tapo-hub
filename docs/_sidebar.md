@@ -14,6 +14,7 @@
   - [All options](advanced/config.md)
   - [Supported devices](advanced/devices.md)
   - [Dial targets in detail](advanced/dial.md)
+  - [Matter fast lane (beta)](advanced/matter-fast-lane.md)
   - [Networks that block discovery](advanced/network.md)
 
 - [Developers](developer/architecture.md) <span class="badge dev">developer</span>

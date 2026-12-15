@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta.1 (unreleased)
+- Matter fast lane (beta, opt-in): the hub sends S200B dial turns over Matter as they happen
+  (0.2–0.5 s between steps instead of 1–3 s bursts from the trigger log). Uses Homebridge 2.x's own matter.js;
+  pairs once with a code from Apple Home or the Tapo app; the trigger log stays as fallback.
+
 ## 0.1.0 (unreleased)
 - Local KLAP and legacy Kasa control of plugs and bulbs, discovery with subnet sweep.
 - Several TP-Link accounts; each device matched to its owner locally.

@@ -63,6 +63,15 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       return { ok: true, targets, errors };
     });
 
+    // Matter fast lane: what the bridge last wrote (lib/matter/fastlane.js)
+    this.onRequest('/matter/status', async () => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(this.homebridgeStoragePath, 'tapo-hub', 'matter', 'fastlane.json'), 'utf8')).status || {};
+      } catch {
+        return {};
+      }
+    });
+
     // Moving from homebridge-kasa-python (see lib/migrate.js).
     this.onRequest('/kasa/check', async () => {
       const k = findKasa(this.readConfig());

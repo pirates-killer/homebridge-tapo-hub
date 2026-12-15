@@ -10,6 +10,8 @@ const { createDevice, kindOf, unsupportedReason } = require('./lib/device');
 const { HubWatcher } = require('./lib/hubwatch');
 const { HomeKitRemote } = require('./lib/homekit-remote');
 const { createRotation } = require('./lib/rotation');
+const { RotationArbiter } = require('./lib/matter/arbiter');
+const { normSerial } = require('./lib/matter/fastlane');
 const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
@@ -29,6 +31,9 @@ class TapoHubPlatform {
     this.watchers = new Map();
     this.failures = new Map();
     this.stopped = false;
+    this.childBySerial = new Map(); // hub child MAC (= its Matter serial number) -> child device id
+    this.fastLane = null;
+    this.arbiter = new RotationArbiter();
 
     this.accounts = (this.config.accounts || []).filter((a) => a && a.email && a.password)
       .map((a) => ({ email: String(a.email).trim(), password: String(a.password), name: a.name || a.email }));
@@ -61,13 +66,76 @@ class TapoHubPlatform {
     const known = this.loadCache();
     for (const rec of known) {this.upsertDevice(rec);}
     if (known.length) {this.log.info(`Starting with ${known.length} known device(s) while looking for changes on the network.`);}
+    this.startFastLane();
     await this.discoverNow(true);
     this.discoveryTimer = setInterval(() => this.discoverNow(false), Math.max(30, Number(this.config.discoverySeconds) || 120) * 1000);
     this.removeHidden();
   }
 
+  /**
+   * Matter fast lane (beta, opt-in): dial turns straight from the hub over Matter, see
+   * lib/matter/fastlane.js. Runs next to the trigger-log watcher, which stays the fallback.
+   */
+  startFastLane() {
+    const m = this.config.matterFastLane;
+    if (!m || !m.enabled) {return;}
+    let FastLane;
+    try {
+      ({ FastLane } = require('./lib/matter/fastlane'));
+    } catch (err) {
+      this.log.warn(`Matter fast lane: ${err.message}`);
+      return;
+    }
+    const lane = new FastLane({
+      storageDir: path.join(this.api.user.storagePath(), 'tapo-hub', 'matter'),
+      port: Number(m.port) || 5560,
+      pairingCode: m.pairingCode,
+      log: this.log,
+      // matter.js logs to the console; keep it quiet unless Homebridge's own Matter runs here
+      quietMatterLog: !(typeof this.api.isMatterEnabled === 'function' && this.api.isMatterEnabled()),
+    });
+    lane.on('event', (ev) => this.onFastLaneEvent(ev));
+    this.fastLane = lane;
+    lane.start().catch((err) => {
+      lane.setStatus({ state: 'error', error: err.message });
+      this.log.warn(`Matter fast lane is off: ${err.message}. Turning the dial keeps working the usual way.`);
+    });
+  }
+
+  onFastLaneEvent(ev) {
+    const childId = this.childBySerial.get(ev.serial);
+    if (!childId) {
+      this.log.debug(`fast lane: ${ev.type} from unknown button ${ev.serial}`);
+      return;
+    }
+    if (ev.type !== 'rotate') {
+      // presses keep coming from the trigger log (it tells single from double)
+      this.log.debug(`fast lane: ${ev.type} from ${ev.serial}`);
+      return;
+    }
+    this.arbiter.matterTurn(childId);
+    this.log.debug(`fast lane: ${ev.serial} ${ev.degrees}°`);
+    const h = this.handlers.get(childId);
+    if (h) {h.onEvent({ childId, type: 'rotate', degrees: ev.degrees, source: 'matter' });}
+  }
+
+  /** A trigger-log event for a hub child; turns already delivered over Matter are skipped. */
+  onHubEvent(ev) {
+    const h = this.handlers.get(ev.childId);
+    if (!h) {return;}
+    if (ev.type === 'rotate' && this.fastLane && !this.arbiter.useLogTurn(ev.childId)) {
+      this.log.debug(`trigger log turn ${ev.degrees}° skipped (came over Matter)`);
+      return;
+    }
+    if (ev.type === 'rotate' && this.fastLane && this.fastLane.isBound(h.serial)) {
+      this.log.debug(`fast lane silent for a turn of ${ev.degrees}°: using the trigger log`);
+    }
+    h.onEvent(ev);
+  }
+
   stop() {
     this.stopped = true;
+    if (this.fastLane) {this.fastLane.stop();}
     clearInterval(this.discoveryTimer);
     for (const t of this.loops.values()) {clearTimeout(t);}
     for (const w of this.watchers.values()) {w.stop();}
@@ -292,16 +360,15 @@ class TapoHubPlatform {
         continue;
       }
       h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
+      h.serial = normSerial(child.mac);
+      if (h.serial) {this.childBySerial.set(h.serial, child.device_id);}
       h.updateChild(child);
       this.handlers.set(child.device_id, h);
       hub.childHandlers.push(h);
       watcher.watch(child.device_id, kind);
     }
     if (hub.childHandlers.length) {
-      watcher.on('event', (ev) => {
-        const h = this.handlers.get(ev.childId);
-        if (h) {h.onEvent(ev);}
-      });
+      watcher.on('event', (ev) => this.onHubEvent(ev));
       watcher.on('error', () => {});
       watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
       watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
