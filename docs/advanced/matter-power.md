@@ -27,6 +27,13 @@ used the old copy need the new one. Set `"keepHomeKit": true` on the device to k
 
 If Matter is off or the plug can't be added, the plug simply stays in HomeKit (the log says why).
 
+## One Matter bridge, many plugs
+
+Homebridge runs one Matter bridge per Homebridge bridge, next to its HomeKit side. All of Tapo Hub's
+Matter plugs live on that one bridge, so you add it to Apple Home **once**; plugs ticked later appear
+by themselves after a restart. The plugin's [fast lane](advanced/matter-fast-lane.md) is a separate,
+hidden Matter controller and never shows in Apple Home.
+
 ## How the numbers are made
 
 - **Power:** read from the plug every 10 seconds and sent when it changes (in mW).

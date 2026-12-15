@@ -17,9 +17,25 @@ The device runs older firmware. Update it in the Tapo app (device → Settings �
 
 **A button reacts late.**
 Lower *Buttons: check every* in Advanced (minimum 150 ms). Each check is one short request to the hub.
+**Dial turns** are 1–3 s late because the hub reports them in bursts; faster checking can't fix that,
+the [faster dial](advanced/matter-fast-lane.md) (Matter) can.
 
 **The dial can't find accessories from other plugins.**
 Turn on Homebridge insecure mode (Homebridge UI → Settings) and restart Homebridge.
+
+**Plug power: the plug is still a normal HomeKit outlet without watts.**
+The log says why. *Matter is off for this bridge*: turn it on in the settings page (step 3), Save,
+restart. Then add the bridge to Apple Home with the QR code the page shows. Watts on the tile need
+iOS 27, the Energy view iOS 27.3.
+
+**Plug power: the plug is in Apple Home twice / disappeared.**
+A plug moved to Matter is a new accessory; its HomeKit copy is removed on the next start (unless
+`keepHomeKit`). If the bridge isn't added to Apple Home through Matter yet, the plug only shows after
+you scan the code.
+
+**Faster dial: "not paired with a hub yet" or the pairing fails.**
+Pairing codes expire after a few minutes: put the hub in pairing mode again and press **Pair now**
+right away. The hub must already be in Apple Home (or another Matter app) through Matter.
 
 **Tiles show No Response.**
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device

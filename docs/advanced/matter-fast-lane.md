@@ -16,15 +16,16 @@ joins the hub as an extra Matter controller and receives these turns directly.
 ## What you need
 
 - **Homebridge 2.0 or newer** (it ships the Matter library the plugin uses; nothing extra to install).
-  Homebridge's own Matter bridge does **not** need to be switched on.
+  Homebridge's own Matter bridge does **not** need to be switched on (that one is for
+  [plug power](advanced/matter-power.md); the two work side by side).
 - The hub added to **Apple Home (or another Matter app) through Matter**. Tapo hubs need this before
   they can be shared with a second Matter controller.
 - Only buttons the hub shares over Matter. Tested: **S200B**. Other buttons keep the normal way.
 
 ## Turning it on
 
-1. Plugin settings → **Matter fast lane** → tick *Use the Matter fast lane*, press **Save** and restart
-   the bridge once.
+1. Plugin settings → step 5 **Faster dial** → tick *Use the Matter fast lane*, press **Save** and
+   restart the bridge once.
 2. Put the hub in pairing mode and copy its 11-digit code:
    - **Apple Home:** the hub → settings (gear) → *Turn On Pairing Mode*, or
    - **Tapo app:** the hub → Matter → share with another app.
@@ -56,7 +57,6 @@ The plugin's node is never in pairing mode itself and is not visible in Apple Ho
 ```json
 "matterFastLane": {
   "enabled": true,
-  "pairingCode": "12345678901",
   "port": 5560
 }
 ```
@@ -64,7 +64,7 @@ The plugin's node is never in pairing mode itself and is not visible in Apple Ho
 | Option | Default | |
 |---|---|---|
 | `enabled` | `false` | turn the fast lane on |
-| `pairingCode` | – | hub pairing code, used once |
+| `pairingCode` | – | headless setups only: hub pairing code, used once at start (the settings page removes it, **Pair now** needs none) |
 | `port` | `5560` | UDP port of the plugin's Matter node (pick another if something else uses it) |
 
 ## Removing it

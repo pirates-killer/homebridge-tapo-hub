@@ -3,6 +3,7 @@
 ```bash
 npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
+node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
 npm run lint
 ```
 
@@ -12,5 +13,11 @@ npm run lint
 - `test/e2e/hb-smoke.js` starts Homebridge 2.5 in insecure mode with the plugin and three simulated
   devices, then checks through HomeKit: accessories appear, an outlet switches, On + Brightness become
   one device request, the dial dims a bulb, motion is reported, and no warnings are logged.
+
+- `test/e2e/matter-plug.js` starts Homebridge with Matter on for the bridge and a simulated P110 set to
+  *Power in Apple Home*: the plug is registered on the Matter bridge, power and energy updates run and
+  the energy counter is saved.
+- `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
+  energy counter and the Matter plug with a fake `api.matter`.
 
 Please add a simulator case for any new device type or protocol detail.

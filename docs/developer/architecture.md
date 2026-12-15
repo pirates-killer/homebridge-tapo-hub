@@ -11,7 +11,12 @@ lib/hubwatch.js       polls hub trigger logs, turns them into button/motion even
 lib/rotation.js       dial bindings: level (step a value) and press (switch per notch)
 lib/homekit-remote.js reads other bridges' accessories over Homebridge's insecure HAP API
 lib/migrate.js        moving from homebridge-kasa-python
+lib/matter/load.js    imports the matter.js bundled with Homebridge (by file URL, no own copy)
+lib/matter/fastlane.js  hidden Matter node: pairs with the hub, binds dial buttons, emits turns
+lib/matter/arbiter.js drops trigger-log turns already delivered over Matter
+lib/matter/energy.js  lifetime energy counter per plug (tapo-hub/energy.json)
 accessories/          HomeKit services per device type
+accessories/matter-plug.js  plug on Homebridge's Matter bridge (api.matter): OnOffOutlet + power/energy
 homebridge-ui/        settings page (server.js runs inside the Homebridge UI)
 ```
 
@@ -26,6 +31,19 @@ homebridge-ui/        settings page (server.js runs inside the Homebridge UI)
   stay in order), and HomeKit writes that arrive together (On + Brightness + Hue) are merged into
   one request.
 - **Stable HomeKit identity.** Accessory UUID = `uuid.generate(device_id)`.
+
+## Matter
+
+Two independent pieces, both only with Homebridge 2.x:
+
+- **Plug power** uses Homebridge's own Matter API (`api.matter.registerPlatformAccessories`) on the
+  bridge the plugin runs on. Plugs are `OnOffOutlet` with `electricalPowerMeasurement` (mW) and
+  `electricalEnergyMeasurement` (mWh); Homebridge adds the power-topology clusters. Restored ones come
+  back through `configureMatterAccessory` and are registered again on every start.
+- **Fast lane** is the plugin's own `ServerNode` (port 5560) that commissions the hub as a controller
+  (`node.peers.commission`), creates one hidden dimmable-light receiver per dial button, writes the
+  button's Binding to it and grants the hub Operate access. Received `step` / `toggle` commands become
+  dial events.
 
 ## Hub events
 

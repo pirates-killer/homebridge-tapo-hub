@@ -5,7 +5,7 @@ The settings page tells you when a device uses another method.
 
 | Type | Models | In Home | Status |
 |---|---|---|---|
-| Plugs | P100, P105, P110, P115, P125… | Outlet, *In Use* from power (energy models) | tested: P110 |
+| Plugs | P100, P105, P110, P115, P125… | Outlet, *In Use* from power (energy models); energy models can show watts and kWh in Apple Home through [Matter](advanced/matter-power.md) | tested: P110 |
 | Wall switches | S500, S505… | Outlet | untested |
 | Bulbs | L510, L520, L530, L535… | Light: brightness, colour, white temperature | tested: L510E, L530E |
 | Light strips | L900, L920, L930 | Light (no effects) | untested |
