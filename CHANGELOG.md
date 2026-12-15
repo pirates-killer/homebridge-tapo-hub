@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.0-beta.2 (unreleased)
+## 0.2.0-beta.3 (unreleased)
+- Power in Apple Home (Matter, beta): chosen plugs go on the bridge's Matter side as outlets with live
+  power (W) and a lifetime energy total (kWh), shown on the tile (iOS 27+) and in the Energy view (27.3+).
+  The HomeKit copy is replaced; with Matter off a plug stays in HomeKit. Settings card with a one-click
+  "Turn on Matter for this bridge".
+- Fast lane: "Pair now" pairs the running bridge with the hub (no restart), live status, the code is no
+  longer saved in the config.
+
+## 0.2.0-beta.2
 - Dial: smooth by default: every change plays out as a short eased fade (small steps about 70 ms apart)
   instead of one jump per notch; new turns retarget a running fade. Option *Smooth* per button.
 - Dial fix: turning left on a light that is already off keeps it off (it used to come back on at 1 % and

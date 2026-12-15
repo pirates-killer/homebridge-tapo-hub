@@ -72,6 +72,16 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       }
     });
 
+    // "Pair now": hand the code to the running bridge (it checks for this file every 2 s)
+    this.onRequest('/matter/pair', async ({ code } = {}) => {
+      const digits = String(code || '').replace(/[^0-9]/g, '');
+      if (digits.length !== 11 && digits.length !== 21) {return { ok: false, error: 'A pairing code has 11 digits.' }; }
+      const dir = path.join(this.homebridgeStoragePath, 'tapo-hub', 'matter');
+      if (!fs.existsSync(path.join(dir, 'fastlane.json'))) {return { ok: false, error: 'The fast lane is not running yet: tick "Use the Matter fast lane", press Save and restart the Tapo Hub bridge first.' };}
+      fs.writeFileSync(path.join(dir, 'pair-request.json'), JSON.stringify({ code: digits, at: Date.now() }), { mode: 0o600 });
+      return { ok: true };
+    });
+
     // Moving from homebridge-kasa-python (see lib/migrate.js).
     this.onRequest('/kasa/check', async () => {
       const k = findKasa(this.readConfig());

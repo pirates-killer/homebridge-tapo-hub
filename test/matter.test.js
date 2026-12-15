@@ -99,3 +99,82 @@ test('fast lane starts on the dev Homebridge matter.js and waits for a pairing c
   await lane.stop();
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'fastlane.json'), 'utf8')).status.state, 'stopped');
 });
+
+test('energy counter: lifetime total from "today" readings, survives day change and restarts', () => {
+  const { EnergyCounter } = require('../lib/matter/energy');
+  const c = new EnergyCounter(null);
+  assert.equal(c.update({ todayWh: 100, monthWh: 5000 }), 5000); // starts from this month
+  assert.equal(c.update({ todayWh: 160, monthWh: 5060 }), 5060);
+  assert.equal(c.update({ todayWh: 20, monthWh: 5080 }), 5080); // new day
+  assert.equal(c.update({ todayWh: null }), 5080);
+  const again = new EnergyCounter(JSON.parse(JSON.stringify(c)));
+  assert.equal(again.update({ todayWh: 50 }), 5110);
+});
+
+function matterApi(enabled = true) {
+  const calls = [];
+  const matter = {
+    uuid: { generate: (s) => `uuid-${s}` },
+    deviceTypes: { OnOffOutlet: 'OnOffOutlet' },
+    registerPlatformAccessories: async (p, pl, accs) => {calls.push(['register', accs[0]]);},
+    unregisterPlatformAccessories: async (p, pl, accs) => {calls.push(['unregister', accs[0].UUID]);},
+    updateAccessoryState: async (uuid, cluster, attrs) => {calls.push(['update', cluster, attrs]);},
+  };
+  return { calls, api: { matter: enabled ? matter : undefined, isMatterEnabled: () => enabled } };
+}
+
+test('Matter plug: outlet with power + energy, switch handlers, watts and throttled energy updates', async () => {
+  const { MatterPlug } = require('../accessories/matter-plug');
+  const { EnergyCounter } = require('../lib/matter/energy');
+  const { calls, api } = matterApi();
+  const sets = [];
+  const dev = { id: 'd1', info: { device_on: false }, setInfo: async (p) => {sets.push(p);} };
+  const platform = { api, log: { warn: () => {}, debug: () => {}, info: () => {} }, PLUGIN: 'p', PLATFORM: 'P', deviceChanged: () => {}, devicePolled: () => {} };
+  const mp = new MatterPlug(platform, dev, { name: 'Milk Warmer', hkId: 'hk1', model: 'P110', serial: '00-11-22-33-44-55', counter: new EnergyCounter({ totalWh: 1.5, lastToday: 0, started: true }) });
+  await mp.register({ device_on: false });
+  const acc = calls[0][1];
+  assert.equal(acc.deviceType, 'OnOffOutlet');
+  assert.equal(acc.serialNumber, '001122334455');
+  assert.deepEqual(acc.clusters.electricalEnergyMeasurement, { cumulativeEnergyImported: { energy: 1500 } });
+  assert.ok('activePower' in acc.clusters.electricalPowerMeasurement);
+  await acc.handlers.onOff.on();
+  assert.deepEqual(sets, [{ device_on: true }]);
+  mp.updateEnergy({ watts: 12.5, todayWh: 2 });
+  mp.updateEnergy({ watts: 12.5, todayWh: 3 }); // same watts: no update; energy throttled
+  await new Promise((r) => setImmediate(r));
+  const updates = calls.filter((c) => c[0] === 'update');
+  assert.deepEqual(updates[0], ['update', 'electricalPowerMeasurement', { activePower: 12500 }]);
+  assert.deepEqual(updates[1], ['update', 'electricalEnergyMeasurement', { cumulativeEnergyImported: { energy: 3500 } }]);
+  assert.equal(updates.length, 2);
+});
+
+test('platform: a Matter plug replaces its HomeKit copy; with Matter off it stays in HomeKit', async () => {
+  for (const enabled of [true, false]) {
+    const { calls, api } = matterApi(enabled);
+    const p = Object.create(TapoHubPlatform.prototype);
+    const removed = [];
+    Object.assign(p, {
+      api, log: { warn: () => {}, debug: () => {}, info: () => {} }, PLUGIN: 'p', PLATFORM: 'P',
+      matterPlugs: new Map(), matterCached: new Map(), handlers: new Map(), accounts: [],
+      energy: { counter: () => new (require('../lib/matter/energy').EnergyCounter)(null) },
+      overrides: new Map([['d1', { id: 'd1', matter: true }]]),
+      unregister: (uuid) => removed.push(uuid), uuid: (id) => `hap-${id}`,
+      accessoryFor: () => ({ getService: () => null, addService: () => ({ setCharacteristic() {}, getCharacteristic: () => ({ onGet() {return this;}, onSet() {return this;} }) }), getServiceById: () => null, displayName: 'x' }),
+    });
+    const dev = { id: 'd1', kind: 'plug', rec: { model: 'P110', mac: 'AA' }, accountIndex: null, setInfo: async () => {} };
+    api.hap = { Categories: { OUTLET: 7 }, Service: {}, Characteristic: {} };
+    try {
+      await p.setupDevice(dev, { device_on: true, nickname: 'Milk Warmer', device_id: 'hk1' });
+    } catch {
+      // HomeKit accessory construction with the stub is not the point of this test
+    }
+    if (enabled) {
+      assert.equal(calls[0][0], 'register');
+      assert.deepEqual(removed, ['hap-hk1']);
+      assert.ok(p.matterPlugs.has('d1'));
+    } else {
+      assert.equal(calls.length, 0);
+      assert.deepEqual(removed, []);
+    }
+  }
+});

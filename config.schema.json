@@ -60,6 +60,16 @@
             "hidden": {
               "title": "Hide from HomeKit",
               "type": "boolean"
+            },
+            "matter": {
+              "title": "Show in Apple Home through Matter (power and energy)",
+              "type": "boolean",
+              "default": false
+            },
+            "keepHomeKit": {
+              "title": "Also keep the HomeKit copy",
+              "type": "boolean",
+              "default": false
             }
           }
         }

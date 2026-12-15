@@ -15,6 +15,8 @@ const { normSerial } = require('./lib/matter/fastlane');
 const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
+const { MatterPlug } = require('./accessories/matter-plug');
+const { EnergyStore } = require('./lib/matter/energy');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
@@ -34,6 +36,11 @@ class TapoHubPlatform {
     this.childBySerial = new Map(); // hub child MAC (= its Matter serial number) -> child device id
     this.fastLane = null;
     this.arbiter = new RotationArbiter();
+    this.PLUGIN = PLUGIN;
+    this.PLATFORM = PLATFORM;
+    this.matterCached = new Map(); // UUID -> cached Matter accessory (plugs shown over Matter)
+    this.matterPlugs = new Map(); // device id -> MatterPlug
+    this.energy = new EnergyStore(path.join(api.user.storagePath(), 'tapo-hub', 'energy.json'));
 
     this.accounts = (this.config.accounts || []).filter((a) => a && a.email && a.password)
       .map((a) => ({ email: String(a.email).trim(), password: String(a.password), name: a.name || a.email }));
@@ -58,6 +65,15 @@ class TapoHubPlatform {
     this.cached.set(accessory.UUID, accessory);
   }
 
+  configureMatterAccessory(accessory) {
+    this.matterCached.set(accessory.UUID, accessory);
+  }
+
+  /** Is Matter switched on for the bridge this plugin runs on? */
+  matterOn() {
+    return typeof this.api.isMatterEnabled === 'function' && this.api.isMatterEnabled() && Boolean(this.api.matter);
+  }
+
   // ------------------------------------------------------------------ lifecycle
 
   async start() {
@@ -69,7 +85,9 @@ class TapoHubPlatform {
     this.startFastLane();
     await this.discoverNow(true);
     this.discoveryTimer = setInterval(() => this.discoverNow(false), Math.max(30, Number(this.config.discoverySeconds) || 120) * 1000);
+    this.energyTimer = setInterval(() => this.energy.save(), 5 * 60_000);
     this.removeHidden();
+    this.removeStaleMatter();
   }
 
   /**
@@ -137,6 +155,8 @@ class TapoHubPlatform {
     this.stopped = true;
     if (this.fastLane) {this.fastLane.stop();}
     clearInterval(this.discoveryTimer);
+    clearInterval(this.energyTimer);
+    this.energy.save(true);
     for (const t of this.loops.values()) {clearTimeout(t);}
     for (const w of this.watchers.values()) {w.stop();}
   }
@@ -232,6 +252,8 @@ class TapoHubPlatform {
     const h = this.handlers.get(dev.id);
     if (h && h.update) {h.update(partial);}
     if (dev.info) {Object.assign(dev.info, partial);}
+    const mp = this.matterPlugs.get(dev.id);
+    if (mp) {mp.update({ ...(dev.info || {}), ...partial });}
   }
 
   async poll(dev) {
@@ -241,17 +263,23 @@ class TapoHubPlatform {
       ok = true;
       if (!dev.ready) {await this.setupDevice(dev, info);}
       const h = this.handlers.get(dev.id);
+      const mp = this.matterPlugs.get(dev.id);
       if (h) {
         h.setReachable(true);
         h.update(info);
-        if (h.updateEnergy && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > 30_000)) {
-          dev.lastEnergy = Date.now();
-          try {
-            h.updateEnergy(await dev.getEnergy());
-            dev.energyCapable = true;
-          } catch {
-            if (dev.energyCapable === undefined) {dev.energyCapable = false;}
-          }
+      }
+      if (mp) {mp.update(info);}
+      // energy: every 30 s for HomeKit "In Use", every 10 s when Apple Home shows the watts (Matter)
+      const every = mp ? 10_000 : 30_000;
+      if ((h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
+        dev.lastEnergy = Date.now();
+        try {
+          const e = await dev.getEnergy();
+          if (h && h.updateEnergy) {h.updateEnergy(e);}
+          if (mp) {mp.updateEnergy(e);}
+          dev.energyCapable = true;
+        } catch {
+          if (dev.energyCapable === undefined) {dev.energyCapable = false;}
         }
       }
       if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
@@ -314,6 +342,13 @@ class TapoHubPlatform {
     const { Categories } = this.api.hap;
     const hkId = info.device_id || dev.id;
     let handler = null;
+    if (dev.kind === 'plug' && o.matter) {
+      const ok = await this.setupMatterPlug(dev, info, { name, hkId });
+      if (ok && !o.keepHomeKit) {
+        this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');
+        return;
+      }
+    }
     if (dev.kind === 'plug' || dev.kind === 'kasa-plug' || dev.kind === 'switch') {
       handler = new PlugAccessory(this, this.accessoryFor(hkId, name, Categories.OUTLET), dev);
     } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
@@ -329,6 +364,44 @@ class TapoHubPlatform {
       if (dev.accountIndex !== null && dev.accountIndex >= 0 && this.accounts.length > 1) {
         this.log.debug(`${name}: account ${this.accounts[dev.accountIndex].name}`);
       }
+    }
+  }
+
+  /**
+   * A plug the user switched to Matter (power and energy in Apple Home). Falls back to HomeKit
+   * when Matter is off on this bridge or registration fails, so the plug never disappears.
+   */
+  async setupMatterPlug(dev, info, { name, hkId }) {
+    if (!this.matterOn()) {
+      if (!this.warnedMatterOff) {
+        this.warnedMatterOff = true;
+        this.log.warn('Some plugs are set to show their power in Apple Home (Matter), but Matter is off for this bridge. Turn it on in the plugin settings ("Power in Apple Home") or in the bridge settings, restart, and add the bridge to Apple Home with its Matter code. Until then they stay in HomeKit.');
+      }
+      return false;
+    }
+    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver, counter: this.energy.counter(dev.id) });
+    try {
+      await mp.register(info);
+    } catch (err) {
+      this.log.warn(`${name}: could not add it to Matter (${err.message || err}); it stays in HomeKit.`);
+      return false;
+    }
+    this.matterPlugs.set(dev.id, mp);
+    this.matterCached.delete(mp.uuid);
+    this.log.info(`${name}: in Apple Home through Matter (power and energy).`);
+    return true;
+  }
+
+  /** Matter plugs the user switched back to HomeKit only: remove them from Matter. */
+  removeStaleMatter() {
+    if (!this.matterOn()) {return;}
+    for (const [uuid, acc] of this.matterCached) {
+      const id = acc.context && acc.context.deviceId;
+      if (id && this.overrides.get(id)?.matter) {continue;} // still wanted: registered once it answers
+      this.matterCached.delete(uuid);
+      Promise.resolve(this.api.matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]))
+        .then(() => this.log.info(`Removed "${acc.displayName}" from Matter.`))
+        .catch((err) => this.log.debug(`Matter unregister: ${err.message || err}`));
     }
   }
 
@@ -410,12 +483,12 @@ class TapoHubPlatform {
     } catch {}
   }
 
-  unregister(uuid) {
+  unregister(uuid, why = 'hidden') {
     const acc = this.cached.get(uuid);
     if (!acc) {return;}
     this.cached.delete(uuid);
     this.api.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]);
-    this.log.info(`Removed hidden "${acc.displayName}" from HomeKit.`);
+    this.log.info(why === 'hidden' ? `Removed hidden "${acc.displayName}" from HomeKit.` : `"${acc.displayName}" ${why}.`);
   }
 }
 

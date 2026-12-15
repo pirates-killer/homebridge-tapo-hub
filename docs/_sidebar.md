@@ -15,6 +15,7 @@
   - [Supported devices](advanced/devices.md)
   - [Dial targets in detail](advanced/dial.md)
   - [Matter fast lane (beta)](advanced/matter-fast-lane.md)
+  - [Power in Apple Home (Matter, beta)](advanced/matter-power.md)
   - [Networks that block discovery](advanced/network.md)
 
 - [Developers](developer/architecture.md) <span class="badge dev">developer</span>

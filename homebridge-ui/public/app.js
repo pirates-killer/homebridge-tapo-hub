@@ -56,6 +56,7 @@
     if (hidden) {o.hidden = true;} else {delete o.hidden;}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
+    renderMatterPlugs();
   }
   const buttonCfg = (id) => {
     let b = cfg.buttons.find((x) => x.id === id);
@@ -146,6 +147,49 @@
     }
   }
 
+  // ------------------------------------------------------------ Matter plugs (power in Apple Home)
+
+  function renderMatterPlugs() {
+    const plugs = (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
+    $('th-mp-card').classList.toggle('th-hidden', !plugs.length);
+    if (!plugs.length) {return;}
+    const bridge = cfg._bridge;
+    const on = bridge && bridge.matter && bridge.matter.enabled !== false;
+    const info = clear($('th-mp-bridge'));
+    if (on) {
+      info.className = 'th-result ok';
+      info.append('Matter is on for this bridge. After a restart, add it to Apple Home once with the Matter code Homebridge shows for the "',
+        bridge.name || 'Tapo Hub', '" bridge (Homebridge status page → the bridge → Matter, or its bridge settings).');
+    } else if (bridge) {
+      info.className = 'th-result';
+      info.append('Matter is off for this bridge. ',
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+          cfg._bridge.matter = { ...(cfg._bridge.matter || {}), enabled: true };
+          commit();
+          renderMatterPlugs();
+        } }, 'Turn on Matter for this bridge'),
+        ' then press Save and restart.');
+    } else {
+      info.className = 'th-result';
+      info.append('This plugin runs on the main bridge: turn on Matter in the Homebridge settings (Matter), restart, then add the bridge to Apple Home with its Matter code. A child bridge for this plugin is easier.');
+    }
+    const t = clear($('th-mp-list'));
+    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Plug'), h('th', {}, ''), h('th', { class: 'th-r' }, 'Power in Apple Home')));
+    for (const d of plugs) {
+      const o = override(d.id);
+      t.append(h('tr', {},
+        h('td', { class: 'th-name' }, d.name || d.model),
+        h('td', { class: 'th-muted' }, d.model),
+        h('td', { class: 'th-r' }, h('input', { type: 'checkbox', checked: Boolean(o && o.matter), onchange: (e) => {
+          let x = override(d.id);
+          if (!x) {x = { id: d.id }; cfg.devices.push(x);}
+          if (e.target.checked) {x.matter = true;} else {delete x.matter;}
+          if (Object.keys(x).length === 1) {cfg.devices = cfg.devices.filter((y) => y !== x);}
+          commit();
+        } }))));
+    }
+  }
+
   $('th-find').addEventListener('click', async () => {
     const btn = $('th-find');
     btn.disabled = true;
@@ -157,6 +201,7 @@
       if (!found.devices.length) {result($('th-find-result'), 'Nothing answered. Is Homebridge on the same network as your Tapo devices?', 'bad');}
       renderAccounts();
       renderDevices();
+      renderMatterPlugs();
       renderButtons();
     } catch (err) {
       $('th-find-state').textContent = '';
@@ -390,38 +435,65 @@
   // ------------------------------------------------------------ Matter fast lane
 
   async function initFastLane() {
-    const m = () => cfg.matterFastLane || (cfg.matterFastLane = {});
     const tidy = () => {
       const o = cfg.matterFastLane;
-      if (o && !o.enabled && !o.pairingCode && !o.port) {delete cfg.matterFastLane;}
+      if (o && !o.enabled && !o.port) {delete cfg.matterFastLane;}
     };
+    // codes are one-off and now go straight to the running bridge: drop an old saved one
+    if (cfg.matterFastLane && cfg.matterFastLane.pairingCode) {
+      delete cfg.matterFastLane.pairingCode;
+      tidy();
+      commit();
+    }
     $('th-ml-on').checked = Boolean(cfg.matterFastLane && cfg.matterFastLane.enabled);
-    $('th-ml-code').value = (cfg.matterFastLane && cfg.matterFastLane.pairingCode) || '';
     $('th-ml-on').addEventListener('change', (e) => {
-      if (e.target.checked) {m().enabled = true;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.enabled;}
+      if (e.target.checked) {(cfg.matterFastLane = cfg.matterFastLane || {}).enabled = true;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.enabled;}
       tidy();
       commit();
+      result($('th-ml-status'), e.target.checked ? 'Press Save and restart the Tapo Hub bridge, then pair.' : 'Press Save and restart to turn it off.', '');
     });
-    $('th-ml-code').addEventListener('change', (e) => {
-      const code = e.target.value.replace(/[^0-9]/g, '');
-      if (code) {m().pairingCode = code;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.pairingCode;}
-      tidy();
-      commit();
+    $('th-ml-pair').addEventListener('click', async () => {
+      const code = $('th-ml-code').value.replace(/[^0-9]/g, '');
+      $('th-ml-pair').disabled = true;
+      try {
+        const r = await hb.request('/matter/pair', { code });
+        if (!r.ok) {
+          result($('th-ml-status'), r.error, 'bad');
+          return;
+        }
+        $('th-ml-code').value = '';
+        result($('th-ml-status'), 'Pairing with the hub… (up to a minute)', '');
+        pollFastLane(true);
+      } finally {
+        $('th-ml-pair').disabled = false;
+      }
     });
+    pollFastLane(false);
+  }
+
+  let laneTimer = null;
+  async function pollFastLane(fast) {
+    clearTimeout(laneTimer);
+    let st = {};
     try {
-      const st = await hb.request('/matter/status');
-      const el = $('th-ml-status');
-      if (!st || !st.state) {return;}
+      st = await hb.request('/matter/status');
+    } catch {}
+    const el = $('th-ml-status');
+    if (st && st.state) {
       const buttons = (st.hubs || []).flatMap((x) => x.buttons.map((b) => b.name));
       const text = {
-        running: `Running: ${buttons.length ? buttons.join(', ') : 'no dial buttons found'} send turns directly.`,
-        unpaired: 'Not paired with a hub yet: enter a pairing code, save, restart.',
+        running: `Running: ${buttons.length ? buttons.join(', ') : 'no dial buttons found'} ${buttons.length === 1 ? 'sends its' : 'send their'} turns directly.`,
+        unpaired: 'Running, not paired with a hub yet: put the hub in pairing mode, enter its code, press Pair now.',
+        pairing: 'Pairing with the hub…',
         starting: 'Starting…',
         error: `Off: ${st.error}`,
-        stopped: 'Off.',
+        stopped: 'Off (bridge stopped or restarting).',
       }[st.state] || st.state;
-      result(el, st.error && st.state !== 'error' ? `${text} Last problem: ${st.error}` : text, st.state === 'running' ? 'ok' : (st.state === 'error' ? 'bad' : ''));
-    } catch {}
+      const bad = st.state === 'error' || (st.error && st.state !== 'pairing');
+      result(el, st.error && st.state !== 'error' && st.state !== 'pairing' ? `${text} Last problem: ${st.error}` : text, st.state === 'running' && !st.error ? 'ok' : (bad ? 'bad' : ''));
+      $('th-ml-pairrow').classList.toggle('th-hidden', st.state === 'stopped');
+    }
+    laneTimer = setTimeout(() => pollFastLane(fast && st.state === 'pairing'), fast ? 2000 : 10000);
   }
 
   (async () => {

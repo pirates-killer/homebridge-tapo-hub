@@ -80,6 +80,14 @@
   <table class="th-list" id="th-devices"></table>
 </div>
 
+<div class="th-card th-hidden" id="th-mp-card">
+  <h5>Power in Apple Home <span class="th-badge">Matter · beta</span></h5>
+  <div class="th-hint">Apple Home shows live watts on a plug's tile (iOS 27+) and the plug in the Energy view (iOS 27.3+), but only for plugs that come in through <b>Matter</b>.
+    A plug switched on here moves to this bridge's Matter side: it appears in Apple Home as a new accessory (set its room again; automations that used it need the new one), and its old HomeKit copy is removed.</div>
+  <div id="th-mp-bridge" class="th-result"></div>
+  <table class="th-list" id="th-mp-list"></table>
+</div>
+
 <div class="th-card th-hidden" id="th-buttons-card">
   <h5>3. Buttons</h5>
   <div class="th-hint">Single and double press always appear in the Home app (set what they do in Home → the button → Add Automation).
@@ -93,9 +101,12 @@
     Needs Homebridge 2.0 or newer and a hub that is already in Apple Home (or another Matter app) through Matter. Only buttons the hub shares over Matter get it (S200B). Turning keeps working the usual way if the fast lane is down.</div>
   <div class="th-row">
     <div class="th-field"><label><input id="th-ml-on" type="checkbox"> Use the Matter fast lane</label></div>
-    <div class="th-field"><label for="th-ml-code">Hub pairing code (used once)</label><input id="th-ml-code" type="text" inputmode="numeric" placeholder="1234-567-8901" class="form-control" style="width:12rem"></div>
   </div>
-  <div class="th-hint">Get a code: Apple Home → the hub → settings → <i>Turn On Pairing Mode</i> (or Tapo app → the hub → Matter → share with another app). Enter it, press Save and restart this bridge within a few minutes.</div>
+  <div class="th-row" id="th-ml-pairrow">
+    <div class="th-field"><label for="th-ml-code">Hub pairing code</label><input id="th-ml-code" type="text" inputmode="numeric" placeholder="1234-567-8901" class="form-control" style="width:12rem"></div>
+    <div class="th-field"><label>&nbsp;</label><button id="th-ml-pair" class="btn btn-primary btn-sm">Pair now</button></div>
+  </div>
+  <div class="th-hint">Get a code: Apple Home → the hub → settings → <i>Turn On Pairing Mode</i> (or Tapo app → the hub → Matter → share with another app), then press <b>Pair now</b>. No restart needed; the code is used once and not saved.</div>
   <div class="th-result" id="th-ml-status"></div>
 </div>
 

@@ -23,12 +23,14 @@ joins the hub as an extra Matter controller and receives these turns directly.
 
 ## Turning it on
 
-1. Plugin settings → **Matter fast lane** → tick *Use the Matter fast lane*.
+1. Plugin settings → **Matter fast lane** → tick *Use the Matter fast lane*, press **Save** and restart
+   the bridge once.
 2. Put the hub in pairing mode and copy its 11-digit code:
    - **Apple Home:** the hub → settings (gear) → *Turn On Pairing Mode*, or
    - **Tapo app:** the hub → Matter → share with another app.
-3. Paste the code into *Hub pairing code*, press **Save** and **restart** the bridge within a few
-   minutes (codes expire).
+3. Paste the code into *Hub pairing code* and press **Pair now**. No restart: the running bridge
+   pairs within a minute and the status line follows along. The code is used once and not saved.
+   (Headless setups can still put `"pairingCode"` in the config and restart.)
 4. The log shows `Matter fast lane: paired with the hub.` and `<button> now sends its turns directly.`
    The settings page shows the status.
 
