@@ -20,4 +20,10 @@ npm run lint
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.
 
+## Screenshots
+
+`node scripts/ui-preview.js --shots` renders the settings page with demo data (no Homebridge, no
+devices) and redraws the screenshots in `docs/images/` with headless Chrome (ImageMagick trims them).
+Without `--shots` it only writes the preview pages, to open in a browser.
+
 Please add a simulator case for any new device type or protocol detail.

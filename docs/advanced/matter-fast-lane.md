@@ -35,6 +35,8 @@ joins the hub as an extra Matter controller and receives these turns directly.
 4. The log shows `Matter fast lane: paired with the hub.` and `<button> now sends its turns directly.`
    The settings page shows the status.
 
+![Faster dial](../images/settings-fastlane.png)
+
 The code is used once. Afterwards the pairing is kept in `tapo-hub/matter/` in the Homebridge storage
 folder, and the plugin re-checks the hub's link on every start.
 

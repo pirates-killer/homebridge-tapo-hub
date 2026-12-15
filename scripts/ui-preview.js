@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+'use strict';
+// Renders the settings page with demo data (no Homebridge, no devices) for docs screenshots.
+//
+//   node scripts/ui-preview.js [out-dir]          writes <card>.html pages (one card each) + full.html
+//   node scripts/ui-preview.js --shots            also screenshots them into docs/images/ with headless Chrome
+//
+// Chrome: set CHROME=/path/to/chrome if it isn't google-chrome-stable / chromium on PATH.
+// Trimming needs ImageMagick (magick).
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const ui = path.join(root, 'homebridge-ui', 'public');
+const args = process.argv.slice(2);
+const shots = args.includes('--shots');
+const out = path.resolve(args.find((a) => !a.startsWith('--')) || fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-ui-')));
+fs.mkdirSync(out, { recursive: true });
+
+function qrRows(text) {
+  const q = path.join(root, 'node_modules', 'qrcode-terminal', 'vendor', 'QRCode');
+  const QRCode = require(q);
+  const ECL = require(path.join(q, 'QRErrorCorrectLevel'));
+  const code = new QRCode(-1, ECL.M);
+  code.addData(text);
+  code.make();
+  return code.modules.map((row) => row.map((m) => (m ? 1 : 0)).join(''));
+}
+
+// Demo data: example addresses and the Matter spec's example payload, nothing real.
+const DEVICES = [
+  { id: 'l1', name: 'Desk Light', model: 'L510', kind: 'bulb', status: 'ok', ip: '127.0.0.5', account: 'me@example.com', family: 'tapo' },
+  { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
+  { id: 'p2', name: 'Washing Machine', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.7', account: 'me@example.com', family: 'tapo' },
+  { id: 'p3', name: 'Desk Plug', model: 'P115', kind: 'plug', status: 'ok', ip: '127.0.0.8', account: 'partner@example.com', family: 'tapo' },
+  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
+  { id: 'h1', name: 'Hub', model: 'H100', kind: 'hub', status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
+    { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
+    { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
+    { id: 'c3', name: 'Hallway Motion', model: 'T100', kind: 'motion', online: true },
+  ] },
+];
+const CONFIG = {
+  platform: 'TapoHub', name: 'Tapo Hub',
+  accounts: [{ name: 'Me', email: 'me@example.com', password: 'x' }, { name: 'Partner', email: 'partner@example.com', password: 'x' }],
+  devices: [{ id: 'p3', matter: false }],
+  matterAllPlugs: true,
+  matterFastLane: { enabled: true },
+  buttons: [{ id: 'c2', turnButtons: true, rotate: { mode: 'level', step: 10, targets: [{ type: 'tapo', id: 'l1' }] } }],
+  _bridge: { name: 'Tapo Hub', username: '0E:AA:BB:CC:DD:EE', port: 51900, matter: { enabled: true } },
+};
+const BRIDGE = { child: true, enabled: true, running: true, commissioned: false, bridgeName: 'Tapo Hub', manualPairingCode: '3497-011-2332', qr: qrRows('MT:Y.K9042C00KA0648G00'), apps: [] };
+const LANE = { state: 'running', hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
+
+// The Homebridge UI's look, close enough for screenshots (Bootstrap-like, purple primary).
+const CSS = `
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #212529; margin: 0; padding: 12px; background: #fff; font-size: 16px; line-height: 1.5; }
+  h5 { font-size: 1.25rem; font-weight: 500; }
+  .btn { display: inline-block; font-size: .95rem; padding: .45rem 1rem; border-radius: .25rem; border: 0; text-transform: uppercase; cursor: pointer; background: #6c757d; color: #fff; }
+  .btn-primary { background: #673ab7; } .btn-sm { padding: .3rem .7rem; font-size: .85rem; }
+  .form-control { display: block; width: 100%; box-sizing: border-box; padding: .375rem .75rem; font-size: 1rem; border: 1px solid #ced4da; border-radius: .25rem; background: #fff; }
+  select.form-control { appearance: auto; }
+  input[type=checkbox] { accent-color: #0d6efd; width: 1rem; height: 1rem; vertical-align: -2px; }
+  label { margin-bottom: 0; }
+  .th-step { font-family: inherit; }
+`;
+
+function page(only) {
+  const stub = `
+    window.homebridge = {
+      getPluginConfig: async () => [${JSON.stringify(CONFIG)}],
+      updatePluginConfig: async () => {}, hideSpinner() {}, showSpinner() {}, addEventListener() {},
+      toast: { success() {}, error() {} },
+      request: async (u) => ({
+        '/discover': { devices: ${JSON.stringify(DEVICES)} },
+        '/matter/bridge': ${JSON.stringify(BRIDGE)},
+        '/matter/status': ${JSON.stringify(LANE)},
+        '/homekit/targets': { targets: [] },
+        '/kasa/check': {},
+      })[u] || {},
+    };`;
+  const hide = only ? `<style>body > *:not(#${only}):not(style):not(script) { display: none !important; } #${only} { margin: 0 !important; }</style>` : '';
+  const body = fs.readFileSync(path.join(ui, 'index.html'), 'utf8').replace('<script src="app.js"></script>', '');
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style><script>${stub}</script>${hide}</head><body>${body}
+<script>${fs.readFileSync(path.join(ui, 'app.js'), 'utf8')}</script>
+<script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);</script></body></html>`;
+}
+
+// card element id -> screenshot name
+const CARDS = { 'th-steps': 'settings-checklist', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane' };
+fs.writeFileSync(path.join(out, 'full.html'), page(null));
+for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id));}
+console.log(`preview pages in ${out}`);
+
+if (shots) {
+  const chrome = process.env.CHROME || ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser'].find((c) => {
+    try {execFileSync('which', [c], { stdio: 'ignore' }); return true;} catch {return false;}
+  });
+  if (!chrome) {throw new Error('no Chrome found: set CHROME=/path/to/chrome');}
+  const images = path.join(root, 'docs', 'images');
+  for (const name of Object.values(CARDS)) {
+    const raw = path.join(out, `${name}-raw.png`);
+    execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
+      '--window-size=768,1600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });
+    execFileSync('magick', [raw, '-trim', '-bordercolor', 'white', '-border', '2', path.join(images, `${name}.png`)]);
+    console.log(`docs/images/${name}.png`);
+  }
+}

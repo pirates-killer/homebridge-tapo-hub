@@ -4,6 +4,8 @@ Open **Plugins → Tapo Hub → ⋮ → Plugin Config**. A **checklist** at the 
 the steps: done ones get a ✓, the next one is outlined, and clicking a step jumps to it. Steps 3–5 are
 optional and only show when you have the devices for them.
 
+![Setup checklist](../images/settings-checklist.png)
+
 | Step | What | Needed? |
 |---|---|---|
 | 1. Account | your Tapo login | yes |
@@ -47,7 +49,11 @@ Apple Home can show a plug's live watts and its energy use, but only for plugs t
    Apple Home has added the bridge.
 
 Ticked plugs move from HomeKit to Matter: they appear as **new accessories**, so give them their rooms
-again and update automations that used them. Details: [Power in Apple Home](advanced/matter-power.md).
+again and update automations that used them.
+
+![Power in Apple Home](../images/settings-power.png)
+
+Details: [Power in Apple Home](advanced/matter-power.md).
 
 ## 4. Buttons (optional)
 
@@ -61,6 +67,8 @@ The hub normally reports dial turns 1–3 seconds late. If the hub is in Apple H
 plugin can pair with it and get each turn as it happens: tick *Use the Matter fast lane*, Save and
 restart once, then put the hub in pairing mode, paste its code and press **Pair now** (no restart).
 Details: [Matter fast lane](advanced/matter-fast-lane.md).
+
+![Faster dial](../images/settings-fastlane.png)
 
 ## Save and restart
 

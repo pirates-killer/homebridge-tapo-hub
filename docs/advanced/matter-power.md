@@ -22,6 +22,8 @@ The settings page walks you through it (step 3, *Power in Apple Home*):
 
 Plugs you tick later appear after Save + restart, without pairing again.
 
+![Power in Apple Home](../images/settings-power.png)
+
 A ticked plug's old HomeKit copy is removed, so the plug isn't in Apple Home twice. Automations that
 used the old copy need the new one. Set `"keepHomeKit": true` on the device to keep both.
 
