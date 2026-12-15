@@ -69,6 +69,13 @@ class TapoHubPlatform {
     this.matterCached.set(accessory.UUID, accessory);
   }
 
+  /** Should this plug show its power in Apple Home (Matter)? Per plug, or "all plugs" with per-plug opt-out. */
+  wantsMatter(id) {
+    const o = this.overrides.get(id) || {};
+    if (o.matter !== undefined) {return Boolean(o.matter);}
+    return Boolean(this.config.matterAllPlugs);
+  }
+
   /** Is Matter switched on for the bridge this plugin runs on? */
   matterOn() {
     return typeof this.api.isMatterEnabled === 'function' && this.api.isMatterEnabled() && Boolean(this.api.matter);
@@ -342,7 +349,7 @@ class TapoHubPlatform {
     const { Categories } = this.api.hap;
     const hkId = info.device_id || dev.id;
     let handler = null;
-    if (dev.kind === 'plug' && o.matter) {
+    if (dev.kind === 'plug' && this.wantsMatter(dev.id)) {
       const ok = await this.setupMatterPlug(dev, info, { name, hkId });
       if (ok && !o.keepHomeKit) {
         this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');
@@ -397,7 +404,7 @@ class TapoHubPlatform {
     if (!this.matterOn()) {return;}
     for (const [uuid, acc] of this.matterCached) {
       const id = acc.context && acc.context.deviceId;
-      if (id && this.overrides.get(id)?.matter) {continue;} // still wanted: registered once it answers
+      if (id && this.wantsMatter(id)) {continue;} // still wanted: registered once it answers
       this.matterCached.delete(uuid);
       Promise.resolve(this.api.matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]))
         .then(() => this.log.info(`Removed "${acc.displayName}" from Matter.`))

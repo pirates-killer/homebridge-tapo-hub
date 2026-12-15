@@ -13,11 +13,14 @@ side, as outlets with power and energy readings.
 
 ## Turning it on
 
-1. Plugin settings → **Power in Apple Home** → *Turn on Matter for this bridge* (or switch Matter on
-   in the bridge's settings in Homebridge).
-2. Tick the plugs that should show their power. Press **Save** and restart.
-3. Add the bridge to Apple Home **once** with its Matter pairing code (Homebridge shows it for the
-   bridge). The ticked plugs appear as new accessories: set their rooms.
+The settings page walks you through it (step 3, *Power in Apple Home*):
+
+1. Tick **All energy plugs** (new plugs join by themselves later) or single plugs.
+2. Press **Turn on Matter for the Tapo Hub bridge** (only needed once), then **Save** and restart the bridge.
+3. The page now shows the bridge's **QR code and pairing code**: Home app → + → Add Accessory → scan it.
+   The page notices when Apple Home has added it. The plugs appear as new accessories: set their rooms.
+
+Plugs you tick later appear after Save + restart, without pairing again.
 
 A ticked plug's old HomeKit copy is removed, so the plug isn't in Apple Home twice. Automations that
 used the old copy need the new one. Set `"keepHomeKit": true` on the device to keep both.
@@ -34,6 +37,7 @@ If Matter is off or the plug can't be added, the plug simply stays in HomeKit (t
 ## Options
 
 ```json
-"devices": [{ "id": "<device id>", "matter": true, "keepHomeKit": false }],
+"matterAllPlugs": true,
+"devices": [{ "id": "<device id>", "matter": false }, { "id": "<other id>", "matter": true, "keepHomeKit": false }],
 "_bridge": { "...": "...", "matter": { "enabled": true } }
 ```

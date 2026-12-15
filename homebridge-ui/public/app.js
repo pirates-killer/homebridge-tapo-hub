@@ -85,6 +85,7 @@
           renderAccounts();
         } }, 'Remove'))));
     });
+    renderSteps();
   }
 
   $('th-a-add').addEventListener('click', async () => {
@@ -149,45 +150,135 @@
 
   // ------------------------------------------------------------ Matter plugs (power in Apple Home)
 
+  let bridgeInfo = null; // from /matter/bridge: Matter on/off, pairing code, connected apps
+  let laneState = null;
+  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
+  const wantsMatter = (id) => {
+    const o = override(id);
+    return o && o.matter !== undefined ? Boolean(o.matter) : Boolean(cfg.matterAllPlugs);
+  };
+
+  function setMatter(id, on) {
+    let o = override(id);
+    if (!o) {o = { id }; cfg.devices.push(o);}
+    if (on === Boolean(cfg.matterAllPlugs)) {delete o.matter;} else {o.matter = on;}
+    if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((y) => y !== o);}
+  }
+
+  function qrSvg(rows) {
+    const n = rows.length;
+    const q = 2;
+    let d = '';
+    rows.forEach((row, y) => [...row].forEach((c, x) => {if (c === '1') {d += `M${x + q} ${y + q}h1v1h-1z`;}}));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${n + 2 * q} ${n + 2 * q}`);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', '#000');
+    svg.append(path);
+    return svg;
+  }
+
   function renderMatterPlugs() {
-    const plugs = (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
-    $('th-mp-card').classList.toggle('th-hidden', !plugs.length);
-    if (!plugs.length) {return;}
-    const bridge = cfg._bridge;
-    const on = bridge && bridge.matter && bridge.matter.enabled !== false;
-    const info = clear($('th-mp-bridge'));
-    if (on) {
-      info.className = 'th-result ok';
-      info.append('Matter is on for this bridge. After a restart, add it to Apple Home once with the Matter code Homebridge shows for the "',
-        bridge.name || 'Tapo Hub', '" bridge (Homebridge status page → the bridge → Matter, or its bridge settings).');
-    } else if (bridge) {
-      info.className = 'th-result';
-      info.append('Matter is off for this bridge. ',
-        h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
-          cfg._bridge.matter = { ...(cfg._bridge.matter || {}), enabled: true };
-          commit();
-          renderMatterPlugs();
-        } }, 'Turn on Matter for this bridge'),
-        ' then press Save and restart.');
-    } else {
-      info.className = 'th-result';
-      info.append('This plugin runs on the main bridge: turn on Matter in the Homebridge settings (Matter), restart, then add the bridge to Apple Home with its Matter code. A child bridge for this plugin is easier.');
-    }
+    const plugs = energyPlugs();
+    $('th-mp-card').classList.toggle('th-hidden', !plugs.length && !cfg.matterAllPlugs);
+    $('th-mp-all').checked = Boolean(cfg.matterAllPlugs);
     const t = clear($('th-mp-list'));
-    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Plug'), h('th', {}, ''), h('th', { class: 'th-r' }, 'Power in Apple Home')));
     for (const d of plugs) {
-      const o = override(d.id);
       t.append(h('tr', {},
         h('td', { class: 'th-name' }, d.name || d.model),
         h('td', { class: 'th-muted' }, d.model),
-        h('td', { class: 'th-r' }, h('input', { type: 'checkbox', checked: Boolean(o && o.matter), onchange: (e) => {
-          let x = override(d.id);
-          if (!x) {x = { id: d.id }; cfg.devices.push(x);}
-          if (e.target.checked) {x.matter = true;} else {delete x.matter;}
-          if (Object.keys(x).length === 1) {cfg.devices = cfg.devices.filter((y) => y !== x);}
+        h('td', { class: 'th-r' }, h('label', { style: 'margin:0' }, h('input', { type: 'checkbox', checked: wantsMatter(d.id), onchange: (e) => {
+          setMatter(d.id, e.target.checked);
           commit();
-        } }))));
+          renderMatterPlugs();
+        } }), ' show power'))));
     }
+    renderBridge();
+    renderSteps();
+  }
+
+  function renderBridge() {
+    const box = clear($('th-mp-bridge'));
+    const anyWanted = cfg.matterAllPlugs || energyPlugs().some((d) => wantsMatter(d.id));
+    if (!anyWanted) {
+      box.append(h('div', { class: 'th-muted' }, 'Tick a plug (or all of them) to start.'));
+      return;
+    }
+    const b = bridgeInfo || {};
+    const bridge = cfg._bridge;
+    const onInConfig = bridge ? Boolean(bridge.matter && bridge.matter.enabled !== false) : b.enabled;
+    if (!bridge && !b.enabled) {
+      box.append(h('div', { class: 'th-result bad' }, 'This plugin runs on the main Homebridge bridge. Turn on Matter for it in Homebridge (Settings → Matter), restart, then come back here. Running Tapo Hub as a child bridge makes this one click.'));
+      return;
+    }
+    if (!onInConfig) {
+      box.append(h('div', { class: 'th-pair' },
+        h('button', { class: 'btn btn-primary', onclick: () => {
+          cfg._bridge.matter = { ...(cfg._bridge.matter || {}), enabled: true };
+          commit();
+          renderMatterPlugs();
+        } }, 'Turn on Matter for the Tapo Hub bridge'),
+        h('span', { class: 'th-muted' }, 'One time. Homebridge then gives this bridge a Matter code for Apple Home.')));
+      return;
+    }
+    if (!b.running || !b.enabled) {
+      box.append(h('div', { class: 'th-result' }, h('b', {}, 'Next: press Save, then restart the Tapo Hub bridge. '), 'The Apple Home code appears here after the restart.'));
+      return;
+    }
+    if (b.commissioned) {
+      const apps = b.apps && b.apps.length ? b.apps.join(', ') : 'a Matter app';
+      box.append(h('div', { class: 'th-result ok' }, `✓ In ${apps} through Matter. Ticked plugs appear there after Save + restart (no new pairing).`));
+      return;
+    }
+    box.append(
+      h('div', {}, h('b', {}, 'Last step: add the bridge to Apple Home once')),
+      h('div', { class: 'th-pair' },
+        b.qr ? h('div', { class: 'th-qr' }, qrSvg(b.qr)) : null,
+        h('div', {},
+          h('ol', { class: 'th-ol' },
+            h('li', {}, 'Home app → + → Add Accessory'),
+            h('li', {}, 'Scan this code, or tap ', h('i', {}, 'More options…'), ' and type:')),
+          h('div', { class: 'th-code' }, b.manualPairingCode || '—'),
+          h('div', { class: 'th-muted', style: 'margin-top:.3rem' }, 'If Apple Home warns about an uncertified accessory, tap Add Anyway.'))),
+      h('div', { class: 'th-muted' }, 'This page notices when it is done.'));
+  }
+
+  let bridgeTimer = null;
+  async function pollBridge() {
+    clearTimeout(bridgeTimer);
+    try {
+      bridgeInfo = await hb.request('/matter/bridge');
+    } catch {}
+    renderBridge();
+    renderSteps();
+    const waiting = bridgeInfo && bridgeInfo.running && !bridgeInfo.commissioned;
+    bridgeTimer = setTimeout(pollBridge, waiting ? 3000 : 15000);
+  }
+
+  // ------------------------------------------------------------ setup checklist
+
+  function renderSteps() {
+    const plugs = energyPlugs();
+    const hasDial = Boolean(found && found.devices.some((d) => (d.children || []).some((c) => c.kind === 'button')));
+    $('th-ml-card').classList.toggle('th-hidden', !hasDial && !(cfg.matterFastLane && cfg.matterFastLane.enabled));
+    const powerWanted = cfg.matterAllPlugs || plugs.some((d) => wantsMatter(d.id));
+    const steps = [
+      { id: 'th-s-accounts', label: 'Account', done: cfg.accounts.length > 0 },
+      { id: 'th-s-devices', label: 'Devices', done: Boolean(found && found.devices.some((d) => d.status === 'ok')) },
+      { id: 'th-s-power', label: 'Power in Apple Home', optional: true, skip: !plugs.length, done: powerWanted && bridgeInfo && bridgeInfo.commissioned },
+      { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).length)), done: cfg.buttons.length > 0 },
+      { id: 'th-s-lane', label: 'Faster dial', optional: true, skip: !hasDial, done: laneState === 'running' },
+    ];
+    const next = steps.find((x) => !x.done && !x.skip);
+    const box = clear($('th-steps'));
+    steps.forEach((x, i) => {
+      if (x.skip) {return;}
+      box.append(h('button', { type: 'button', class: `th-step ${x.done ? 'done' : ''} ${x === next ? 'next' : ''}`, title: x.optional ? 'optional' : '',
+        onclick: () => $(x.id).scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+      h('span', { class: 'th-dot' }, x.done ? '✓' : String(i + 1)), x.label, x.optional && !x.done ? h('span', { class: 'th-muted' }, '(optional)') : null));
+    });
   }
 
   $('th-find').addEventListener('click', async () => {
@@ -203,6 +294,7 @@
       renderDevices();
       renderMatterPlugs();
       renderButtons();
+      renderSteps();
     } catch (err) {
       $('th-find-state').textContent = '';
       result($('th-find-result'), err.message || String(err), 'bad');
@@ -479,6 +571,10 @@
       st = await hb.request('/matter/status');
     } catch {}
     const el = $('th-ml-status');
+    if (st && st.state !== laneState) {
+      laneState = st && st.state;
+      renderSteps();
+    }
     if (st && st.state) {
       const buttons = (st.hubs || []).flatMap((x) => x.buttons.map((b) => b.name));
       const text = {
@@ -500,6 +596,16 @@
     await load();
     initFastLane();
     renderAccounts();
+    $('th-mp-all').addEventListener('change', (e) => {
+      if (e.target.checked) {cfg.matterAllPlugs = true;} else {delete cfg.matterAllPlugs;}
+      // per-plug choices that now equal the default are dropped
+      for (const o of cfg.devices) {if (o.matter === Boolean(cfg.matterAllPlugs)) {delete o.matter;}}
+      cfg.devices = cfg.devices.filter((o) => Object.keys(o).length > 1);
+      commit();
+      renderMatterPlugs();
+    });
+    renderSteps();
+    pollBridge();
     bindNumber('th-poll', 'pollSeconds', 3);
     bindNumber('th-bpoll', 'buttonPollMs', 400);
     bindNumber('th-power', 'powerThreshold', 2);

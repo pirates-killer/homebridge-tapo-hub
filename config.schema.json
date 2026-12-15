@@ -74,6 +74,11 @@
           }
         }
       },
+      "matterAllPlugs": {
+        "title": "Show the power of every energy plug in Apple Home (Matter)",
+        "type": "boolean",
+        "default": false
+      },
       "buttons": {
         "title": "Buttons",
         "type": "array",

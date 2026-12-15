@@ -178,3 +178,14 @@ test('platform: a Matter plug replaces its HomeKit copy; with Matter off it stay
     }
   }
 });
+
+test('wantsMatter: per plug, or all plugs with a per-plug opt-out', () => {
+  const p = Object.create(TapoHubPlatform.prototype);
+  p.config = { matterAllPlugs: true };
+  p.overrides = new Map([['off', { id: 'off', matter: false }], ['on', { id: 'on', matter: true }]]);
+  assert.equal(p.wantsMatter('x'), true);
+  assert.equal(p.wantsMatter('off'), false);
+  p.config = {};
+  assert.equal(p.wantsMatter('x'), false);
+  assert.equal(p.wantsMatter('on'), true);
+});

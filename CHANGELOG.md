@@ -1,10 +1,13 @@
 # Changelog
 
-## 0.2.0-beta.3 (unreleased)
+## 0.2.0-beta.4 (unreleased)
 - Power in Apple Home (Matter, beta): chosen plugs go on the bridge's Matter side as outlets with live
   power (W) and a lifetime energy total (kWh), shown on the tile (iOS 27+) and in the Energy view (27.3+).
   The HomeKit copy is replaced; with Matter off a plug stays in HomeKit. Settings card with a one-click
   "Turn on Matter for this bridge".
+- Easier settings page: a setup checklist at the top (ticks off as you go, click to jump), numbered
+  steps, "All energy plugs" (`matterAllPlugs`, per-plug opt-out), and the bridge's Matter QR code and
+  pairing code shown right on the page, which notices when Apple Home has added it.
 - Fast lane: "Pair now" pairs the running bridge with the hub (no restart), live status, the code is no
   longer saved in the config.
 
