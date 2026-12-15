@@ -276,12 +276,15 @@
           onchange: (e) => {r().step = Number(e.target.value) || 10; commit();} });
         const offAtMin = h('input', { type: 'checkbox', checked: b.rotate.offAtMin !== false,
           onchange: (e) => {r().offAtMin = e.target.checked; commit();} });
+        const smooth = h('input', { type: 'checkbox', checked: b.rotate.smooth !== false,
+          onchange: (e) => {if (e.target.checked) {delete r().smooth;} else {r().smooth = false;} commit();} });
         const list = [...asList(b.rotate.targets), ...asList(b.rotate.target).filter((t) => !asList(b.rotate.targets).some((x) => targetKey(x) === targetKey(t)))];
         box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
           field('Controls (all of these move together)', targetList(list, 'any', setList('targets')), true)),
         h('div', { class: 'th-row', style: 'margin-top:.5rem' },
           field('Change per notch (%)', step),
-          h('div', { class: 'th-field' }, h('label', {}, offAtMin, ' Turning left at the bottom switches off'))));
+          h('div', { class: 'th-field' }, h('label', {}, offAtMin, ' Turning left at the bottom switches off')),
+          h('div', { class: 'th-field' }, h('label', {}, smooth, ' Smooth (fade between steps)'))));
       } else if (mode === 'press') {
         box.append(h('div', { class: 'th-row', style: 'margin-top:.5rem' },
           field('Each notch right presses', targetList(asList(b.rotate.right), 'bool', setList('right')), true),

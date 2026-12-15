@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { newEntries, normaliseEntry, HubWatcher } = require('../lib/hubwatch');
-const { stepValue, RotationBinding } = require('../lib/rotation');
+const { stepValue, rampValue, RotationBinding } = require('../lib/rotation');
 const { shortType, bridgesFromConfig } = require('../lib/homekit-remote');
 const { kindOf, b64 } = require('../lib/device');
 const fs = require('node:fs');
@@ -40,32 +40,61 @@ test('rotation steps: up, down, clamp, turn on from off, off at minimum', () => 
   assert.ok(fromOff.value > 1 && fromOff.value <= 11);
   assert.equal(stepValue({ current: 1, on: true, degrees: -30, step: 10, min: 1 }).turnOn, false);
   assert.equal(stepValue({ current: 1, on: true, degrees: -30, step: 10, min: 1, offAtMin: false }).turnOn, undefined);
+  // turning left while off: nothing changes
+  assert.equal(stepValue({ current: 1, on: false, degrees: -30, step: 10, min: 1 }).noop, true);
+  // ramp: eased, never overshoots, minStep respected
+  assert.equal(rampValue(50, 60, 2), 54);
+  assert.equal(rampValue(58, 60, 2), 60);
+  assert.equal(rampValue(60, 30, 2), 48);
+  assert.equal(rampValue(50, 75, 2, 25), 75);
   // fan rotation speed with minStep 25
   assert.equal(stepValue({ current: 50, on: true, degrees: 30, step: 25, minStep: 25 }).value, 75);
 });
 
-test('rotation binding: merges a burst into few writes on a Tapo bulb', async () => {
+test('rotation binding: a burst ramps smoothly (eased small steps) to the summed goal on a Tapo bulb', async () => {
   const writes = [];
-  const dev = { info: { brightness: 50, device_on: true }, setInfo: async (p) => {writes.push(p); await new Promise((r) => setTimeout(r, 20));} };
+  const dev = { info: { brightness: 50, device_on: true }, setInfo: async (p) => {writes.push(p); await new Promise((r) => setTimeout(r, 5));} };
   const platform = { tapoDevice: () => dev, deviceChanged: () => {}, log: { warn: (m) => assert.fail(m) } };
-  const b = new RotationBinding({ target: { type: 'tapo', id: 'x' }, platform, step: 10 });
+  const b = new RotationBinding({ target: { type: 'tapo', id: 'x' }, platform, step: 10, tickMs: 10 });
   b.rotate(30); b.rotate(30); b.rotate(30);
-  await new Promise((r) => setTimeout(r, 100));
-  assert.ok(writes.length <= 2, `writes: ${writes.length}`);
-  assert.equal(writes[writes.length - 1].brightness, 80);
+  await new Promise((r) => setTimeout(r, 300));
+  const values = writes.map((w) => w.brightness);
+  assert.equal(values[values.length - 1], 80);
+  assert.ok(values.length >= 3 && values.length <= 10, `writes: ${values}`);
+  for (let i = 1; i < values.length; i++) {assert.ok(values[i] > values[i - 1], `not rising: ${values}`);}
+  assert.ok(values.every((v, i) => i === 0 || v - values[i - 1] <= 12), `jumps too big: ${values}`);
 });
 
-test('rotation binding: HomeKit target sets On first when the light is off', async () => {
+test('rotation binding: smooth off writes one jump; left while off does nothing (no flicker at the bottom)', async () => {
+  const writes = [];
+  const dev = { info: { brightness: 50, device_on: true }, setInfo: async (p) => {writes.push(p); Object.assign(dev.info, p);} };
+  const platform = { tapoDevice: () => dev, deviceChanged: () => {}, log: { warn: (m) => assert.fail(m) } };
+  const b = new RotationBinding({ target: { type: 'tapo', id: 'x' }, platform, step: 10, smooth: false, tickMs: 5 });
+  b.rotate(30);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(writes, [{ device_on: true, brightness: 60 }]);
+  writes.length = 0;
+  dev.info = { brightness: 1, device_on: true };
+  const c = new RotationBinding({ target: { type: 'tapo', id: 'y' }, platform, step: 10, tickMs: 5 });
+  for (let i = 0; i < 4; i++) {
+    c.rotate(-30);
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  assert.deepEqual(writes, [{ device_on: false }]);
+});
+
+test('rotation binding: HomeKit target sets On first when the light is off, then fades up from the bottom', async () => {
   const calls = [];
   const values = { 9: 40, 10: false };
   const remote = { get: async (t) => values[t.iid], set: async (t, v) => {calls.push([t.iid, v]); values[t.iid] = v;} };
   const platform = { remote, log: { warn: (m) => assert.fail(m) } };
-  const b = new RotationBinding({ target: { type: 'homekit', bridge: 'AA', aid: 2, iid: 9, onIid: 10, kind: 'range', min: 0, max: 100 }, platform, step: 10 });
+  const b = new RotationBinding({ target: { type: 'homekit', bridge: 'AA', aid: 2, iid: 9, onIid: 10, kind: 'range', min: 0, max: 100 }, platform, step: 10, tickMs: 5 });
   b.rotate(30);
-  await new Promise((r) => setTimeout(r, 30));
+  await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(calls[0], [10, true]);
-  assert.equal(calls[1][0], 9);
-  assert.equal(calls[1][1], 10);
+  const levels = calls.filter((c) => c[0] === 9).map((c) => c[1]);
+  assert.equal(levels[levels.length - 1], 10);
+  assert.ok(levels[0] < 10, `starts low: ${levels}`);
 });
 
 test('hub watcher: emits each new event once', async () => {
@@ -134,8 +163,10 @@ test('several targets on one dial: each moves on every notch; old single target 
   assert.ok(g instanceof GroupBinding);
   assert.equal(g.bindings.length, 3); // the duplicate legacy target is merged
   g.rotate(30);
-  await new Promise((r) => setTimeout(r, 20));
-  assert.deepEqual(writes.sort(), [['a', 60], ['b', 30], ['hk9', 50]].sort());
+  await new Promise((r) => setTimeout(r, 600));
+  const last = {};
+  for (const [id, v] of writes) {last[id] = v;}
+  assert.deepEqual(last, { a: 60, b: 30, hk9: 50 });
   assert.ok(createRotation({ step: 10, target: { type: 'tapo', id: 'a' } }, platform) instanceof RotationBinding);
   assert.equal(createRotation({ step: 10, targets: [] }, platform), null);
   // press mode with lists: both targets pressed on each notch

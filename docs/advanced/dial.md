@@ -4,6 +4,13 @@
 and a 70 % lamp both go up one step). The writes for a fast spin are merged per target, so a long
 list stays quick. In `press` mode, `right` and `left` can also be lists.
 
+## Smooth (default on)
+
+Each change is played out as a short fade: the plugin moves the light in small eased steps (about
+70 ms apart) instead of one jump per notch, and further turns just move the end point. Turn it off per
+button (`"smooth": false`) for one write per notch. Turning left on a light that is already off does
+nothing.
+
 ## Tapo and Kasa lights (`"type": "tapo"`)
 
 Talks to the light directly: the fastest option. Dimmable lights change brightness per notch;

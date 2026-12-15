@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0-beta.1 (unreleased)
+## 0.2.0-beta.2 (unreleased)
+- Dial: smooth by default: every change plays out as a short eased fade (small steps about 70 ms apart)
+  instead of one jump per notch; new turns retarget a running fade. Option *Smooth* per button.
+- Dial fix: turning left on a light that is already off keeps it off (it used to come back on at 1 % and
+  flicker on every further notch).
+
+## 0.2.0-beta.1
 - Matter fast lane (beta, opt-in): the hub sends S200B dial turns over Matter as they happen
   (0.2–0.5 s between steps instead of 1–3 s bursts from the trigger log). Uses Homebridge 2.x's own matter.js;
   pairs once with a code from Apple Home or the Tapo app; the trigger log stays as fallback.
