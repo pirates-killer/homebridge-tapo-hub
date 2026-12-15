@@ -21,3 +21,4 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node test/e2e/hb-smoke.js
+      - run: node test/e2e/matter-plug.js

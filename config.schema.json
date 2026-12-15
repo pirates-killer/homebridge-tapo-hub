@@ -60,9 +60,24 @@
             "hidden": {
               "title": "Hide from HomeKit",
               "type": "boolean"
+            },
+            "matter": {
+              "title": "Show in Apple Home through Matter (power and energy)",
+              "type": "boolean",
+              "default": false
+            },
+            "keepHomeKit": {
+              "title": "Also keep the HomeKit copy",
+              "type": "boolean",
+              "default": false
             }
           }
         }
+      },
+      "matterAllPlugs": {
+        "title": "Show the power of every energy plug in Apple Home (Matter)",
+        "type": "boolean",
+        "default": false
       },
       "buttons": {
         "title": "Buttons",
@@ -92,6 +107,11 @@
                 },
                 "offAtMin": {
                   "title": "Turning left at the minimum switches off",
+                  "type": "boolean",
+                  "default": true
+                },
+                "smooth": {
+                  "title": "Smooth (fade between steps)",
                   "type": "boolean",
                   "default": true
                 },
@@ -129,6 +149,31 @@
                 }
               }
             }
+          }
+        }
+      },
+      "matterFastLane": {
+        "title": "Matter fast lane (beta)",
+        "description": "Dial turns straight from the hub over Matter, as they happen (Homebridge 2.0 or newer). The hub joins this plugin as an extra Matter controller, next to Apple Home.",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "title": "Use the Matter fast lane",
+            "type": "boolean",
+            "default": false
+          },
+          "pairingCode": {
+            "title": "Hub pairing code",
+            "description": "11-digit code from Apple Home (hub → settings → Turn On Pairing Mode) or the Tapo app. Used once; save and restart within a few minutes.",
+            "type": "string",
+            "pattern": "^[0-9 -]*$"
+          },
+          "port": {
+            "title": "Matter port",
+            "type": "integer",
+            "default": 5560,
+            "minimum": 1024,
+            "maximum": 65535
           }
         }
       },

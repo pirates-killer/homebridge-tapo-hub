@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0-beta.4 (unreleased)
+- Power in Apple Home (Matter, beta): chosen plugs go on the bridge's Matter side as outlets with live
+  power (W) and a lifetime energy total (kWh), shown on the tile (iOS 27+) and in the Energy view (27.3+).
+  The HomeKit copy is replaced; with Matter off a plug stays in HomeKit. Settings card with a one-click
+  "Turn on Matter for this bridge".
+- Easier settings page: a setup checklist at the top (ticks off as you go, click to jump), numbered
+  steps, "All energy plugs" (`matterAllPlugs`, per-plug opt-out), and the bridge's Matter QR code and
+  pairing code shown right on the page, which notices when Apple Home has added it.
+- Fast lane: "Pair now" pairs the running bridge with the hub (no restart), live status, the code is no
+  longer saved in the config.
+
+## 0.2.0-beta.2
+- Dial: smooth by default: every change plays out as a short eased fade (small steps about 70 ms apart)
+  instead of one jump per notch; new turns retarget a running fade. Option *Smooth* per button.
+- Dial fix: turning left on a light that is already off keeps it off (it used to come back on at 1 % and
+  flicker on every further notch).
+
+## 0.2.0-beta.1
+- Matter fast lane (beta, opt-in): the hub sends S200B dial turns over Matter as they happen
+  (0.2–0.5 s between steps instead of 1–3 s bursts from the trigger log). Uses Homebridge 2.x's own matter.js;
+  pairs once with a code from Apple Home or the Tapo app; the trigger log stays as fallback.
+
 ## 0.1.0 (unreleased)
 - Local KLAP and legacy Kasa control of plugs and bulbs, discovery with subnet sweep.
 - Several TP-Link accounts; each device matched to its owner locally.

@@ -10,5 +10,8 @@
 - In the Tapo app: **Me → Third-Party Services → Third-Party Compatibility** switched **on**.
   Without it, newer firmware refuses local logins.
 - For buttons and sensors: a **Tapo hub** (H100 or H200).
+- Optional, for the Matter features (plug power in Apple Home, faster dial): **Homebridge 2.0 or newer**.
+  Plug power needs **iOS 27** or newer on your iPhone (27.3 for the Energy view); the faster dial needs
+  the hub added to Apple Home (or another Matter app) through Matter.
 
 Check the list of [supported devices](advanced/devices.md) if you have something unusual.

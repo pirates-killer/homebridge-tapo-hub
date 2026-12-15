@@ -12,7 +12,9 @@ const { createDevice, kindOf, unsupportedReason } = require('../lib/device');
 const { HubWatcher } = require('../lib/hubwatch');
 const { HomeKitRemote } = require('../lib/homekit-remote');
 const { findKasa, migrateConfig } = require('../lib/migrate');
+const { packageDir } = require('../lib/matter/load');
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const md5Upper = (s) => crypto.createHash('md5').update(String(s)).digest('hex').toUpperCase();
 const clean = (accounts) => (accounts || []).filter((a) => a && a.email && a.password)
@@ -61,6 +63,46 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       const remote = new HomeKitRemote({ configPath: configPath || path.join(this.homebridgeStoragePath, 'config.json') });
       const { targets, errors } = await remote.targets();
       return { ok: true, targets, errors };
+    });
+
+    // Matter fast lane: what the bridge last wrote (lib/matter/fastlane.js)
+    this.onRequest('/matter/status', async () => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(this.homebridgeStoragePath, 'tapo-hub', 'matter', 'fastlane.json'), 'utf8')).status || {};
+      } catch {
+        return {};
+      }
+    });
+
+    // The Matter side of the bridge this plugin runs on: on/off, pairing code + QR, connected apps.
+    this.onRequest('/matter/bridge', async () => {
+      const config = this.readConfig();
+      const block = (config.platforms || []).find((p) => p.platform === 'TapoHub') || {};
+      const bridge = block._bridge || config.bridge || {};
+      const child = Boolean(block._bridge);
+      const enabled = Boolean(bridge.matter && bridge.matter.enabled !== false);
+      const out = { child, enabled, bridgeName: bridge.name || 'Homebridge', commissioned: false, apps: [] };
+      const id = String(bridge.username || '').replace(/:/g, '').toUpperCase();
+      try {
+        const c = JSON.parse(fs.readFileSync(path.join(this.homebridgeStoragePath, 'matter', id, 'commissioning.json'), 'utf8'));
+        out.running = true;
+        out.commissioned = Boolean(c.commissioned);
+        out.manualPairingCode = c.manualPairingCode;
+        out.qr = qrMatrix(c.qrCode, this.homebridgeStoragePath);
+        const vendors = { 4937: 'Apple Home', 4996: 'Apple Home', 24582: 'Google Home', 4362: 'SmartThings', 4631: 'Alexa', 4939: 'Home Assistant' };
+        out.apps = [...new Set((c.fabrics || []).map((f) => vendors[f.rootVendorId] || f.label || `app ${f.rootVendorId}`))];
+      } catch {}
+      return out;
+    });
+
+    // "Pair now": hand the code to the running bridge (it checks for this file every 2 s)
+    this.onRequest('/matter/pair', async ({ code } = {}) => {
+      const digits = String(code || '').replace(/[^0-9]/g, '');
+      if (digits.length !== 11 && digits.length !== 21) {return { ok: false, error: 'A pairing code has 11 digits.' }; }
+      const dir = path.join(this.homebridgeStoragePath, 'tapo-hub', 'matter');
+      if (!fs.existsSync(path.join(dir, 'fastlane.json'))) {return { ok: false, error: 'The fast lane is not running yet: tick "Use the Matter fast lane", press Save and restart the Tapo Hub bridge first.' };}
+      fs.writeFileSync(path.join(dir, 'pair-request.json'), JSON.stringify({ code: digits, at: Date.now() }), { mode: 0o600 });
+      return { ok: true };
     });
 
     // Moving from homebridge-kasa-python (see lib/migrate.js).
@@ -129,6 +171,25 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     }
     return d;
   }
+}
+
+/** QR modules (rows of 0/1) for a Matter "MT:…" payload, using Homebridge's own QR code library. */
+function qrMatrix(text, storagePath) {
+  if (!text) {return null;}
+  const dirs = [path.join(storagePath, 'node_modules', 'homebridge'), packageDir(path.dirname(fileURLToPath(import.meta.url)), 'homebridge')].filter(Boolean);
+  for (const hb of dirs) {
+    const q = packageDir(hb, 'qrcode-terminal');
+    if (!q) {continue;}
+    try {
+      const QRCode = require(path.join(q, 'vendor', 'QRCode'));
+      const ECL = require(path.join(q, 'vendor', 'QRCode', 'QRErrorCorrectLevel'));
+      const code = new QRCode(-1, ECL.M);
+      code.addData(text);
+      code.make();
+      return code.modules.map((row) => row.map((m) => (m ? 1 : 0)).join(''));
+    } catch {}
+  }
+  return null;
 }
 
 (() => new TapoHubUiServer())();

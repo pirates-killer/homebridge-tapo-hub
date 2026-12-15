@@ -12,16 +12,19 @@ hand.
     { "name": "Partner", "email": "partner@example.com", "password": "secret2" }
   ],
   "devices": [
-    { "id": "<device id>", "hidden": true }
+    { "id": "<device id>", "hidden": true },
+    { "id": "<plug id>", "matter": false }
   ],
+  "matterAllPlugs": true,
+  "matterFastLane": { "enabled": true },
   "buttons": [
     {
       "id": "<button id>",
       "turnButtons": true,
-      "rotate": { "mode": "level", "step": 10, "offAtMin": true, "targets": [{ "type": "tapo", "id": "<device id>" }] }
+      "rotate": { "mode": "level", "step": 10, "offAtMin": true, "smooth": true, "targets": [{ "type": "tapo", "id": "<device id>" }] }
     }
   ],
-  "_bridge": { "username": "0E:AA:BB:CC:DD:EE", "port": 51900 }
+  "_bridge": { "username": "0E:AA:BB:CC:DD:EE", "port": 51900, "matter": { "enabled": true } }
 }
 ```
 
@@ -30,7 +33,9 @@ hand.
 | Option | Default | What it does |
 |---|---|---|
 | `accounts` | — | TP-Link accounts: `email`, `password`, optional `name`. Each device is matched to its owner. |
-| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home). |
+| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too). |
+| `matterAllPlugs` | `false` | Every energy plug shows its power in Apple Home through Matter ([details](advanced/matter-power.md)). Needs `_bridge.matter.enabled`. |
+| `matterFastLane` | — | `enabled`, `port` (5560): dial turns straight from the hub ([details](advanced/matter-fast-lane.md)). |
 | `buttons` | — | Per S200 button: `id`, `turnButtons`, `rotate` (below). |
 | `hosts` | — | Extra IP addresses to check, for networks that block discovery. |
 | `pollSeconds` | `3` | How often plugs and bulbs are read (1–60). |
@@ -52,4 +57,5 @@ devices report themselves.
 | `targets` | — | `level` mode: what to change, a list; every entry moves on each notch ([targets](advanced/dial.md)). The older single `target` is still read. |
 | `step` | `10` | `level` mode: change per notch, in % of the range. |
 | `offAtMin` | `true` | `level` mode: turning left at the minimum switches off. |
+| `smooth` | `true` | `level` mode, Tapo lights: fade between steps instead of jumping. |
 | `right`, `left` | — | `press` mode: the switch (or list of switches) pressed per notch in each direction. |
