@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { OnvifSim } = require('./sim/onvif-sim');
 const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatcher } = require('../lib/camera/onvif');
+const { SrtcpReader, parseRtcp, encryptSrtcp, derive } = require('../lib/camera/rtcp');
 const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact } = require('../lib/camera/stream');
 
 const PROBE_MATCH = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><wsdd:ProbeMatches><wsdd:ProbeMatch>
@@ -101,4 +102,24 @@ test('motion watcher: subscription on its own port, motion on and off, resubscri
     w.stop();
     await sim.stop();
   }
+});
+
+test('SRTCP: key derivation matches RFC 3711 B.3, reception reports and picture-lost requests are read', () => {
+  const k = Buffer.from('E1F97A0D3E018BE0D64FA32C06DE4139', 'hex'), salt = Buffer.from('0EC675AD498AFEEBB6960B3AABE6', 'hex');
+  assert.strictEqual(derive(k, salt, 0, 16).toString('hex').toUpperCase(), 'C61E7A93744F39EE10734AFE3FF7A087');
+  assert.strictEqual(derive(k, salt, 2, 14).toString('hex').toUpperCase(), '30CBBC08863D8C85D49DB34A9AE1');
+  const keySalt = Buffer.concat([k, salt]);
+  // RR from the phone (ssrc 0xAABBCCDD) about our video (ssrc 1234): 25 % lost in the interval, 40 total, jitter 900 = 10 ms
+  const rr = Buffer.alloc(8 + 24);
+  rr.writeUInt8(0x81, 0); rr.writeUInt8(201, 1); rr.writeUInt16BE(7, 2); rr.writeUInt32BE(0xAABBCCDD, 4);
+  rr.writeUInt32BE(1234, 8); rr.writeUInt8(64, 12); rr.writeUIntBE(40, 13, 3); rr.writeUInt32BE(5000, 16); rr.writeUInt32BE(900, 20);
+  const pli = Buffer.alloc(12);
+  pli.writeUInt8(0x81, 0); pli.writeUInt8(206, 1); pli.writeUInt16BE(2, 2); pli.writeUInt32BE(0xAABBCCDD, 4); pli.writeUInt32BE(1234, 8);
+  const pkt = encryptSrtcp(keySalt, Buffer.concat([rr, pli]), 7);
+  const reader = new SrtcpReader(keySalt);
+  const r = parseRtcp(reader.decrypt(pkt));
+  assert.deepStrictEqual(r.reports[0], { ssrc: 1234, fractionLost: 0.25, lost: 40, highestSeq: 5000, jitter: 900 });
+  assert.strictEqual(r.pli, 1);
+  const tampered = Buffer.from(pkt); tampered[10] ^= 1;
+  assert.strictEqual(reader.decrypt(tampered), null);
 });
