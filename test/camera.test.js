@@ -38,7 +38,8 @@ test('ffmpeg: video copied with SPS/PPS repeated, audio to AAC-ELD, both SRTP', 
   const session = { address: '10.0.0.9', videoPort: 50000, audioPort: 50002, videoSsrc: 11, audioSsrc: 22, videoSrtp: Buffer.alloc(30, 1), audioSrtp: Buffer.alloc(30, 2) };
   const a = streamArgs({ input: 'rtsp://x', session, video: { pt: 99, mtu: 1378 }, audio: { pt: 110, sample_rate: 16, max_bit_rate: 24 }, audioCodec: 'aac-eld' });
   const s = a.join(' ');
-  assert.match(s, /-c:v copy -bsf:v dump_extra/);
+  assert.match(s, /-use_wallclock_as_timestamps 1/);
+  assert.match(s, /-c:v copy -bsf:v dump_extra,setts=pts=max\(PTS\\,PREV_OUTPTS\+0\.001\/TB\)/);
   assert.doesNotMatch(s, /libx264|-c:v h264/);
   assert.match(s, /-c:a libfdk_aac -profile:a aac_eld/);
   assert.match(s, /srtp:\/\/10\.0\.0\.9:50000\?rtcpport=50000&pkt_size=1378/);
