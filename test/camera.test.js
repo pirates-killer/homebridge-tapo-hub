@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const { OnvifSim } = require('./sim/onvif-sim');
 const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatcher } = require('../lib/camera/onvif');
 const { SrtcpReader, parseRtcp, encryptSrtcp, derive } = require('../lib/camera/rtcp');
+const { sourceArgs } = require('../lib/camera/source');
 const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact } = require('../lib/camera/stream');
 
 const PROBE_MATCH = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><wsdd:ProbeMatches><wsdd:ProbeMatch>
@@ -35,20 +36,26 @@ test('motion notifications: Tapo cell motion and people topics, true/false', () 
   assert.deepStrictEqual(notes.map(motionOf), [true, false, null]);
 });
 
-test('ffmpeg: video copied with SPS/PPS repeated, audio to AAC-ELD, both SRTP', () => {
+test('ffmpeg: live view reads the shared stream, video copied, audio to AAC-ELD, both SRTP', () => {
   const session = { address: '10.0.0.9', videoPort: 50000, audioPort: 50002, videoSsrc: 11, audioSsrc: 22, videoSrtp: Buffer.alloc(30, 1), audioSrtp: Buffer.alloc(30, 2) };
-  const a = streamArgs({ input: 'rtsp://x', session, video: { pt: 99, mtu: 1378 }, audio: { pt: 110, sample_rate: 16, max_bit_rate: 24 }, audioCodec: 'aac-eld' });
+  const a = streamArgs({ session, video: { pt: 99, mtu: 1378 }, audio: { pt: 110, sample_rate: 16, max_bit_rate: 24 }, audioCodec: 'aac-eld' });
   const s = a.join(' ');
-  assert.match(s, /-use_wallclock_as_timestamps 1/);
-  assert.match(s, /-c:v copy -bsf:v dump_extra,setts=pts=max\(PTS\\,PREV_OUTPTS\+0\.001\/TB\)/);
-  assert.doesNotMatch(s, /libx264|-c:v h264/);
+  assert.match(s, /-f mpegts .*-i pipe:0/);
+  assert.match(s, /-c:v copy/);
+  assert.doesNotMatch(s, /libx264|-c:v h264|rtsp/);
   assert.match(s, /-c:a libfdk_aac -profile:a aac_eld/);
   assert.match(s, /srtp:\/\/10\.0\.0\.9:50000\?rtcpport=50000&pkt_size=1378/);
   assert.match(s, /srtp:\/\/10\.0\.0\.9:50002\?rtcpport=50002&pkt_size=188/);
   assert.match(s, /-ssrc 11 .*-ssrc 22/);
-  const mute = streamArgs({ input: 'rtsp://x', session, video: { pt: 99 }, audio: { pt: 110 }, audioCodec: null }).join(' ');
+  const mute = streamArgs({ session, video: { pt: 99 }, audio: { pt: 110 }, audioCodec: null }).join(' ');
   assert.doesNotMatch(mute, /-c:a/);
-  assert.match(snapshotArgs('rtsp://x', 640).join(' '), /-frames:v 1 .*scale=640:-2/);
+  assert.match(snapshotArgs(640).join(' '), /-i pipe:0 .*-frames:v 1 .*scale=640:-2/);
+  // the one reader of the camera: arrival-time stamps, never backwards, SPS/PPS on key frames, TS out
+  const src = sourceArgs('rtsp://x').join(' ');
+  assert.match(src, /-use_wallclock_as_timestamps 1 .*-i rtsp:\/\/x/);
+  assert.match(src, /-c:v copy -bsf:v dump_extra,setts=pts=max\(PTS\\,PREV_OUTPTS\+0\.001\/TB\)/);
+  assert.match(src, /-c:a aac .*-f mpegts .*pipe:1$/);
+  assert.doesNotMatch(sourceArgs('rtsp://x', { audio: false }).join(' '), /-c:a/);
 });
 
 test('stream choice, RTSP address and password redaction', () => {
@@ -122,4 +129,76 @@ test('SRTCP: key derivation matches RFC 3711 B.3, reception reports and picture-
   assert.strictEqual(r.pli, 1);
   const tampered = Buffer.from(pkt); tampered[10] ^= 1;
   assert.strictEqual(reader.decrypt(tampered), null);
+});
+
+// ---- shared camera stream (MPEG-TS) and recording (fragmented MP4)
+const { StreamSource } = require('../lib/camera/source');
+const { BoxSplitter, FragmentAssembler, recordArgs } = require('../lib/camera/recorder');
+const { EventEmitter } = require('node:events');
+
+function tsPacket(pid, { start = false, rai = false, payload = Buffer.alloc(0) } = {}) {
+  const p = Buffer.alloc(188, 0xff);
+  p[0] = 0x47; p[1] = (start ? 0x40 : 0) | ((pid >> 8) & 0x1f); p[2] = pid & 0xff;
+  if (rai) {
+    p[3] = 0x30; p[4] = 7; p[5] = 0x40; // adaptation field with random access indicator, then payload
+    payload.copy(p, 12);
+  } else {
+    p[3] = 0x10;
+    payload.copy(p, 4);
+  }
+  return p;
+}
+const PAT = tsPacket(0, { start: true, payload: Buffer.from([0, 0x00, 0xb0, 13, 0, 1, 0xc1, 0, 0, 0, 1, 0xf0, 0x00, 0, 0, 0, 0]) });
+// PMT on 0x1000: video (H.264, 0x1b) on 0x100, audio (AAC, 0x0f) on 0x101
+const PMT = tsPacket(0x1000, { start: true, payload: Buffer.from([0, 0x02, 0xb0, 23, 0, 1, 0xc1, 0, 0, 0xe1, 0x00, 0xf0, 0, 0x1b, 0xe1, 0x00, 0xf0, 0, 0x0f, 0xe1, 0x01, 0xf0, 0, 0, 0, 0, 0]) });
+const KEY = () => tsPacket(0x100, { start: true, rai: true });
+const FRAME = () => tsPacket(0x100, { start: true });
+const MORE = () => tsPacket(0x100);
+const AUDIO = () => tsPacket(0x101, { start: true, rai: true }); // audio packets carry RAI too: not key frames
+
+function fakeSource() {
+  const proc = new EventEmitter();
+  proc.stdout = new EventEmitter(); proc.stderr = new EventEmitter(); proc.kill = () => {};
+  const src = new StreamSource({ name: 't', ffmpegPath: 'ffmpeg', input: () => 'rtsp://x', log: { debug() {} }, spawnFn: () => proc });
+  return { src, feed: (...pk) => proc.stdout.emit('data', Buffer.concat(pk)) };
+}
+
+test('shared stream: key frames found from the PMT, viewers start at a key frame with PAT/PMT, kept seconds for recordings', () => {
+  const { src, feed } = fakeSource();
+  const release = src.hold('a', { keepMs: 60_000 });
+  const early = [];
+  src.consume({ write: (b) => early.push(b), onEnd() {} });
+  feed(PAT, PMT, MORE(), AUDIO(), KEY(), MORE(), FRAME());
+  assert.strictEqual(src.videoPid, 0x100);
+  assert.strictEqual(src.gops.length, 1, 'audio RAI is not a key frame');
+  const got = Buffer.concat(early);
+  assert.strictEqual(got.length, 188 * 5, 'PAT, PMT, key frame and what follows (not what came before)');
+  assert.ok(got.subarray(0, 188).equals(PAT) && got.subarray(188, 376).equals(PMT));
+  assert.ok(src.hasPicture(), 'a complete key frame (the next frame started)');
+  // split across chunks: packets are put back together
+  const both = Buffer.concat([KEY(), MORE()]);
+  feed(both.subarray(0, 100));
+  feed(both.subarray(100));
+  assert.strictEqual(src.gops.length, 2);
+  // a recording gets the kept groups at once
+  const rec = [];
+  src.consume({ mode: 'buffer', ms: 60_000, write: (b) => rec.push(b), onEnd() {} });
+  assert.strictEqual(Buffer.concat(rec).length, 188 * (2 + 3 + 2), 'PAT, PMT and both kept groups');
+  assert.ok(src.lastPicture().subarray(0, 188).equals(PAT));
+  release();
+  src.close();
+});
+
+test('recording: MP4 boxes split across chunks, init = ftyp+moov, one fragment per moof+mdat', () => {
+  const box = (type, n) => {const b = Buffer.alloc(8 + n, 1); b.writeUInt32BE(8 + n, 0); b.write(type, 4, 'latin1'); return b;};
+  const all = Buffer.concat([box('ftyp', 12), box('moov', 40), box('moof', 20), box('mdat', 300), box('moof', 20), box('mdat', 50)]);
+  const sp = new BoxSplitter();
+  const asm = new FragmentAssembler();
+  const out = [];
+  for (let i = 0; i < all.length; i += 37) {for (const b of sp.push(all.subarray(i, i + 37))) {const p = asm.add(b); if (p) {out.push(p);}}}
+  assert.deepStrictEqual(out.map((p) => [p.kind, p.data.length]), [['init', 68], ['fragment', 336], ['fragment', 86]]);
+  const a = recordArgs({ audio: { eld: false, rate: 32000, kbps: 32 } }).join(' ');
+  assert.match(a, /-f mpegts .*-i pipe:0 .*-c:v copy .*-c:a aac -profile:a aac_low -ar 32000/);
+  assert.match(a, /-movflags frag_keyframe\+empty_moov\+default_base_moof/);
+  assert.match(recordArgs({}).join(' '), /-an/);
 });

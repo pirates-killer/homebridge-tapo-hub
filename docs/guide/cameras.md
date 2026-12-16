@@ -45,10 +45,32 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
 - Motion comes from the camera over ONVIF events, usually within a second.
 - Tapo cameras stamp their frames irregularly; the plugin re-times them on arrival (still no re-encoding),
   otherwise the iPhone freezes the picture after a few seconds.
+- **A Tapo camera serves each stream to one viewer only** (a second one is refused). The plugin opens each
+  stream once and shares it: several phones watching, snapshots and recording all work at the same time.
+  Other programs that read the camera's RTSP stream directly (NVRs, VLC) take it away from Homebridge
+  while they run.
+
+## HomeKit Secure Video (beta)
+
+Recordings of motion events in the Home app, stored in iCloud (encrypted, they don't count against
+your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** plan.
+
+1. In the Home app: camera → settings → *Recording Options* → **Stream & Allow Recording**
+   (for *when anyone is home* and/or *when nobody is home*).
+2. That's it: when the camera reports motion, the home hub gets the recording, starting **4 seconds before**
+   the motion.
+
+- The plugin keeps the camera's HD stream open while recording is on and holds the last few seconds in
+  memory (about 1–2 % of one core on a Raspberry Pi 5, a few MB of memory). Video is still copied as it
+  is; the sound is converted to AAC.
+- Snapshots then come from the open stream at once.
+- Motion detection must be on in the Tapo app (it is what starts a recording). The home hub also
+  analyses the video itself (people, animals, vehicles, packages) for its notifications.
+- Recording can be switched off per camera in the plugin settings (*Recording*); then the camera has
+  live view and motion only.
 
 ## Not yet (later betas)
 
-- **HomeKit Secure Video** (recording to iCloud through a home hub): next beta.
 - Talking through the camera's speaker, privacy mode, night vision and pan/tilt switches.
 
 ## Troubleshooting

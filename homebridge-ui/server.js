@@ -138,9 +138,13 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       if (!a || !ip) {throw new Error('pick a camera first');}
       this.ffmpeg = this.ffmpeg || await probeFfmpeg(this.readTapoBlock().ffmpegPath);
       if (!this.ffmpeg) {throw new Error('ffmpeg was not found on this computer: live view and pictures need it.');}
-      const st = new CameraStreamer({ hap: null, cam: { name: ip, ip, username: a.username, password: a.password }, ffmpeg: this.ffmpeg, log: { debug() {} } });
-      const jpg = await st.snapshot(640);
-      return { jpeg: jpg.toString('base64') };
+      const st = new CameraStreamer({ hap: null, cam: { name: ip, ip, username: a.username, password: a.password }, ffmpeg: this.ffmpeg, log: { debug() {} }, settings: { recording: false } });
+      try {
+        const jpg = await st.snapshot(640);
+        return { jpeg: jpg.toString('base64') };
+      } finally {
+        st.stopAll(); // close the camera stream now: the camera serves it to one viewer only
+      }
     });
 
     // Moving from homebridge-kasa-python (see lib/migrate.js).

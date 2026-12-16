@@ -60,7 +60,7 @@ const CAMERAS = {
     { ip: '127.0.0.9', port: 2020, mac: '00:00:5E:00:53:01', model: 'C200', firmware: '1.5.7 Build 260918', account: 'camuser', status: 'ok' },
     { ip: '127.0.0.10', port: 2020, model: 'C110', status: 'refused' },
   ],
-  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true }] },
+  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on' }] },
 };
 const LANE = { state: 'running', hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
 

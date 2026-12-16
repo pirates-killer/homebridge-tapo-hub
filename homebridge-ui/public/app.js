@@ -326,7 +326,7 @@
       const opt = (label, key, def) => {
         const box = h('input', { type: 'checkbox', disabled: !ok, onchange: (e) => setCam(c.mac, { [key]: e.target.checked === def ? undefined : e.target.checked }) });
         box.checked = o[key] === undefined ? def : o[key];
-        return h('label', { style: 'margin-right:.75rem' }, box, ` ${label}`);
+        return h('label', { style: 'margin-right:.75rem;white-space:nowrap' }, box, ` ${label}`);
       };
       const stream = h('select', { class: 'form-control form-control-sm', style: 'width:auto', disabled: !ok,
         onchange: (e) => setCam(c.mac, { stream: e.target.value === 'auto' ? undefined : e.target.value }) },
@@ -337,8 +337,10 @@
         h('td', {}, inHome),
         h('td', { class: 'th-wide' }, name,
           h('div', { class: 'th-muted' }, `${c.model} · ${c.ip}${c.firmware ? ` · firmware ${c.firmware.split(' ')[0]}` : ''}`)),
-        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true)), stream),
+        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true), opt('Recording', 'recording', true)), stream),
         h('td', {}, (CAM_STATUS[c.status] || CAM_STATUS.error)(c), running && running.motion ? [' ', badge('motion now', 'warn')] : null,
+          running && running.recording === 'on' ? [' ', badge('recording on', 'ok')] : null,
+          running && running.recording === 'off' ? h('div', { class: 'th-muted', style: 'font-size:.8rem' }, 'Recording: turn on in the Home app (camera → Recording Options)') : null,
           ok && acc ? h('div', { style: 'margin-top:.4rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, c.ip, acc) }, 'Show picture')) : null)));
     }
   }

@@ -79,6 +79,7 @@ devices report themselves.
 | `cameras[].hidden` | `false` | Keep the camera out of Apple Home. |
 | `cameras[].motion` | `true` | Motion sensor from the camera's motion detection (ONVIF events). |
 | `cameras[].audio` | `true` | Sound in live view. |
+| `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |
 | `cameras[].stream` | `auto` | `auto`: HD (1080p) when Home asks for 720p or more, SD (720p) for small tiles; `hd` or `sd` always. |
 | `cameraMotionHoldSeconds` | `10` | Motion stays on at least this long. |
 | `cameraDiscovery` | `true` | `false`: don't look for cameras at all. |

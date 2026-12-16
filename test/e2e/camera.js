@@ -1,6 +1,6 @@
 'use strict';
 // End-to-end: real Homebridge (insecure mode) + this plugin + a pretend Tapo camera (ONVIF).
-// Checks the camera appears with live-view and motion services, and that camera motion reaches HomeKit.
+// Checks the camera appears with live-view, motion and Secure Video services, and that camera motion reaches HomeKit.
 // (Live view itself needs a real RTSP camera; tested by hand.)
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -60,6 +60,12 @@ function hap(method, p) {
     assert.strictEqual(name, 'Nursery Cam');
     assert.ok(acc.services.some((s) => s.type === '85'), 'no motion sensor');
     assert.strictEqual(acc.services.filter((s) => s.type === '110').length, 2, 'two live-view streams');
+    // HomeKit Secure Video: recording management, operating mode, data stream; motion sensor is the trigger
+    const rec = acc.services.find((s) => s.type === '204');
+    assert.ok(rec, 'no Secure Video (camera recording management)');
+    assert.ok(acc.services.some((s) => s.type === '21A') && acc.services.some((s) => s.type === '129'), 'operating mode + data stream');
+    const motionSvc = acc.services.find((s) => s.type === '85');
+    assert.ok((rec.linked || []).includes(motionSvc.iid), 'motion sensor linked as the recording trigger');
     const md = () => hap('GET', `/characteristics?id=${acc.aid}.${chars.find((c) => c.type === '22').iid}`).then((r) => Boolean(r.json.characteristics[0].value));
     await cam.waitFor(() => cam.subscriptions > 0, 10_000);
     cam.motion(true);

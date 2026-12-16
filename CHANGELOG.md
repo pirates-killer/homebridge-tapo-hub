@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0-beta.2 (2026-12-17)
+- **HomeKit Secure Video (beta)**: motion recordings in the Home app through a home hub, starting 4 s
+  before the motion. Turn it on in the Home app (camera → Recording Options). Video copied as it comes
+  (fragmented MP4, one fragment per key frame), sound to AAC; keeping the recording buffer costs ~1–2 %
+  of one core on a Raspberry Pi 5.
+- **One camera stream, shared**: Tapo cameras serve each stream to one viewer only. The plugin now opens
+  each stream once and shares it, so two phones can watch at once, and snapshots, live view and recording
+  no longer take the stream from each other. Snapshots come from an open stream at once (~0.1 s).
+- A camera that's busy (something else reading its stream) now says so instead of "Operation not permitted".
+- Settings page: *Recording* option per camera and whether recording is on in Home.
+
 ## 0.3.0-beta.1 (2026-12-17)
 - **Cameras (beta)**: Tapo cameras in Apple Home with live view (with sound), snapshots and a motion sensor
   that drives Home's camera notifications. Local only, through the camera's Camera Account (made by the

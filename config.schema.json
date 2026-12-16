@@ -234,6 +234,12 @@
               "type": "boolean",
               "default": true
             },
+            "recording": {
+              "title": "HomeKit Secure Video",
+              "description": "Offer recording of motion events (turned on in the Home app; needs a home hub). Needs the motion sensor.",
+              "type": "boolean",
+              "default": true
+            },
             "stream": {
               "title": "Picture",
               "type": "string",

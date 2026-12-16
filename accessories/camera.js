@@ -1,6 +1,7 @@
 'use strict';
 // A Tapo camera in Apple Home: live view and snapshots (CameraController) plus a motion sensor
-// fed by the camera's own motion detection (ONVIF), which also drives Home's camera notifications.
+// fed by the camera's own motion detection (ONVIF), which also drives Home's camera notifications
+// and starts HomeKit Secure Video recordings.
 
 const { BaseAccessory } = require('./base');
 
@@ -10,9 +11,6 @@ class CameraAccessory extends BaseAccessory {
     const { Service, Characteristic } = this.hap;
     this.cam = cam;
     this.streamer = streamer;
-    const controller = new this.hap.CameraController(streamer.controllerOptions());
-    streamer.controller = controller;
-    accessory.configureController(controller);
     this.motionSvc = null;
     if (motion) {
       this.motionSvc = this.service(Service.MotionSensor, `${accessory.displayName} Motion`);
@@ -21,6 +19,11 @@ class CameraAccessory extends BaseAccessory {
       const old = accessory.getService(Service.MotionSensor);
       if (old) {accessory.removeService(old);}
     }
+    // the motion sensor is also what starts a HomeKit Secure Video recording
+    streamer.motionService = this.motionSvc;
+    const controller = new this.hap.CameraController(streamer.controllerOptions());
+    streamer.controller = controller;
+    accessory.configureController(controller);
     this.holdMs = (platform.config.cameraMotionHoldSeconds ?? 10) * 1000;
   }
 
