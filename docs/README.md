@@ -27,11 +27,11 @@ TP-Link.
 ## What it does
 
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
-- **Plug power in Apple Home** *(Matter, beta)*: live watts on the tile (iOS 27+) and the Energy view
+- **Plug power in Apple Home** *(Matter)*: live watts on the tile (iOS 27+) and the Energy view
   (iOS 27.3+), one tick per plug or for all of them.
 - **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
 - **Hub H100/H200**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
-  The dial dims smoothly, and with the *faster dial* (Matter, beta) turns arrive as you turn.
+  The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.
 - **Older Kasa devices** (HS, KP, KL…): on/off, brightness, colour; no login needed.
 - **Several accounts**: devices someone shares with you (a partner, family) work too.
 - **Never gives up**: a device that drops off Wi-Fi is retried until it is back, and found again if

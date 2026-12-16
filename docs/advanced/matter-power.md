@@ -1,4 +1,4 @@
-# Power in Apple Home (Matter, beta) <span class="badge adv">advanced</span>
+# Power in Apple Home (Matter) <span class="badge adv">advanced</span>
 
 Apple Home shows a plug's **live watts on its tile** (iOS 27 and newer) and lists it in the
 **Energy view** (iOS 27.3 and newer), but only for plugs that come in through **Matter**. Through

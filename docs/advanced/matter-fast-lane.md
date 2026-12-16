@@ -1,4 +1,4 @@
-# Matter fast lane (beta) <span class="badge adv">advanced</span>
+# Matter fast lane <span class="badge adv">advanced</span>
 
 The hub only reports dial turns in its trigger log, and it adds them in bursts **1–3 seconds late**,
 often all at once after you stop turning. No amount of faster polling fixes that.
@@ -74,7 +74,7 @@ The plugin's node is never in pairing mode itself and is not visible in Apple Ho
 Untick the option and restart. To also remove the plugin from the hub's Matter connections, use the
 Tapo app (hub → Matter → connected apps) or delete `tapo-hub/matter/` and pair again later.
 
-## Known limits (beta)
+## Known limits
 
 - Uses the matter.js inside Homebridge; a Homebridge update with a very different matter.js may
   need a plugin update.
