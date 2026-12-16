@@ -8,6 +8,9 @@
 - Settings page: new *Cameras* card: Camera Accounts, *Find cameras*, name, motion / sound / picture
   options per camera, and *Show picture* to check it right away.
 - Needs ffmpeg (included in the Homebridge Raspberry Pi and Docker images).
+- Live view re-times the camera's frames on arrival (Tapo timestamps repeat or go backwards; the iPhone froze
+  after a few seconds) and uses the HD stream from 720p up (the C200's SD stream runs at ~17 fps).
+- Debug log: the phone's own reception reports during live view (packets lost, jitter, picture-lost requests).
 
 ## 0.2.0 (2026-12-16)
 First stable release of everything from the 0.2.0 betas:

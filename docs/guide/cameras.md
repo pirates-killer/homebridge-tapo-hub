@@ -43,6 +43,8 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
   can do everything (sound needs `libfdk_aac` or `libopus`). Elsewhere install ffmpeg, or set its path
   in the settings (`ffmpegPath`).
 - Motion comes from the camera over ONVIF events, usually within a second.
+- Tapo cameras stamp their frames irregularly; the plugin re-times them on arrival (still no re-encoding),
+  otherwise the iPhone freezes the picture after a few seconds.
 
 ## Not yet (later betas)
 
@@ -57,3 +59,5 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
 | *add its Camera Account above* | No Camera Account in the settings yet. |
 | No camera found | The camera must be on the same network as Homebridge. Networks that block multicast: the plugin also asks cameras it saw before directly. |
 | Live view stays black / "No Response" | Look at the Homebridge log for "live view ended". Check that ffmpeg works (`ffmpeg -version`). |
+| Live view stutters or freezes for a moment | Usually Wi-Fi between the router and the **phone**. Put the phone on 5 GHz: if it is on a 2.4 GHz (IoT) network, the video crosses the same crowded 2.4 GHz channel twice (camera → router → phone). With debug logging on, the log shows what the phone reports every 10 s: packets lost, jitter and "picture-lost requests". |
+| No motion in Apple Home | Motion detection must be on for the camera in the Tapo app (camera → *Detection & Alerts* → *Motion Detection*); the camera only reports motion when it is. |
