@@ -9,6 +9,7 @@ const path = require('node:path');
 const http = require('node:http');
 const assert = require('node:assert');
 const { OnvifSim } = require('../sim/onvif-sim');
+const { probeFfmpeg } = require('../../lib/camera/stream');
 
 const PIN = '031-45-154';
 const PORT = 52010 + Math.floor(Math.random() * 8);
@@ -60,12 +61,18 @@ function hap(method, p) {
     assert.strictEqual(name, 'Nursery Cam');
     assert.ok(acc.services.some((s) => s.type === '85'), 'no motion sensor');
     assert.strictEqual(acc.services.filter((s) => s.type === '110').length, 2, 'two live-view streams');
-    // HomeKit Secure Video: recording management, operating mode, data stream; motion sensor is the trigger
+    // HomeKit Secure Video (only offered with ffmpeg): recording management, operating mode, data
+    // stream; the motion sensor is the trigger
     const rec = acc.services.find((s) => s.type === '204');
-    assert.ok(rec, 'no Secure Video (camera recording management)');
-    assert.ok(acc.services.some((s) => s.type === '21A') && acc.services.some((s) => s.type === '129'), 'operating mode + data stream');
-    const motionSvc = acc.services.find((s) => s.type === '85');
-    assert.ok((rec.linked || []).includes(motionSvc.iid), 'motion sensor linked as the recording trigger');
+    if (await probeFfmpeg()) {
+      assert.ok(rec, 'no Secure Video (camera recording management)');
+      assert.ok(acc.services.some((s) => s.type === '21A') && acc.services.some((s) => s.type === '129'), 'operating mode + data stream');
+      const motionSvc = acc.services.find((s) => s.type === '85');
+      assert.ok((rec.linked || []).includes(motionSvc.iid), 'motion sensor linked as the recording trigger');
+    } else {
+      assert.ok(!rec, 'no Secure Video without ffmpeg');
+      console.log('(no ffmpeg here: checked that Secure Video is not offered)');
+    }
     const md = () => hap('GET', `/characteristics?id=${acc.aid}.${chars.find((c) => c.type === '22').iid}`).then((r) => Boolean(r.json.characteristics[0].value));
     await cam.waitFor(() => cam.subscriptions > 0, 10_000);
     cam.motion(true);
