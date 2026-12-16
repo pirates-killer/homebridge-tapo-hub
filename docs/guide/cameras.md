@@ -27,8 +27,8 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
    - **Motion**: a motion sensor from the camera's own motion detection. Apple Home uses it for camera
      notifications ("Nursery Cam detected motion") and automations.
    - **Sound**: the camera's microphone in live view.
-   - **Picture**: *automatic* uses the camera's HD stream (1080p) for large views and the SD stream (720p)
-     for small ones; *always SD* saves data on slow Wi-Fi.
+   - **Picture**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
+     SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
 4. Restart the bridge. The camera appears in Apple Home as a new accessory in the default room.
 
 ![Cameras card in the settings page](../images/settings-cameras.png)

@@ -52,7 +52,8 @@ test('ffmpeg: video copied with SPS/PPS repeated, audio to AAC-ELD, both SRTP', 
 
 test('stream choice, RTSP address and password redaction', () => {
   assert.strictEqual(pickStream(1080), 'hd');
-  assert.strictEqual(pickStream(720), 'sd');
+  assert.strictEqual(pickStream(720), 'hd');
+  assert.strictEqual(pickStream(360), 'sd');
   assert.strictEqual(pickStream(360, 'hd'), 'hd');
   const cam = { ip: '192.168.1.50', username: 'cam user', password: 'p@ss/word' };
   assert.strictEqual(rtspUrl(cam, 'sd'), 'rtsp://cam%20user:p%40ss%2Fword@192.168.1.50:554/stream2');
