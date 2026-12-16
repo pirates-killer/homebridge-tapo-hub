@@ -6,9 +6,9 @@ const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatche
 const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact } = require('../lib/camera/stream');
 
 const PROBE_MATCH = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><wsdd:ProbeMatches><wsdd:ProbeMatch>
-<wsa:EndpointReference><wsa:Address>uuid:3fa1fe68-b915-4053-a3e1-000000000000</wsa:Address></wsa:EndpointReference>
+<wsa:EndpointReference><wsa:Address>uuid:00000000-0000-4000-8000-000000000000</wsa:Address></wsa:EndpointReference>
 <wsdd:Types>tdn:NetworkVideoTransmitter</wsdd:Types>
-<wsdd:Scopes>onvif://www.onvif.org/name/C200 onvif://www.onvif.org/hardware/C200 onvif://www.onvif.org/location/Hong%20Kong</wsdd:Scopes>
+<wsdd:Scopes>onvif://www.onvif.org/name/C200 onvif://www.onvif.org/hardware/C200 onvif://www.onvif.org/location/Somewhere</wsdd:Scopes>
 <wsdd:XAddrs>http://192.168.1.50:2020/onvif/device_service</wsdd:XAddrs></wsdd:ProbeMatch></wsdd:ProbeMatches></SOAP-ENV:Body></SOAP-ENV:Envelope>`;
 
 test('WS-Discovery answer → camera address, name and hardware', () => {
