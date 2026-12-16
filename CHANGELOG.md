@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0-beta.1 (2026-12-17)
+- **Cameras (beta)**: Tapo cameras in Apple Home with live view (with sound), snapshots and a motion sensor
+  that drives Home's camera notifications. Local only, through the camera's Camera Account (made by the
+  camera's owner in the Tapo app). Found with ONVIF and followed by MAC address. Video is copied as it
+  comes from the camera (no re-encoding, tiny CPU load); sound is converted to AAC-ELD or Opus.
+- Settings page: new *Cameras* card: Camera Accounts, *Find cameras*, name, motion / sound / picture
+  options per camera, and *Show picture* to check it right away.
+- Needs ffmpeg (included in the Homebridge Raspberry Pi and Docker images).
+
 ## 0.2.0 (2026-12-16)
 First stable release of everything from the 0.2.0 betas:
 - **Matter fast lane** for the S200B dial: turns arrive from the hub over Matter as they happen

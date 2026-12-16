@@ -17,6 +17,7 @@ const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
+const { CameraManager } = require('./lib/camera/manager');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
@@ -95,6 +96,8 @@ class TapoHubPlatform {
     this.energyTimer = setInterval(() => this.energy.save(), 5 * 60_000);
     this.removeHidden();
     this.removeStaleMatter();
+    this.cameras = new CameraManager(this);
+    this.cameras.start().catch((err) => this.log.warn(`cameras: ${err.message}`));
   }
 
   /**
@@ -161,6 +164,7 @@ class TapoHubPlatform {
   stop() {
     this.stopped = true;
     if (this.fastLane) {this.fastLane.stop();}
+    if (this.cameras) {this.cameras.stop();}
     clearInterval(this.discoveryTimer);
     clearInterval(this.energyTimer);
     this.energy.save(true);

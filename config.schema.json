@@ -177,6 +177,108 @@
           }
         }
       },
+      "cameraAccounts": {
+        "title": "Camera Accounts",
+        "description": "Tapo app → camera → Settings → Advanced Settings → Camera Account (made by the camera's owner). Each camera is matched to the account it accepts.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Label",
+              "type": "string"
+            },
+            "username": {
+              "title": "User name",
+              "type": "string",
+              "required": true
+            },
+            "password": {
+              "title": "Password",
+              "type": "string",
+              "required": true,
+              "x-schema-form": {
+                "type": "password"
+              }
+            }
+          }
+        }
+      },
+      "cameras": {
+        "title": "Camera settings",
+        "description": "Per camera, by MAC address.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "mac": {
+              "title": "MAC address",
+              "type": "string",
+              "required": true
+            },
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "hidden": {
+              "title": "Keep out of Apple Home",
+              "type": "boolean"
+            },
+            "motion": {
+              "title": "Motion sensor",
+              "type": "boolean",
+              "default": true
+            },
+            "audio": {
+              "title": "Sound in live view",
+              "type": "boolean",
+              "default": true
+            },
+            "stream": {
+              "title": "Picture",
+              "type": "string",
+              "default": "auto",
+              "oneOf": [
+                {
+                  "title": "Automatic",
+                  "enum": [
+                    "auto"
+                  ]
+                },
+                {
+                  "title": "Always HD",
+                  "enum": [
+                    "hd"
+                  ]
+                },
+                {
+                  "title": "Always SD",
+                  "enum": [
+                    "sd"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "cameraDiscovery": {
+        "title": "Look for cameras",
+        "type": "boolean",
+        "default": true
+      },
+      "cameraMotionHoldSeconds": {
+        "title": "Camera motion: stay on at least (s)",
+        "type": "integer",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 600
+      },
+      "ffmpegPath": {
+        "title": "ffmpeg path",
+        "description": "Only if ffmpeg is not found automatically.",
+        "type": "string"
+      },
       "hosts": {
         "title": "Extra addresses to look at",
         "description": "Only needed if your network blocks discovery.",

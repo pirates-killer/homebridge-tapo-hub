@@ -37,7 +37,7 @@
     blocks = await hb.getPluginConfig();
     cfg = blocks[0] ? clone(blocks[0]) : clone(DEFAULT);
     cfg.platform = 'TapoHub';
-    for (const k of ['accounts', 'devices', 'buttons']) {if (!Array.isArray(cfg[k])) {cfg[k] = [];}}
+    for (const k of ['accounts', 'devices', 'buttons', 'cameraAccounts', 'cameras']) {if (!Array.isArray(cfg[k])) {cfg[k] = [];}}
   }
 
   async function commit() {
@@ -108,7 +108,7 @@
   const STATUS = {
     ok: () => badge('ready', 'ok'),
     'no-account': () => badge('owner\'s account missing', 'bad'),
-    camera: () => badge('camera: coming in a later version', 'warn'),
+    camera: () => badge('camera: see Cameras below', 'warn'),
     unsupported: (d) => h('span', { title: d.error || '' }, badge('not supported yet', 'warn'), d.error ? h('div', { class: 'th-muted' }, d.error) : null),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
@@ -257,6 +257,127 @@
     bridgeTimer = setTimeout(pollBridge, waiting ? 3000 : 15000);
   }
 
+
+  // ------------------------------------------------------------ cameras
+
+  let camFound = null; // last /cameras/scan
+  const camOverride = (mac) => cfg.cameras.find((c) => c.mac === mac);
+  function setCam(mac, patch) {
+    let o = camOverride(mac);
+    if (!o) {o = { mac }; cfg.cameras.push(o);}
+    for (const [k, v] of Object.entries(patch)) {if (v === undefined) {delete o[k];} else {o[k] = v;}}
+    if (Object.keys(o).length === 1) {cfg.cameras = cfg.cameras.filter((c) => c !== o);}
+    commit();
+  }
+
+  function renderCamAccounts() {
+    const t = clear($('th-cam-accounts'));
+    if (!cfg.cameraAccounts.length) {return;}
+    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Label'), h('th', {}, 'Camera Account'), h('th', {}, 'Cameras'), h('th', {})));
+    cfg.cameraAccounts.forEach((a, i) => {
+      const n = camFound ? camFound.cameras.filter((c) => c.account === a.username).length : null;
+      t.append(h('tr', {},
+        h('td', { class: 'th-name' }, a.name || '—'),
+        h('td', { class: 'th-wide' }, a.username),
+        h('td', {}, n === null ? h('span', { class: 'th-muted' }, 'press Find cameras') : n ? badge(`${n} found`, 'ok') : badge('none found', 'warn')),
+        h('td', { class: 'th-r' }, h('button', { class: 'btn btn-sm btn-outline-danger', onclick: async () => {
+          cfg.cameraAccounts.splice(i, 1);
+          await commit();
+          renderCamAccounts();
+        } }, 'Remove'))));
+    });
+  }
+
+  $('th-c-add').addEventListener('click', async () => {
+    const username = $('th-c-user').value.trim(), password = $('th-c-pass').value, name = $('th-c-name').value.trim();
+    if (!username || !password) {return result($('th-c-result'), 'Enter the Camera Account user name and password.', 'bad');}
+    if (cfg.cameraAccounts.some((a) => a.username === username)) {return result($('th-c-result'), 'That Camera Account is already in the list.', 'bad');}
+    cfg.cameraAccounts.push({ name: name || undefined, username, password });
+    await commit();
+    $('th-c-user').value = ''; $('th-c-pass').value = ''; $('th-c-name').value = '';
+    result($('th-c-result'), 'Added. Press "Find cameras" to check it.', 'ok');
+    renderCamAccounts();
+    renderSteps();
+  });
+
+  const CAM_STATUS = {
+    ok: () => badge('ready', 'ok'),
+    refused: () => badge('Camera Account not accepted', 'bad'),
+    'needs-account': () => badge('add its Camera Account above', 'warn'),
+    error: (c) => badge(c.error || 'error', 'bad'),
+  };
+
+  function renderCameras() {
+    const t = clear($('th-cameras'));
+    if (!camFound) {return;}
+    if (!camFound.cameras.length) {
+      t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No Tapo camera answered. Cameras show up once they are on the same network (ONVIF is on by default).')));
+      return;
+    }
+    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'In Home'), h('th', {}, 'Camera'), h('th', {}, 'Options'), h('th', {}, 'Status')));
+    for (const c of camFound.cameras) {
+      const o = (c.mac && camOverride(c.mac)) || {};
+      const running = (camFound.running.cameras || []).find((r) => r.mac === c.mac);
+      const ok = c.status === 'ok';
+      const inHome = h('input', { type: 'checkbox', disabled: !ok, onchange: (e) => setCam(c.mac, { hidden: e.target.checked ? undefined : true }) });
+      inHome.checked = ok && !o.hidden;
+      const name = h('input', { class: 'form-control form-control-sm', style: 'min-width:10rem', placeholder: (running && running.name) || `Tapo ${c.model}`, value: o.name || '', disabled: !ok,
+        onchange: (e) => setCam(c.mac, { name: e.target.value.trim() || undefined }) });
+      const opt = (label, key, def) => {
+        const box = h('input', { type: 'checkbox', disabled: !ok, onchange: (e) => setCam(c.mac, { [key]: e.target.checked === def ? undefined : e.target.checked }) });
+        box.checked = o[key] === undefined ? def : o[key];
+        return h('label', { style: 'margin-right:.75rem' }, box, ` ${label}`);
+      };
+      const stream = h('select', { class: 'form-control form-control-sm', style: 'width:auto', disabled: !ok,
+        onchange: (e) => setCam(c.mac, { stream: e.target.value === 'auto' ? undefined : e.target.value }) },
+      h('option', { value: 'auto' }, 'HD or SD: automatic'), h('option', { value: 'hd' }, 'Always HD (1080p)'), h('option', { value: 'sd' }, 'Always SD (720p, less data)'));
+      stream.value = o.stream || 'auto';
+      const acc = cfg.cameraAccounts.find((a) => a.username === c.account);
+      t.append(h('tr', {},
+        h('td', {}, inHome),
+        h('td', { class: 'th-wide' }, name,
+          h('div', { class: 'th-muted' }, `${c.model} · ${c.ip}${c.firmware ? ` · firmware ${c.firmware.split(' ')[0]}` : ''}`)),
+        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true)), stream),
+        h('td', {}, (CAM_STATUS[c.status] || CAM_STATUS.error)(c), running && running.motion ? [' ', badge('motion now', 'warn')] : null,
+          ok && acc ? h('div', { style: 'margin-top:.4rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, c.ip, acc) }, 'Show picture')) : null)));
+    }
+  }
+
+  async function showPicture(btn, ip, account) {
+    btn.disabled = true;
+    const box = clear($('th-cam-shot'));
+    box.append(h('span', { class: 'th-muted' }, 'Getting a picture…'));
+    try {
+      const r = await hb.request('/cameras/snapshot', { ip, account });
+      clear(box).append(h('img', { src: `data:image/jpeg;base64,${r.jpeg}`, alt: 'camera picture', style: 'max-width:100%;border-radius:.5rem' }));
+    } catch (err) {
+      clear(box).append(h('span', { class: 'th-result bad' }, err.message || String(err)));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  $('th-cam-find').addEventListener('click', async () => {
+    const btn = $('th-cam-find');
+    btn.disabled = true;
+    $('th-cam-state').textContent = 'Looking… (a few seconds)';
+    result($('th-cam-find-result'), '');
+    try {
+      camFound = await hb.request('/cameras/scan', { accounts: cfg.cameraAccounts });
+      if (camFound.running && camFound.running.ffmpeg === null) {
+        result($('th-cam-find-result'), 'ffmpeg was not found where Homebridge runs: cameras need it for live view and pictures.', 'bad');
+      }
+      renderCamAccounts();
+      renderCameras();
+      renderSteps();
+    } catch (err) {
+      result($('th-cam-find-result'), err.message || String(err), 'bad');
+    } finally {
+      $('th-cam-state').textContent = '';
+      btn.disabled = false;
+    }
+  });
+
   // ------------------------------------------------------------ setup checklist
 
   function renderSteps() {
@@ -270,6 +391,7 @@
       { id: 'th-s-power', label: 'Power in Apple Home', optional: true, skip: !plugs.length, done: powerWanted && bridgeInfo && bridgeInfo.commissioned },
       { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).length)), done: cfg.buttons.length > 0 },
       { id: 'th-s-lane', label: 'Faster dial', optional: true, skip: !hasDial, done: laneState === 'running' },
+      { id: 'th-s-cameras', label: 'Cameras', optional: true, skip: !(cfg.cameraAccounts.length || (camFound && camFound.cameras.length)), done: Boolean(camFound && camFound.cameras.some((c) => c.status === 'ok')) },
     ];
     const next = steps.find((x) => !x.done && !x.skip);
     const box = clear($('th-steps'));
@@ -614,6 +736,8 @@
     if (!blocks[0]) {await commit();}
     checkKasa();
     if (cfg.accounts.length) {$('th-find').click();}
+    renderCamAccounts();
+    if (cfg.cameraAccounts.length) {$('th-cam-find').click();}
     hb.hideSpinner();
   })();
 })();

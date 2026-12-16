@@ -13,10 +13,14 @@ const { HubWatcher } = require('../lib/hubwatch');
 const { HomeKitRemote } = require('../lib/homekit-remote');
 const { findKasa, migrateConfig } = require('../lib/migrate');
 const { packageDir } = require('../lib/matter/load');
+const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
+const { CameraStreamer, probeFfmpeg } = require('../lib/camera/stream');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const md5Upper = (s) => crypto.createHash('md5').update(String(s)).digest('hex').toUpperCase();
+const cleanCam = (accounts) => (accounts || []).filter((a) => a && a.username && a.password)
+  .map((a) => ({ name: a.name || a.username, username: String(a.username).trim(), password: String(a.password) }));
 const clean = (accounts) => (accounts || []).filter((a) => a && a.email && a.password)
   .map((a) => ({ email: String(a.email).trim(), password: String(a.password), name: a.name || a.email }));
 
@@ -105,6 +109,40 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       return { ok: true };
     });
 
+    // Cameras: ONVIF discovery, then each Camera Account is tried once on each Tapo camera.
+    this.onRequest('/cameras/scan', async ({ accounts } = {}) => {
+      const accs = cleanCam(accounts);
+      const found = (await wsDiscover({ timeoutMs: 2500, hosts: this.knownCameraIps() }))
+        .filter((f) => /tp-?link|tapo|^C\d{3}|^TC\d/i.test(`${f.name} ${f.hardware}`));
+      const cameras = [];
+      for (const f of found) {
+        const cam = { ip: f.ip, port: f.port, model: f.hardware || f.name, status: accs.length ? 'refused' : 'needs-account' };
+        for (const a of accs) {
+          const c = new OnvifClient({ host: f.ip, port: f.port, username: a.username, password: a.password, timeoutMs: 4000 });
+          try {
+            await c.syncClock();
+            const info = await c.deviceInfo();
+            Object.assign(cam, { mac: await c.mac(), model: (info.model || cam.model || '').replace(/^Tapo\s+/i, ''), firmware: info.firmware, account: a.username, status: 'ok' });
+            break;
+          } catch (err) {
+            if (err.code !== 'AUTH') {Object.assign(cam, { status: 'error', error: err.message }); break;}
+          }
+        }
+        cameras.push(cam);
+      }
+      return { cameras, running: this.cameraState() };
+    });
+    this.onRequest('/cameras/status', async () => this.cameraState());
+    this.onRequest('/cameras/snapshot', async ({ ip, account } = {}) => {
+      const a = cleanCam([account])[0];
+      if (!a || !ip) {throw new Error('pick a camera first');}
+      this.ffmpeg = this.ffmpeg || await probeFfmpeg(this.readTapoBlock().ffmpegPath);
+      if (!this.ffmpeg) {throw new Error('ffmpeg was not found on this computer: live view and pictures need it.');}
+      const st = new CameraStreamer({ hap: null, cam: { name: ip, ip, username: a.username, password: a.password }, ffmpeg: this.ffmpeg, log: { debug() {} } });
+      const jpg = await st.snapshot(640);
+      return { jpeg: jpg.toString('base64') };
+    });
+
     // Moving from homebridge-kasa-python (see lib/migrate.js).
     this.onRequest('/kasa/check', async () => {
       const k = findKasa(this.readConfig());
@@ -125,6 +163,27 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     });
 
     this.ready();
+  }
+
+  /** What the running plugin knows about cameras (tapo-hub/cameras.json, no passwords). */
+  cameraState() {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(this.homebridgeStoragePath, 'tapo-hub', 'cameras.json'), 'utf8'));
+    } catch {
+      return { cameras: [] };
+    }
+  }
+
+  knownCameraIps() {
+    return (this.cameraState().cameras || []).map((c) => c.ip).filter(Boolean);
+  }
+
+  readTapoBlock() {
+    try {
+      return (this.readConfig().platforms || []).find((p) => p.platform === 'TapoHub') || {};
+    } catch {
+      return {};
+    }
   }
 
   readConfig() {
