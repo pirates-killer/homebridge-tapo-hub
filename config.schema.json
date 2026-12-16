@@ -153,7 +153,7 @@
         }
       },
       "matterFastLane": {
-        "title": "Matter fast lane (beta)",
+        "title": "Matter fast lane",
         "description": "Dial turns straight from the hub over Matter, as they happen (Homebridge 2.0 or newer). The hub joins this plugin as an extra Matter controller, next to Apple Home.",
         "type": "object",
         "properties": {

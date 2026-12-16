@@ -39,7 +39,7 @@ Tapo Hub can do that part itself. In the settings page, under **Buttons → Turn
 
 Dimming **fades smoothly** between steps (turn it off per button with *Smooth* for one jump per
 notch). Turns normally arrive 1–3 seconds late, because that is how the hub reports them; the
-[faster dial](advanced/matter-fast-lane.md) (Matter, beta) gets them as you turn.
+[faster dial](advanced/matter-fast-lane.md) (Matter) gets them as you turn.
 
 Accessories from other plugins can only be used when Homebridge runs in **insecure mode**
 (Homebridge UI → Settings → *Homebridge insecure mode*). Details: [dial targets](advanced/dial.md).

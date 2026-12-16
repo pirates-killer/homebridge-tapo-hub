@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-12-16)
+First stable release of everything from the 0.2.0 betas:
+- **Matter fast lane** for the S200B dial: turns arrive from the hub over Matter as they happen
+  (0.2–0.5 s apart instead of 1–3 s bursts); "Pair now" on the settings page, trigger log stays as fallback.
+- **Smooth dimming**: each dial change plays out as a short eased fade; turning left at off keeps the light off.
+- **Power in Apple Home** (Matter): plugs as outlets with live power (W) and a lifetime energy total (kWh),
+  per plug or "All energy plugs"; one-click "Turn on Matter for this bridge", QR and pairing code on the page.
+- **Friendlier setup**: checklist at the top, numbered steps, new logo and page header.
+- Fix: "button/sensor updates working again" was logged after a single missed poll, without the
+  "paused" message before it; now it only follows a real pause.
+
 ## 0.2.0-beta.4 (2026-12-15)
 - New logo, shown in the README, the docs and a header at the top of the settings page (version, guide, GitHub, report a problem). `supports-hap` / `supports-matter` keywords for the Homebridge UI.
 - Power in Apple Home (Matter, beta): chosen plugs go on the bridge's Matter side as outlets with live
@@ -23,7 +34,7 @@
   (0.2–0.5 s between steps instead of 1–3 s bursts from the trigger log). Uses Homebridge 2.x's own matter.js;
   pairs once with a code from Apple Home or the Tapo app; the trigger log stays as fallback.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-15)
 - Local KLAP and legacy Kasa control of plugs and bulbs, discovery with subnet sweep.
 - Several TP-Link accounts; each device matched to its owner locally.
 - H100 hub: S200 buttons (press, double press, dial) and T100 motion.

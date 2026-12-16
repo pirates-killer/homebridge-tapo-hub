@@ -98,7 +98,7 @@ class TapoHubPlatform {
   }
 
   /**
-   * Matter fast lane (beta, opt-in): dial turns straight from the hub over Matter, see
+   * Matter fast lane (opt-in): dial turns straight from the hub over Matter, see
    * lib/matter/fastlane.js. Runs next to the trigger-log watcher, which stays the fallback.
    */
   startFastLane() {
