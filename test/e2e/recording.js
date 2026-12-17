@@ -49,9 +49,11 @@ function inspect(bin, file) {
   const cam = { name: 'Test Cam', ip: '127.0.0.1', username: 'u', password: 'p' };
   const streamer = new CameraStreamer({ hap, cam, ffmpeg: ff, log, settings: { recording: true }, spawnSource: fakeCamera });
   // HAP accepts the recording options with the motion sensor as trigger
-  streamer.motionService = new hap.Service.MotionSensor('Motion');
+  const accessory = new hap.Accessory('Test Cam', hap.uuid.generate('tapo-hub-recording-e2e'));
+  streamer.motionService = accessory.addService(hap.Service.MotionSensor, 'Motion');
   const controller = new hap.CameraController(streamer.controllerOptions());
   streamer.controller = controller;
+  accessory.configureController(controller);
   assert.ok(streamer.recorder, 'recorder');
 
   // ---- two live viewers on ONE camera stream
@@ -80,6 +82,8 @@ function inspect(bin, file) {
     videoCodec: { type: 0, parameters: { profile: 2, level: 2, bitRate: 2000, iFrameInterval: 4000 }, resolution: [1920, 1080, 30] },
     audioCodec: { type: 0, samplerate: hap.AudioRecordingSamplerate.KHZ_32, bitrate: 32, audioChannels: 1 },
   };
+  // Home's "record audio" switch on
+  controller.recordingManagement.recordingManagementService.updateCharacteristic(hap.Characteristic.RecordingAudioActive, 1);
   streamer.recorder.updateRecordingConfiguration(cfg);
   streamer.recorder.updateRecordingActive(true);
   await sleep(7000);
@@ -128,6 +132,10 @@ function inspect(bin, file) {
   assert.ok(info.audio, 'AAC audio in the recording');
 
   // ---- a recording that ends on our side: the last fragment says so
+  // switch off: no sound in the next recording (Home's setting is respected)
+  controller.recordingManagement.recordingManagementService.updateCharacteristic(hap.Characteristic.RecordingAudioActive, 0);
+  assert.strictEqual(streamer.recorder.audioFor(cfg), null, 'no sound when Home says so');
+  assert.ok(!controller.recordingManagement.operatingModeService.characteristics.some((c) => c.UUID === hap.Characteristic.RecordingAudioActive.UUID), 'switch not on the operating mode service');
   const rec2 = await record(5000, 'camera');
   const last = rec2[rec2.length - 1];
   console.log(`recording 2: ${rec2.length - 1} fragments, last marked isLast=${last.isLast}`);

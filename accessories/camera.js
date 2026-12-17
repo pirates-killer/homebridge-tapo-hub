@@ -24,6 +24,10 @@ class CameraAccessory extends BaseAccessory {
     const controller = new this.hap.CameraController(streamer.controllerOptions());
     streamer.controller = controller;
     accessory.configureController(controller);
+    // 0.3.0-beta.2 (first build) put a copy of "record audio" on the wrong service; take it off again
+    const om = controller.recordingManagement?.operatingModeService;
+    const stray = om && om.characteristics.find((c) => c.UUID === Characteristic.RecordingAudioActive.UUID);
+    if (stray) {om.removeCharacteristic(stray);}
     this.holdMs = (platform.config.cameraMotionHoldSeconds ?? 10) * 1000;
   }
 
