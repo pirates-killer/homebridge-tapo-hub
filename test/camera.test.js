@@ -202,3 +202,15 @@ test('recording: MP4 boxes split across chunks, init = ftyp+moov, one fragment p
   assert.match(a, /-movflags frag_keyframe\+empty_moov\+default_base_moof/);
   assert.match(recordArgs({}).join(' '), /-an/);
 });
+
+test('ONVIF events: SimpleItem attributes in any order and quote style', () => {
+  const xml = `<tev:PullMessagesResponse><wsnt:NotificationMessage><wsnt:Topic Dialect="x">tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic>
+    <wsnt:Message><tt:Message UtcTime="2026-12-17T00:00:00Z" PropertyOperation="Initialized"><tt:Source><tt:SimpleItem Value="vsconf" Name="VideoSourceConfigurationToken"/></tt:Source>
+    <tt:Data><tt:SimpleItem Value="true" Name="IsMotion"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>
+    <wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/PeopleDetector/People</wsnt:Topic><wsnt:Message><tt:Message PropertyOperation='Changed'>
+    <tt:Data><tt:SimpleItem Value='false' Name='IsPeople'></tt:SimpleItem></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage></tev:PullMessagesResponse>`;
+  const notes = parseNotifications(xml);
+  assert.deepStrictEqual(notes.map((n) => n.data), [{ VideoSourceConfigurationToken: 'vsconf', IsMotion: 'true' }, { IsPeople: 'false' }]);
+  assert.deepStrictEqual(notes.map(motionOf), [true, false]);
+  assert.strictEqual(motionOf({ topic: 'tns1:RuleEngine/X/Motion', data: { Rule: 'r', Detected: 'true' } }), true);
+});
