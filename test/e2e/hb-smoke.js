@@ -68,11 +68,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const labels = btnAcc.services.filter((s) => s.type === '89')
       .map((s) => s.characteristics.find((c) => c.type === 'E3')?.value);
     assert.deepEqual(labels, ['Press', 'Turn right', 'Turn left'], `button labels ${labels}`);
-    // a one-button device (turnButtons off): just the press switch + battery, no label list, no extra name
+    // a one-button device (turnButtons off): just the press switch + battery, no label list, named after Tapo
     const sideAcc = accs[names.indexOf('Side Button')];
     const sideTypes = sideAcc.services.map((s) => s.type).filter((t) => t !== '3E').sort();
     assert.deepEqual(sideTypes, ['89', '96'], `side button services ${sideTypes}`);
-    assert.ok(!sideAcc.services.flatMap((s) => s.characteristics).some((c) => c.type === 'E3' || c.type === 'CB'), 'side button has no ConfiguredName/ServiceLabelIndex');
+    const sideChars = sideAcc.services.flatMap((s) => s.characteristics);
+    assert.ok(!sideChars.some((c) => c.type === 'CB'), 'side button has no ServiceLabelIndex');
+    assert.equal(sideChars.find((c) => c.type === 'E3')?.value, 'Side Button', 'side button Home name = Tapo name');
 
     // switch the plug on through HomeKit
     const plugAcc = accs[names.indexOf('Desk Plug')];

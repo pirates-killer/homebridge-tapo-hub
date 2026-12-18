@@ -431,6 +431,7 @@ class TapoHubPlatform {
         h = new ButtonAccessory(this, this.accessoryFor(child.device_id, name, Categories.PROGRAMMABLE_SWITCH), hub, child, {
           turnButtons: bc.turnButtons !== false,
           rotation: rot,
+          nameFor: (c) => (this.overrides.get(c.device_id) || {}).name || c.nickname || c.model,
         });
         if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
       } else if (kind === 'motion') {

@@ -34,7 +34,7 @@ function labelButton(svc, Characteristic, label) {
  * S200B / S200D button → Stateless Programmable Switch (single, double press).
  * Turning the dial can appear as two more buttons ("Turn right" / "Turn left") for Home automations,
  * and/or drive a dimmer directly (see lib/rotation.js). With turnButtons off it is a plain one-button
- * device: press switch + battery only.
+ * device: press switch + battery only, named in Home after the Tapo name.
  */
 class ButtonAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child, opts = {}) {
@@ -68,10 +68,12 @@ class ButtonAccessory extends BaseAccessory {
       }
       const labels = accessory.getService(Service.ServiceLabel);
       if (labels) {accessory.removeService(labels);}
-      for (const C of [Characteristic.ServiceLabelIndex, Characteristic.ConfiguredName]) {
-        if (this.press.testCharacteristic(C)) {this.press.removeCharacteristic(this.press.getCharacteristic(C));}
+      if (this.press.testCharacteristic(Characteristic.ServiceLabelIndex)) {
+        this.press.removeCharacteristic(this.press.getCharacteristic(Characteristic.ServiceLabelIndex));
       }
     }
+    this.turnButtons = turnButtons;
+    this.nameFor = opts.nameFor || null;
     this.batterySvc = battery(this);
     this.rotation = opts.rotation || null;
   }
@@ -91,6 +93,23 @@ class ButtonAccessory extends BaseAccessory {
 
   updateChild(child) {
     updateBattery(this, child);
+    if (this.nameFor) {this.syncName(this.nameFor(child));}
+  }
+
+  /**
+   * One-button mode: the name in Home follows the Tapo name. Sent once per Tapo name: a rename in Home
+   * is kept until the device is renamed in the Tapo app.
+   */
+  syncName(name) {
+    if (this.turnButtons || !name) {return;}
+    const { Characteristic } = this.hap;
+    const ctx = this.accessory.context;
+    if (ctx.homeName === name && this.press.testCharacteristic(Characteristic.ConfiguredName)) {return;}
+    if (!this.press.testCharacteristic(Characteristic.ConfiguredName)) {this.press.addOptionalCharacteristic(Characteristic.ConfiguredName);}
+    this.press.getCharacteristic(Characteristic.ConfiguredName).updateValue(name);
+    ctx.homeName = name;
+    this.platform.api.updatePlatformAccessories?.([this.accessory]);
+    this.log.info(`${this.accessory.displayName}: name in Home set to "${name}" (from Tapo).`);
   }
 }
 
