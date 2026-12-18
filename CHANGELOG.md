@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-beta.4 (2026-12-18)
+- Fix: a button with "turn buttons" off showed in Apple Home as a group of three identical tiles (the button,
+  an unneeded button-label list, the battery). It is now one plain button with its battery.
+- beta.3 renamed a one-button device's only button to "Press"; that name is removed again.
+
 ## 0.3.0-beta.3 (2026-12-18)
 - Fix: the S200B button's three tiles in Apple Home all showed the device name. They are now labelled
   "Press", "Turn right" and "Turn left" (HomeKit ConfiguredName, set once; a name you give a tile in Home is kept).

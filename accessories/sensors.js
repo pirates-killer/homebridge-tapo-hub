@@ -33,7 +33,8 @@ function labelButton(svc, Characteristic, label) {
 /**
  * S200B / S200D button → Stateless Programmable Switch (single, double press).
  * Turning the dial can appear as two more buttons ("Turn right" / "Turn left") for Home automations,
- * and/or drive a dimmer directly (see lib/rotation.js).
+ * and/or drive a dimmer directly (see lib/rotation.js). With turnButtons off it is a plain one-button
+ * device: press switch + battery only.
  */
 class ButtonAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child, opts = {}) {
@@ -43,13 +44,13 @@ class ButtonAccessory extends BaseAccessory {
     this.childId = child.device_id;
     this.press = this.service(Service.StatelessProgrammableSwitch, accessory.displayName, 'press');
     this.press.getCharacteristic(SPE).setProps({ validValues: [SPE.SINGLE_PRESS, SPE.DOUBLE_PRESS] });
-    this.press.setCharacteristic(Characteristic.ServiceLabelIndex, 1);
-    labelButton(this.press, Characteristic, 'Press');
-
     const turnButtons = opts.turnButtons !== false;
-    const labels = this.service(Service.ServiceLabel, accessory.displayName);
-    labels.setCharacteristic(Characteristic.ServiceLabelNamespace, Characteristic.ServiceLabelNamespace.ARABIC_NUMERALS);
     if (turnButtons) {
+      // three buttons on one device: Home needs the label list (Button 1/2/3) and a name per button
+      this.press.setCharacteristic(Characteristic.ServiceLabelIndex, 1);
+      labelButton(this.press, Characteristic, 'Press');
+      const labels = this.service(Service.ServiceLabel, accessory.displayName);
+      labels.setCharacteristic(Characteristic.ServiceLabelNamespace, Characteristic.ServiceLabelNamespace.ARABIC_NUMERALS);
       this.right = this.service(Service.StatelessProgrammableSwitch, 'Turn right', 'right');
       this.left = this.service(Service.StatelessProgrammableSwitch, 'Turn left', 'left');
       for (const [svc, idx] of [[this.right, 2], [this.left, 3]]) {
@@ -60,9 +61,15 @@ class ButtonAccessory extends BaseAccessory {
         labelButton(svc, Characteristic, idx === 2 ? 'Turn right' : 'Turn left');
       }
     } else {
+      // one button: no label list, no own name. Either would show in Home as an extra "<device>" tile.
       for (const sub of ['right', 'left']) {
         const s = accessory.getServiceById(Service.StatelessProgrammableSwitch, sub);
         if (s) {accessory.removeService(s);}
+      }
+      const labels = accessory.getService(Service.ServiceLabel);
+      if (labels) {accessory.removeService(labels);}
+      for (const C of [Characteristic.ServiceLabelIndex, Characteristic.ConfiguredName]) {
+        if (this.press.testCharacteristic(C)) {this.press.removeCharacteristic(this.press.getCharacteristic(C));}
       }
     }
     this.batterySvc = battery(this);

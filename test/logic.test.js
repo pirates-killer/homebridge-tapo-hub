@@ -250,3 +250,21 @@ test('button labels: Home sees Press / Turn right / Turn left, and a rename in H
   svc.getCharacteristic(Characteristic.ConfiguredName).setValue('Dim up'); // user renames it in Home
   assert.equal(labelButton(svc, Characteristic, 'Turn right'), 'Dim up'); // next restart: kept
 });
+
+test('button tiles: one button = press + battery only; three buttons = labelled list; switching cleans up', () => {
+  const hap = require('@homebridge/hap-nodejs');
+  const { Service, Characteristic } = hap;
+  const { ButtonAccessory } = require('../accessories/sensors');
+  const platform = { api: { hap }, log: { info() {}, warn() {}, debug() {} } };
+  const acc = new hap.Accessory('Entry Button', hap.uuid.generate('btn-test'));
+  const kinds = () => acc.services.filter((s) => s.UUID !== Service.AccessoryInformation.UUID)
+    .map((s) => `${s.constructor.name}${s.subtype ? `:${s.subtype}` : ''}`).sort();
+
+  // was three buttons (like an older cache), now turnButtons off
+  new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: true });
+  assert.deepEqual(kinds(), ['Battery', 'ServiceLabel', 'StatelessProgrammableSwitch:left', 'StatelessProgrammableSwitch:press', 'StatelessProgrammableSwitch:right']);
+  const one = new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: false });
+  assert.deepEqual(kinds(), ['Battery', 'StatelessProgrammableSwitch:press']);
+  assert.equal(one.press.testCharacteristic(Characteristic.ConfiguredName), false);
+  assert.equal(one.press.testCharacteristic(Characteristic.ServiceLabelIndex), false);
+});
