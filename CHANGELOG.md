@@ -1,9 +1,13 @@
 # Changelog
 
+## 0.3.0-beta.5 (2026-12-18)
+- A one-button device's name in Apple Home now follows its Tapo name (or the name set in the plugin settings).
+  Rename it in the Tapo app and Home follows; a name you give it in Home is kept until the Tapo name changes.
+  This also puts back the right names on buttons that beta.3 renamed to "Press".
+
 ## 0.3.0-beta.4 (2026-12-18)
 - Fix: a button with "turn buttons" off showed in Apple Home as a group of three identical tiles (the button,
   an unneeded button-label list, the battery). It is now one plain button with its battery.
-- beta.3 renamed a one-button device's only button to "Press"; that name is removed again.
 
 ## 0.3.0-beta.3 (2026-12-18)
 - Fix: the S200B button's three tiles in Apple Home all showed the device name. They are now labelled

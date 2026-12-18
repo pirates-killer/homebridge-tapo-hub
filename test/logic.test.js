@@ -263,8 +263,45 @@ test('button tiles: one button = press + battery only; three buttons = labelled 
   // was three buttons (like an older cache), now turnButtons off
   new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: true });
   assert.deepEqual(kinds(), ['Battery', 'ServiceLabel', 'StatelessProgrammableSwitch:left', 'StatelessProgrammableSwitch:press', 'StatelessProgrammableSwitch:right']);
-  const one = new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: false });
+  acc.context = {};
+  const one = new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: false, nameFor: (c) => c.nickname });
   assert.deepEqual(kinds(), ['Battery', 'StatelessProgrammableSwitch:press']);
-  assert.equal(one.press.testCharacteristic(Characteristic.ConfiguredName), false);
   assert.equal(one.press.testCharacteristic(Characteristic.ServiceLabelIndex), false);
+  // the leftover "Press" name is replaced by the Tapo name at the first update
+  one.updateChild({ nickname: 'Entry Button' });
+  assert.equal(one.press.getCharacteristic(Characteristic.ConfiguredName).value, 'Entry Button');
+});
+
+test('one-button name follows Tapo: set once, a rename in Home is kept, a rename in Tapo wins', () => {
+  const hap = require('@homebridge/hap-nodejs');
+  const { Characteristic } = hap;
+  const { ButtonAccessory } = require('../accessories/sensors');
+  let saves = 0;
+  const platform = { api: { hap, updatePlatformAccessories: () => saves++ }, log: { info() {}, warn() {}, debug() {} } };
+  const nameFor = (c) => c.nickname;
+  const acc = new hap.Accessory('Entry Button', hap.uuid.generate('btn-name-test'));
+  acc.context = {};
+  const b = new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: false, nameFor });
+  const cn = () => b.press.getCharacteristic(Characteristic.ConfiguredName).value;
+  b.updateChild({ nickname: 'Entry Button' });
+  assert.equal(cn(), 'Entry Button');
+  assert.equal(saves, 1);
+  b.updateChild({ nickname: 'Entry Button' }); // every poll: nothing sent again
+  assert.equal(saves, 1);
+  b.press.getCharacteristic(Characteristic.ConfiguredName).setValue('Door'); // renamed in Home
+  b.updateChild({ nickname: 'Entry Button' });
+  assert.equal(cn(), 'Door');
+  b.updateChild({ nickname: 'Front Door' }); // renamed in the Tapo app
+  assert.equal(cn(), 'Front Door');
+  // after a restart (cached accessory, context kept): no change
+  const again = new ButtonAccessory(platform, acc, {}, { device_id: 'c' }, { turnButtons: false, nameFor });
+  again.updateChild({ nickname: 'Front Door' });
+  assert.equal(saves, 2);
+
+  // three-button mode: names stay Press / Turn right / Turn left
+  const acc3 = new hap.Accessory('Dial', hap.uuid.generate('btn-name-test-3'));
+  acc3.context = {};
+  const b3 = new ButtonAccessory(platform, acc3, {}, { device_id: 'd' }, { turnButtons: true, nameFor });
+  b3.updateChild({ nickname: 'Dial' });
+  assert.equal(b3.press.getCharacteristic(Characteristic.ConfiguredName).value, 'Press');
 });
