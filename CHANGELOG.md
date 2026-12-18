@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Fix: a button with "turn buttons" off showed in Apple Home as a group of three identical tiles (the button,
+  an unneeded button-label list, the battery). It is now one plain button with its battery.
+- A one-button device's name in Apple Home now follows its Tapo name (or the name set in the plugin settings).
+  Rename it in the Tapo app and Home follows; a name you give it in Home is kept until the Tapo name changes.
+- Fix: with "turn buttons" on, the three button tiles all showed the device name. They are now labelled
+  "Press", "Turn right" and "Turn left" (HomeKit ConfiguredName, set once; a name you give a tile in Home is kept).
+
 ## 0.2.0 (2026-12-16)
 First stable release of everything from the 0.2.0 betas:
 - **Matter fast lane** for the S200B dial: turns arrive from the hub over Matter as they happen

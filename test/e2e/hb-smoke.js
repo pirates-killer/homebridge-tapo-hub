@@ -28,7 +28,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const plug = await new TapoSim({ ...ME, nickname: 'Desk Plug' }).start();
   const bulb = await new TapoSim({ ...WIFE, kind: 'bulb', nickname: 'Reading Lamp' }).start();
-  const hub = await new TapoSim({ ...ME, kind: 'hub', children: [{ model: 'S200B', nickname: 'Front Door Button' }, { model: 'T100', nickname: 'Hall Motion' }] }).start();
+  const hub = await new TapoSim({ ...ME, kind: 'hub', children: [{ model: 'S200B', nickname: 'Front Door Button' }, { model: 'T100', nickname: 'Hall Motion' }, { model: 'S200B', nickname: 'Side Button' }] }).start();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-e2e-'));
   const rec = (sim, kind) => ({ id: sim.state.device_id, ip: '127.0.0.1', port: sim.port, protocol: 'klap', family: 'tapo', model: sim.state.model, type: sim.state.type, mac: sim.state.mac });
   const config = {
@@ -36,7 +36,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     platforms: [{
       platform: 'TapoHub', accounts: [ME, WIFE], sweep: false, discoverySeconds: 3600, pollSeconds: 1, buttonPollMs: 200,
       _testDevices: [rec(plug), rec(bulb), rec(hub)],
-      buttons: [{ id: hub.children[0].device_id, rotate: { target: { type: 'tapo', id: bulb.state.device_id, label: 'Reading Lamp' }, step: 10 } }],
+      buttons: [{ id: hub.children[2].device_id, turnButtons: false }, { id: hub.children[0].device_id, rotate: { target: { type: 'tapo', id: bulb.state.device_id, label: 'Reading Lamp' }, step: 10 } }],
     }],
   };
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config));
@@ -56,12 +56,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       try {
         const r = await hap('GET', '/accessories');
         accs = r.json && r.json.accessories;
-        if (accs && accs.length >= 5) {break;}
+        if (accs && accs.length >= 6) {break;}
       } catch {}
     }
     const names = accs.map((a) => a.services.find((s) => s.type === '3E').characteristics.find((c) => c.type === '23').value);
     console.log('accessories:', names.join(', '));
     for (const n of ['Desk Plug', 'Reading Lamp', 'Front Door Button', 'Hall Motion']) {assert.ok(names.includes(n), `missing ${n}`);}
+
+    // each button tile has its own name in Home (ConfiguredName, type E3), not the device name three times
+    const btnAcc = accs[names.indexOf('Front Door Button')];
+    const labels = btnAcc.services.filter((s) => s.type === '89')
+      .map((s) => s.characteristics.find((c) => c.type === 'E3')?.value);
+    assert.deepEqual(labels, ['Press', 'Turn right', 'Turn left'], `button labels ${labels}`);
+    // a one-button device (turnButtons off): just the press switch + battery, no label list, named after Tapo
+    const sideAcc = accs[names.indexOf('Side Button')];
+    const sideTypes = sideAcc.services.map((s) => s.type).filter((t) => t !== '3E').sort();
+    assert.deepEqual(sideTypes, ['89', '96'], `side button services ${sideTypes}`);
+    const sideChars = sideAcc.services.flatMap((s) => s.characteristics);
+    assert.ok(!sideChars.some((c) => c.type === 'CB'), 'side button has no ServiceLabelIndex');
+    assert.equal(sideChars.find((c) => c.type === 'E3')?.value, 'Side Button', 'side button Home name = Tapo name');
 
     // switch the plug on through HomeKit
     const plugAcc = accs[names.indexOf('Desk Plug')];

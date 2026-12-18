@@ -19,9 +19,22 @@ function updateBattery(acc, child) {
 }
 
 /**
+ * Give a button its own label in Home. iOS ignores Name on extra services and shows the device name on
+ * every tile, so set ConfiguredName (what Home reads and writes on rename). Only once: a name the user
+ * gave it in Home is kept.
+ */
+function labelButton(svc, Characteristic, label) {
+  if (!svc.testCharacteristic(Characteristic.ConfiguredName)) {svc.addOptionalCharacteristic(Characteristic.ConfiguredName);}
+  const c = svc.getCharacteristic(Characteristic.ConfiguredName);
+  if (!c.value) {c.setValue(label);}
+  return c.value;
+}
+
+/**
  * S200B / S200D button → Stateless Programmable Switch (single, double press).
  * Turning the dial can appear as two more buttons ("Turn right" / "Turn left") for Home automations,
- * and/or drive a dimmer directly (see lib/rotation.js).
+ * and/or drive a dimmer directly (see lib/rotation.js). With turnButtons off it is a plain one-button
+ * device: press switch + battery only, named in Home after the Tapo name.
  */
 class ButtonAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child, opts = {}) {
@@ -31,12 +44,13 @@ class ButtonAccessory extends BaseAccessory {
     this.childId = child.device_id;
     this.press = this.service(Service.StatelessProgrammableSwitch, accessory.displayName, 'press');
     this.press.getCharacteristic(SPE).setProps({ validValues: [SPE.SINGLE_PRESS, SPE.DOUBLE_PRESS] });
-    this.press.setCharacteristic(Characteristic.ServiceLabelIndex, 1);
-
     const turnButtons = opts.turnButtons !== false;
-    const labels = this.service(Service.ServiceLabel, accessory.displayName);
-    labels.setCharacteristic(Characteristic.ServiceLabelNamespace, Characteristic.ServiceLabelNamespace.ARABIC_NUMERALS);
     if (turnButtons) {
+      // three buttons on one device: Home needs the label list (Button 1/2/3) and a name per button
+      this.press.setCharacteristic(Characteristic.ServiceLabelIndex, 1);
+      labelButton(this.press, Characteristic, 'Press');
+      const labels = this.service(Service.ServiceLabel, accessory.displayName);
+      labels.setCharacteristic(Characteristic.ServiceLabelNamespace, Characteristic.ServiceLabelNamespace.ARABIC_NUMERALS);
       this.right = this.service(Service.StatelessProgrammableSwitch, 'Turn right', 'right');
       this.left = this.service(Service.StatelessProgrammableSwitch, 'Turn left', 'left');
       for (const [svc, idx] of [[this.right, 2], [this.left, 3]]) {
@@ -44,13 +58,22 @@ class ButtonAccessory extends BaseAccessory {
         svc.setCharacteristic(Characteristic.ServiceLabelIndex, idx);
         // name only once: never overwrite what the user renamed it to in Home
         if (!svc.getCharacteristic(Characteristic.Name).value) {svc.setCharacteristic(Characteristic.Name, idx === 2 ? 'Turn right' : 'Turn left');}
+        labelButton(svc, Characteristic, idx === 2 ? 'Turn right' : 'Turn left');
       }
     } else {
+      // one button: no label list, no own name. Either would show in Home as an extra "<device>" tile.
       for (const sub of ['right', 'left']) {
         const s = accessory.getServiceById(Service.StatelessProgrammableSwitch, sub);
         if (s) {accessory.removeService(s);}
       }
+      const labels = accessory.getService(Service.ServiceLabel);
+      if (labels) {accessory.removeService(labels);}
+      if (this.press.testCharacteristic(Characteristic.ServiceLabelIndex)) {
+        this.press.removeCharacteristic(this.press.getCharacteristic(Characteristic.ServiceLabelIndex));
+      }
     }
+    this.turnButtons = turnButtons;
+    this.nameFor = opts.nameFor || null;
     this.batterySvc = battery(this);
     this.rotation = opts.rotation || null;
   }
@@ -70,6 +93,23 @@ class ButtonAccessory extends BaseAccessory {
 
   updateChild(child) {
     updateBattery(this, child);
+    if (this.nameFor) {this.syncName(this.nameFor(child));}
+  }
+
+  /**
+   * One-button mode: the name in Home follows the Tapo name. Sent once per Tapo name: a rename in Home
+   * is kept until the device is renamed in the Tapo app.
+   */
+  syncName(name) {
+    if (this.turnButtons || !name) {return;}
+    const { Characteristic } = this.hap;
+    const ctx = this.accessory.context;
+    if (ctx.homeName === name && this.press.testCharacteristic(Characteristic.ConfiguredName)) {return;}
+    if (!this.press.testCharacteristic(Characteristic.ConfiguredName)) {this.press.addOptionalCharacteristic(Characteristic.ConfiguredName);}
+    this.press.getCharacteristic(Characteristic.ConfiguredName).updateValue(name);
+    ctx.homeName = name;
+    this.platform.api.updatePlatformAccessories?.([this.accessory]);
+    this.log.info(`${this.accessory.displayName}: name in Home set to "${name}" (from Tapo).`);
   }
 }
 
@@ -103,4 +143,4 @@ class MotionAccessory extends BaseAccessory {
   }
 }
 
-module.exports = { ButtonAccessory, MotionAccessory };
+module.exports = { ButtonAccessory, MotionAccessory, labelButton };
