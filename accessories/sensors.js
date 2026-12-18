@@ -19,6 +19,18 @@ function updateBattery(acc, child) {
 }
 
 /**
+ * Give a button its own label in Home. iOS ignores Name on extra services and shows the device name on
+ * every tile, so set ConfiguredName (what Home reads and writes on rename). Only once: a name the user
+ * gave it in Home is kept.
+ */
+function labelButton(svc, Characteristic, label) {
+  if (!svc.testCharacteristic(Characteristic.ConfiguredName)) {svc.addOptionalCharacteristic(Characteristic.ConfiguredName);}
+  const c = svc.getCharacteristic(Characteristic.ConfiguredName);
+  if (!c.value) {c.setValue(label);}
+  return c.value;
+}
+
+/**
  * S200B / S200D button → Stateless Programmable Switch (single, double press).
  * Turning the dial can appear as two more buttons ("Turn right" / "Turn left") for Home automations,
  * and/or drive a dimmer directly (see lib/rotation.js).
@@ -32,6 +44,7 @@ class ButtonAccessory extends BaseAccessory {
     this.press = this.service(Service.StatelessProgrammableSwitch, accessory.displayName, 'press');
     this.press.getCharacteristic(SPE).setProps({ validValues: [SPE.SINGLE_PRESS, SPE.DOUBLE_PRESS] });
     this.press.setCharacteristic(Characteristic.ServiceLabelIndex, 1);
+    labelButton(this.press, Characteristic, 'Press');
 
     const turnButtons = opts.turnButtons !== false;
     const labels = this.service(Service.ServiceLabel, accessory.displayName);
@@ -44,6 +57,7 @@ class ButtonAccessory extends BaseAccessory {
         svc.setCharacteristic(Characteristic.ServiceLabelIndex, idx);
         // name only once: never overwrite what the user renamed it to in Home
         if (!svc.getCharacteristic(Characteristic.Name).value) {svc.setCharacteristic(Characteristic.Name, idx === 2 ? 'Turn right' : 'Turn left');}
+        labelButton(svc, Characteristic, idx === 2 ? 'Turn right' : 'Turn left');
       }
     } else {
       for (const sub of ['right', 'left']) {
@@ -103,4 +117,4 @@ class MotionAccessory extends BaseAccessory {
   }
 }
 
-module.exports = { ButtonAccessory, MotionAccessory };
+module.exports = { ButtonAccessory, MotionAccessory, labelButton };

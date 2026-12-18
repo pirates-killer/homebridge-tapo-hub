@@ -63,6 +63,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     console.log('accessories:', names.join(', '));
     for (const n of ['Desk Plug', 'Reading Lamp', 'Front Door Button', 'Hall Motion']) {assert.ok(names.includes(n), `missing ${n}`);}
 
+    // each button tile has its own name in Home (ConfiguredName, type E3), not the device name three times
+    const btnAcc = accs[names.indexOf('Front Door Button')];
+    const labels = btnAcc.services.filter((s) => s.type === '89')
+      .map((s) => s.characteristics.find((c) => c.type === 'E3')?.value);
+    assert.deepEqual(labels, ['Press', 'Turn right', 'Turn left'], `button labels ${labels}`);
+
     // switch the plug on through HomeKit
     const plugAcc = accs[names.indexOf('Desk Plug')];
     const onChar = plugAcc.services.flatMap((s) => s.characteristics).find((c) => c.type === '25');

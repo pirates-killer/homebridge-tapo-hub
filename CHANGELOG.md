@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Fix: the S200B button's three tiles in Apple Home all showed the device name. They are now labelled
+  "Press", "Turn right" and "Turn left" (HomeKit ConfiguredName, set once; a name you give a tile in Home is kept).
+
 ## 0.2.0 (2026-12-16)
 First stable release of everything from the 0.2.0 betas:
 - **Matter fast lane** for the S200B dial: turns arrive from the hub over Matter as they happen
