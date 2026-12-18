@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0-beta.3 (2026-12-18)
+- Fix: the S200B button's three tiles in Apple Home all showed the device name. They are now labelled
+  "Press", "Turn right" and "Turn left" (HomeKit ConfiguredName, set once; a name you give a tile in Home is kept).
+
 ## 0.3.0-beta.2 (2026-12-17)
 - **HomeKit Secure Video (beta)**: motion recordings in the Home app through a home hub, starting 4 s
   before the motion. Turn it on in the Home app (camera → Recording Options). Video copied as it comes

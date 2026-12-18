@@ -240,3 +240,13 @@ test('kasa-python move: config swap keeps the child bridge and login; cache adop
   assert.equal(adoptCachedAccessories(dir, next), 0, 'idempotent');
   assert.ok(fs.existsSync(`${file}.before-tapo-hub`));
 });
+
+test('button labels: Home sees Press / Turn right / Turn left, and a rename in Home is kept', () => {
+  const { Service, Characteristic } = require('@homebridge/hap-nodejs');
+  const { labelButton } = require('../accessories/sensors');
+  const svc = new Service.StatelessProgrammableSwitch('Entry Button', 'right');
+  assert.equal(labelButton(svc, Characteristic, 'Turn right'), 'Turn right');
+  assert.ok(svc.testCharacteristic(Characteristic.ConfiguredName));
+  svc.getCharacteristic(Characteristic.ConfiguredName).setValue('Dim up'); // user renames it in Home
+  assert.equal(labelButton(svc, Characteristic, 'Turn right'), 'Dim up'); // next restart: kept
+});
