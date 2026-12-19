@@ -32,6 +32,9 @@ Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home: **local, fast
   and appear in Apple Home's Energy view (iOS 27.3+). One tick in the settings page.
 - **Faster, smoother dial (Matter).** The hub can send dial turns straight to the plugin as they
   happen, and dimming fades smoothly between steps.
+- **Cameras (beta).** Tapo cameras with live view, snapshots, motion and HomeKit Secure Video in Apple Home,
+  all local, through the camera's Camera Account. Video is passed through untouched, so even a Raspberry Pi barely notices,
+  and the camera password never shows up in a process list (ffmpeg reads the camera through a one-time local relay).
 - **Motion sensors (T100)**, plug power use ("In Use"), colour bulbs (hue, saturation, white temperature).
 
 ## Supported
@@ -42,7 +45,7 @@ Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home: **local, fast
 | Bulbs and strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
 | Hubs H100/H200 | S200B/S200D buttons (press, double press, dial), T100 motion |
 | Kasa (older, no login) HS1xx/KP1xx/KL1xx… | on/off, brightness, colour |
-| Cameras C1xx/C2xx | planned |
+| Cameras C1xx/C2xx/C3xx, TC (beta) | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
 Devices must use local "KLAP" login (all current firmware). Keep **Tapo app → Me → Third-Party
 Services → Third-Party Compatibility** switched on.

@@ -59,3 +59,28 @@ devices report themselves.
 | `offAtMin` | `true` | `level` mode: turning left at the minimum switches off. |
 | `smooth` | `true` | `level` mode, Tapo lights: fade between steps instead of jumping. |
 | `right`, `left` | — | `press` mode: the switch (or list of switches) pressed per notch in each direction. |
+
+## Cameras (beta)
+
+```json
+"cameraAccounts": [
+  { "name": "Nursery", "username": "camuser", "password": "…" }
+],
+"cameras": [
+  { "mac": "A8:6E:84:00:00:42", "name": "Nursery Cam", "motion": true, "audio": true, "stream": "auto" }
+]
+```
+
+| Option | Default | |
+|---|---|---|
+| `cameraAccounts[]` | — | Camera Accounts (Tapo app → camera → Settings → Advanced Settings → Camera Account). Each camera is matched to the one it accepts. |
+| `cameras[].mac` | — | The camera this entry is for (MAC address, shown in the settings page). |
+| `cameras[].name` | `Tapo <model>` | Name in Apple Home. |
+| `cameras[].hidden` | `false` | Keep the camera out of Apple Home. |
+| `cameras[].motion` | `true` | Motion sensor from the camera's motion detection (ONVIF events). |
+| `cameras[].audio` | `true` | Sound in live view. |
+| `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |
+| `cameras[].stream` | `auto` | `auto`: HD (1080p) when Home asks for 720p or more, SD (720p) for small tiles; `hd` or `sd` always. |
+| `cameraMotionHoldSeconds` | `10` | Motion stays on at least this long. |
+| `cameraDiscovery` | `true` | `false`: don't look for cameras at all. |
+| `ffmpegPath` | found automatically | Path to ffmpeg if it isn't found. |

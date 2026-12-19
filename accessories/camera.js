@@ -1,0 +1,69 @@
+'use strict';
+// A Tapo camera in Apple Home: live view and snapshots (CameraController) plus a motion sensor
+// fed by the camera's own motion detection (ONVIF), which also drives Home's camera notifications
+// and starts HomeKit Secure Video recordings.
+
+const { BaseAccessory } = require('./base');
+
+class CameraAccessory extends BaseAccessory {
+  constructor(platform, accessory, cam, streamer, { motion = true } = {}) {
+    super(platform, accessory, null);
+    const { Service, Characteristic } = this.hap;
+    this.cam = cam;
+    this.streamer = streamer;
+    this.motionSvc = null;
+    if (motion) {
+      this.motionSvc = this.service(Service.MotionSensor, `${accessory.displayName} Motion`);
+      this.motionSvc.getCharacteristic(Characteristic.MotionDetected).onGet(() => Boolean(this.state.motion));
+    } else {
+      const old = accessory.getService(Service.MotionSensor);
+      if (old) {accessory.removeService(old);}
+    }
+    // the motion sensor is also what starts a HomeKit Secure Video recording
+    streamer.motionService = this.motionSvc;
+    const controller = new this.hap.CameraController(streamer.controllerOptions());
+    streamer.controller = controller;
+    accessory.configureController(controller);
+    // 0.3.0-beta.2 (first build) put a copy of "record audio" on the wrong service; take it off again
+    const om = controller.recordingManagement?.operatingModeService;
+    const stray = om && om.characteristics.find((c) => c.UUID === Characteristic.RecordingAudioActive.UUID);
+    if (stray) {om.removeCharacteristic(stray);}
+    this.holdMs = (platform.config.cameraMotionHoldSeconds ?? 10) * 1000;
+  }
+
+  /** Motion from the camera: on at once; off no sooner than holdMs after it started. */
+  setMotion(on) {
+    if (!this.motionSvc) {return;}
+    clearTimeout(this.offTimer);
+    clearTimeout(this.safetyTimer);
+    if (on) {
+      this.since = Date.now();
+      if (!this.state.motion) {this.log.debug(`${this.name}: motion`);}
+      this.state.motion = true;
+      this.motionSvc.updateCharacteristic(this.hap.Characteristic.MotionDetected, true);
+      // if the camera never says "motion over", don't stay on forever
+      this.safetyTimer = setTimeout(() => this.setMotion(false), 120_000);
+      return;
+    }
+    const wait = Math.max(0, this.holdMs - (Date.now() - (this.since || 0)));
+    this.offTimer = setTimeout(() => {
+      this.state.motion = false;
+      this.motionSvc.updateCharacteristic(this.hap.Characteristic.MotionDetected, false);
+    }, wait);
+  }
+
+  setReachable(ok) {
+    super.setReachable(ok);
+    if (this.motionSvc) {
+      this.motionSvc.updateCharacteristic(this.hap.Characteristic.StatusFault, ok ? 0 : 1);
+    }
+  }
+
+  stop() {
+    clearTimeout(this.offTimer);
+    clearTimeout(this.safetyTimer);
+    this.streamer.stopAll();
+  }
+}
+
+module.exports = { CameraAccessory };

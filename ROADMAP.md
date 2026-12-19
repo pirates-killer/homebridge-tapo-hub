@@ -5,7 +5,7 @@
 | **0.1.0** | Plugs, bulbs, legacy Kasa; several accounts; H100 hub with S200 buttons (press, double, dial: dim or press per notch) and T100 motion; settings page; same HomeKit identity as homebridge-kasa-python | released 2026-12-15 |
 | 0.1.x | More hub sensors: T110 contact, T300 water leak, T310/T315 temperature + humidity; S210/S220 switches | simulator first, "beta" until confirmed by a user |
 | **0.2.0** | Matter fast lane for the dial; smooth dimming; plug power (W) and energy (kWh) in Apple Home through Matter (per plug or all); friendly setup with checklist, one-click Matter and the pairing QR on the page | released 2026-12-16 (betas on the author's Homebridge since 2026-12-15: 4 plugs, iOS 27) |
-| **0.3.0** | Cameras: live view + HomeKit Secure Video, using the camera's Camera Account (local, no cloud); motion from the camera | next beta (0.3.0-beta.x); Camera Account on the test camera exists |
+| **0.3.0** | Cameras: live view + HomeKit Secure Video, using the camera's Camera Account (local, no cloud); motion from the camera | beta.1: live view, snapshots, motion (2026-12-17); beta.2: HomeKit Secure Video + one shared camera stream (2026-12-17); option: re-encode to the bitrate Home asks for (weak Wi-Fi, viewing away from home; Pi 5 ~25–55 % of a core) |
 | 0.4.0 | Camera switches: privacy mode, night vision, LED, pan/tilt positions (needs the owner's TP-Link account) | |
 | later | Older firmware (AES login), light-strip effects, Homebridge "Verified" badge | |
 

@@ -1,12 +1,49 @@
 # Changelog
 
-## Unreleased
-- Fix: a button with "turn buttons" off showed in Apple Home as a group of three identical tiles (the button,
-  an unneeded button-label list, the battery). It is now one plain button with its battery.
+## 0.3.0-beta.6 (2026-12-19)
+- **Security: the Camera Account password is no longer on ffmpeg's command line.** Before, ffmpeg got
+  `rtsp://user:password@camera/…`, and any account on the computer could read that with `ps`. Now ffmpeg
+  reads the camera through a one-time relay inside the plugin (`rtsp://127.0.0.1:<port>/<token>/…`, local
+  only, one connection, then it closes) and the relay does the camera's Digest login. Nothing to change in
+  your settings. Live view, snapshots and recordings work as before (the video still goes through untouched).
+  If you used an earlier camera beta on a computer others can log in to, consider a new Camera Account
+  password (Tapo app → camera → Advanced Settings → Camera Account).
+
+## 0.3.0-beta.5 (2026-12-18)
 - A one-button device's name in Apple Home now follows its Tapo name (or the name set in the plugin settings).
   Rename it in the Tapo app and Home follows; a name you give it in Home is kept until the Tapo name changes.
-- Fix: with "turn buttons" on, the three button tiles all showed the device name. They are now labelled
+  This also puts back the right names on buttons that beta.3 renamed to "Press".
+
+## 0.3.0-beta.4 (2026-12-18)
+- Fix: a button with "turn buttons" off showed in Apple Home as a group of three identical tiles (the button,
+  an unneeded button-label list, the battery). It is now one plain button with its battery.
+
+## 0.3.0-beta.3 (2026-12-18)
+- Fix: the S200B button's three tiles in Apple Home all showed the device name. They are now labelled
   "Press", "Turn right" and "Turn left" (HomeKit ConfiguredName, set once; a name you give a tile in Home is kept).
+
+## 0.3.0-beta.2 (2026-12-17)
+- **HomeKit Secure Video (beta)**: motion recordings in the Home app through a home hub, starting 4 s
+  before the motion. Turn it on in the Home app (camera → Recording Options). Video copied as it comes
+  (fragmented MP4, one fragment per key frame), sound to AAC; keeping the recording buffer costs ~1–2 %
+  of one core on a Raspberry Pi 5.
+- **One camera stream, shared**: Tapo cameras serve each stream to one viewer only. The plugin now opens
+  each stream once and shares it, so two phones can watch at once, and snapshots, live view and recording
+  no longer take the stream from each other. Snapshots come from an open stream at once (~0.1 s).
+- A camera that's busy (something else reading its stream) now says so instead of "Operation not permitted".
+- Settings page: *Recording* option per camera and whether recording is on in Home.
+
+## 0.3.0-beta.1 (2026-12-17)
+- **Cameras (beta)**: Tapo cameras in Apple Home with live view (with sound), snapshots and a motion sensor
+  that drives Home's camera notifications. Local only, through the camera's Camera Account (made by the
+  camera's owner in the Tapo app). Found with ONVIF and followed by MAC address. Video is copied as it
+  comes from the camera (no re-encoding, tiny CPU load); sound is converted to AAC-ELD or Opus.
+- Settings page: new *Cameras* card: Camera Accounts, *Find cameras*, name, motion / sound / picture
+  options per camera, and *Show picture* to check it right away.
+- Needs ffmpeg (included in the Homebridge Raspberry Pi and Docker images).
+- Live view re-times the camera's frames on arrival (Tapo timestamps repeat or go backwards; the iPhone froze
+  after a few seconds) and uses the HD stream from 720p up (the C200's SD stream runs at ~17 fps).
+- Debug log: the phone's own reception reports during live view (packets lost, jitter, picture-lost requests).
 
 ## 0.2.0 (2026-12-16)
 First stable release of everything from the 0.2.0 betas:
