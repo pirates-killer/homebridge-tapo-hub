@@ -33,7 +33,8 @@ Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home: **local, fast
 - **Faster, smoother dial (Matter).** The hub can send dial turns straight to the plugin as they
   happen, and dimming fades smoothly between steps.
 - **Cameras (beta).** Tapo cameras with live view, snapshots, motion and HomeKit Secure Video in Apple Home,
-  all local, through the camera's Camera Account. Video is passed through untouched, so even a Raspberry Pi barely notices.
+  all local, through the camera's Camera Account. Video is passed through untouched, so even a Raspberry Pi barely notices,
+  and the camera password never shows up in a process list (ffmpeg reads the camera through a one-time local relay).
 - **Motion sensors (T100)**, plug power use ("In Use"), colour bulbs (hue, saturation, white temperature).
 
 ## Supported

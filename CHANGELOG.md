@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0-beta.6 (2026-12-19)
+- **Security: the Camera Account password is no longer on ffmpeg's command line.** Before, ffmpeg got
+  `rtsp://user:password@camera/…`, and any account on the computer could read that with `ps`. Now ffmpeg
+  reads the camera through a one-time relay inside the plugin (`rtsp://127.0.0.1:<port>/<token>/…`, local
+  only, one connection, then it closes) and the relay does the camera's Digest login. Nothing to change in
+  your settings. Live view, snapshots and recordings work as before (the video still goes through untouched).
+  If you used an earlier camera beta on a computer others can log in to, consider a new Camera Account
+  password (Tapo app → camera → Advanced Settings → Camera Account).
+
 ## 0.3.0-beta.5 (2026-12-18)
 - A one-button device's name in Apple Home now follows its Tapo name (or the name set in the plugin settings).
   Rename it in the Tapo app and Home follows; a name you give it in Home is kept until the Tapo name changes.

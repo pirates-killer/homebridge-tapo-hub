@@ -49,6 +49,12 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
   stream once and shares it: several phones watching, snapshots and recording all work at the same time.
   Other programs that read the camera's RTSP stream directly (NVRs, VLC) take it away from Homebridge
   while they run.
+- **Your Camera Account password stays private.** The usual way to give ffmpeg a camera,
+  `rtsp://user:password@camera/stream1`, puts the password in ffmpeg's command line, which every account on
+  the computer can read (`ps`). This plugin never does that: ffmpeg reads the camera through a small relay
+  inside the plugin (`rtsp://127.0.0.1:<port>/<one-time token>/stream1`), and the relay does the camera's
+  login itself. The relay listens on this computer only, takes one connection, then closes; the video goes
+  through untouched.
 
 ## HomeKit Secure Video (beta)
 
