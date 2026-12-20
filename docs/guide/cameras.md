@@ -1,7 +1,7 @@
-# Cameras <span class="badge user">beta</span>
+# Cameras <span class="badge user">everyone</span>
 
 Tapo cameras (C100, C110, C200, C210, C220, C310, TC60 …) show up in Apple Home with **live view**,
-**snapshots** and a **motion sensor**. Everything stays on your network: the plugin talks to the camera
+**snapshots**, a **motion sensor** and **HomeKit Secure Video** recordings. Everything stays on your network: the plugin talks to the camera
 directly, nothing goes through the TP-Link cloud.
 
 ## 1. Make a Camera Account (in the Tapo app)
@@ -56,7 +56,7 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
   login itself. The relay listens on this computer only, takes one connection, then closes; the video goes
   through untouched.
 
-## HomeKit Secure Video (beta)
+## HomeKit Secure Video
 
 Recordings of motion events in the Home app, stored in iCloud (encrypted, they don't count against
 your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** plan.
@@ -75,9 +75,10 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 - Recording can be switched off per camera in the plugin settings (*Recording*); then the camera has
   live view and motion only.
 
-## Not yet (later betas)
+## Not included
 
-- Talking through the camera's speaker, privacy mode, night vision and pan/tilt switches.
+- Talking through the camera's speaker, privacy mode, night vision and pan/tilt. Apple Home has no
+  controls for pan/tilt; use the Tapo app for these.
 
 ## Troubleshooting
 

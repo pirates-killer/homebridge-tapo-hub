@@ -60,7 +60,7 @@ devices report themselves.
 | `smooth` | `true` | `level` mode, Tapo lights: fade between steps instead of jumping. |
 | `right`, `left` | — | `press` mode: the switch (or list of switches) pressed per notch in each direction. |
 
-## Cameras (beta)
+## Cameras
 
 ```json
 "cameraAccounts": [

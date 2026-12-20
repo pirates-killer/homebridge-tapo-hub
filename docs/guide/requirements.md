@@ -10,6 +10,9 @@
 - In the Tapo app: **Me → Third-Party Services → Third-Party Compatibility** switched **on**.
   Without it, newer firmware refuses local logins.
 - For buttons and sensors: a **Tapo hub** (H100 or H200).
+- For cameras: **ffmpeg** (included in the Homebridge Raspberry Pi and Docker images) and a
+  **Camera Account** made by the camera's owner in the Tapo app; HomeKit Secure Video also needs a
+  home hub (Apple TV or HomePod) and iCloud+. See [Cameras](guide/cameras.md).
 - Optional, for the Matter features (plug power in Apple Home, faster dial): **Homebridge 2.0 or newer**.
   Plug power needs **iOS 27** or newer on your iPhone (27.3 for the Energy view); the faster dial needs
   the hub added to Apple Home (or another Matter app) through Matter.

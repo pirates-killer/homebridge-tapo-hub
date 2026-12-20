@@ -6,7 +6,7 @@
   - [First setup, step by step](guide/first-setup.md)
   - [Shared devices and several accounts](guide/accounts.md)
   - [S200 buttons and the dial](guide/buttons.md)
-  - [Cameras (beta)](guide/cameras.md)
+  - [Cameras](guide/cameras.md)
   - [Using it in the Home app](guide/home-app.md)
   - [Coming from homebridge-kasa-python](guide/migrating.md)
   - [Troubleshooting & FAQ](guide/troubleshooting.md)

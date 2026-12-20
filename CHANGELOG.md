@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-20)
+First stable release of the cameras from the 0.3.0 betas, plus the button fixes:
+- **Cameras**: Tapo cameras (C1xx/C2xx/C3xx, TC) in Apple Home with live view (with sound), snapshots and a
+  motion sensor for Home's camera notifications. All local, through the camera's Camera Account (made by the
+  camera's owner in the Tapo app); found with ONVIF and followed by MAC address. Video is copied as it comes
+  (no re-encoding, ~1–2 % of a Raspberry Pi 5 core); sound to AAC-ELD or Opus. Needs ffmpeg.
+- **HomeKit Secure Video**: motion recordings in the Home app through a home hub, starting 4 s before the
+  motion. Turn it on in the Home app (camera → Recording Options); per-camera *Recording* option in the settings.
+- **One camera stream, shared**: Tapo cameras serve each stream to one viewer only; the plugin opens it once
+  and shares it, so several phones, snapshots (~0.1 s) and recording work at the same time.
+- **The Camera Account password never appears in a process list**: ffmpeg reads the camera through a
+  one-time local relay inside the plugin.
+- Settings page: *Cameras* card (Camera Accounts, *Find cameras*, *Show picture*, options per camera).
+- **Buttons**: a button with "turn buttons" off is one plain button with its battery in Apple Home (no more
+  three identical tiles), and its name follows the Tapo name. With turn buttons on, the tiles are labelled
+  *Press*, *Turn right* and *Turn left*.
+
+Coming from a 0.3.0 beta: nothing to change. Details of each beta below.
+
 ## 0.3.0-beta.6 (2026-12-19)
 - **Security: the Camera Account password is no longer on ffmpeg's command line.** Before, ffmpeg got
   `rtsp://user:password@camera/…`, and any account on the computer could read that with `ps`. Now ffmpeg

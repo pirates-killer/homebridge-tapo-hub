@@ -1,6 +1,6 @@
 # Tapo Hub for Homebridge
 
-Tapo and Kasa plugs, bulbs, hub buttons and sensors in Apple Home: **local, fast and simple**.
+Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **local, fast and simple**.
 
 Sign in once with the account you use in the Tapo app. Every device on your network is found by
 itself. Your password is only used on your network to log in to your devices; it is never sent to
@@ -32,6 +32,9 @@ TP-Link.
 - **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
 - **Hub H100/H200**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
   The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.
+- **Cameras** (C100, C200, C210, C310, TC60…): live view with sound, snapshots, motion and
+  **HomeKit Secure Video**, all local through the camera's Camera Account. Video is passed through
+  untouched, so even a Raspberry Pi barely notices.
 - **Older Kasa devices** (HS, KP, KL…): on/off, brightness, colour; no login needed.
 - **Several accounts**: devices someone shares with you (a partner, family) work too.
 - **Never gives up**: a device that drops off Wi-Fi is retried until it is back, and found again if
