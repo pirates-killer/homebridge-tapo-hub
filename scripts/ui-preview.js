@@ -50,9 +50,18 @@ const CONFIG = {
   matterAllPlugs: true,
   matterFastLane: { enabled: true },
   buttons: [{ id: 'c2', turnButtons: true, rotate: { mode: 'level', step: 10, targets: [{ type: 'tapo', id: 'l1' }] } }],
+  cameraAccounts: [{ name: 'Nursery', username: 'camuser', password: 'x' }],
+  cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam' }],
   _bridge: { name: 'Tapo Hub', username: '0E:AA:BB:CC:DD:EE', port: 51900, matter: { enabled: true } },
 };
 const BRIDGE = { child: true, enabled: true, running: true, commissioned: false, bridgeName: 'Tapo Hub', manualPairingCode: '3497-011-2332', qr: qrRows('MT:Y.K9042C00KA0648G00'), apps: [] };
+const CAMERAS = {
+  cameras: [
+    { ip: '127.0.0.9', port: 2020, mac: '00:00:5E:00:53:01', model: 'C200', firmware: '1.5.7 Build 260918', account: 'camuser', status: 'ok' },
+    { ip: '127.0.0.10', port: 2020, model: 'C110', status: 'refused' },
+  ],
+  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on' }] },
+};
 const LANE = { state: 'running', hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
 
 // The Homebridge UI's look, close enough for screenshots (Bootstrap-like, purple primary).
@@ -80,6 +89,7 @@ function page(only) {
         '/matter/status': ${JSON.stringify(LANE)},
         '/homekit/targets': { targets: [] },
         '/kasa/check': {},
+        '/cameras/scan': ${JSON.stringify(CAMERAS)},
       })[u] || {},
     };`;
   const hide = only ? `<style>body > *:not(#${only}):not(style):not(script) { display: none !important; } #${only} { margin: 0 !important; }</style>` : '';
@@ -90,7 +100,7 @@ function page(only) {
 }
 
 // card element id -> screenshot name
-const CARDS = { 'th-steps': 'settings-checklist', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane' };
+const CARDS = { 'th-steps': 'settings-checklist', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
 for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id));}
 console.log(`preview pages in ${out}`);

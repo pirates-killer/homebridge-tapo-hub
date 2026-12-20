@@ -15,7 +15,7 @@ The settings page tells you when a device uses another method.
 | Contact, water leak, temperature | T110, T300, T310, T315 | — | planned |
 | Kasa plugs | HS100, HS103, HS110, KP105, KP115… | Outlet | untested |
 | Kasa bulbs | KL110, KL125, KL130… | Light | tested: KL130 |
-| Cameras | C100, C200, C210… | — | planned |
+| Cameras | C100, C110, C200, C210, C220, C310, TC60… | ONVIF + RTSP (Camera Account) | live view with sound, snapshots, motion, HomeKit Secure Video |
 
 "Untested" means it should work from what the protocol says, but nobody has confirmed it yet. If you
 have one, please [report how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).

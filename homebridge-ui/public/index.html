@@ -159,6 +159,26 @@
   <div class="th-result" id="th-ml-status"></div>
 </div>
 
+<div class="th-card" id="th-cam-card">
+  <h5 id="th-s-cameras">6. Cameras</h5>
+  <div class="th-hint">Live view, snapshots, motion and HomeKit Secure Video recording in Apple Home, all on your network. Tapo cameras need a <b>Camera Account</b> for this:
+    in the Tapo app open the camera → <i>Settings</i> → <i>Advanced Settings</i> → <i>Camera Account</i> and choose a user name and password.
+    Only the camera's <b>owner</b> can create it; if the camera is shared with you, ask the owner. It is a login for the camera only, not the TP-Link password.</div>
+  <table class="th-list" id="th-cam-accounts"></table>
+  <div class="th-row" style="margin-top:.75rem">
+    <div class="th-field" style="flex:0 1 8rem"><label for="th-c-name">Label</label><input id="th-c-name" class="form-control" placeholder="Nursery" autocomplete="off"></div>
+    <div class="th-field th-grow"><label for="th-c-user">Camera Account user name</label><input id="th-c-user" class="form-control" autocomplete="off" spellcheck="false"></div>
+    <div class="th-field th-grow"><label for="th-c-pass">Password</label><input id="th-c-pass" class="form-control" type="password" autocomplete="new-password"></div>
+    <button id="th-c-add" class="btn btn-primary">Add Camera Account</button>
+  </div>
+  <div id="th-c-result" class="th-result"></div>
+  <div class="th-row" style="margin-top:.75rem"><button id="th-cam-find" class="btn btn-primary">Find cameras</button><span id="th-cam-state" class="th-muted"></span></div>
+  <div id="th-cam-find-result" class="th-result"></div>
+  <table class="th-list" id="th-cameras"></table>
+  <div id="th-cam-shot" style="margin-top:.75rem"></div>
+  <div class="th-hint">Changes apply after a restart of this bridge. Live view and pictures need ffmpeg (included in the Homebridge Raspberry Pi and Docker images).</div>
+</div>
+
 <div class="th-card">
   <h5>Advanced</h5>
   <div class="th-row">
