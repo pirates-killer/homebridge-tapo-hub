@@ -111,6 +111,52 @@ test('motion watcher: subscription on its own port, motion on and off, resubscri
   }
 });
 
+test('motion watcher: a subscription that answers 200 but went silent is replaced by a fresh one', async () => {
+  const sim = await new OnvifSim({ username: 'cam', password: 'secret' }).start();
+  const client = new OnvifClient({ host: '127.0.0.1', port: sim.port, username: 'cam', password: 'secret' });
+  const w = new MotionWatcher(client, { refreshMs: 1500 });
+  const seen = [];
+  w.on('motion', (m) => seen.push(m));
+  w.on('error', () => {});
+  w.pullSeconds = 1;
+  try {
+    w.start();
+    await sim.waitFor(() => sim.subscriptions === 1);
+    sim.silenceSubscriptions(); // like the C200 after something else unsubscribed: no error, no events
+    sim.motion(true);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepStrictEqual(seen, [], 'nothing gets through the silent subscription');
+    await sim.waitFor(() => sim.subscriptions === 2, 6000);
+    assert.ok(sim.unsubscribes >= 1, 'the old one is let go first');
+    await sim.waitFor(() => seen.length >= 1, 5000);
+    assert.strictEqual(seen[0], true, 'the motion arrives on the fresh subscription');
+    // while motion is on, no refresh
+    const subs = sim.subscriptions;
+    assert.strictEqual(w.motion, true);
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.strictEqual(sim.subscriptions, subs, 'no new subscription while motion is on');
+    sim.motion(false);
+    await sim.waitFor(() => seen.length >= 2, 5000);
+    await sim.waitFor(() => sim.subscriptions > subs, 6000);
+  } finally {
+    w.stop();
+    await sim.stop();
+  }
+});
+
+test('motion watcher: refresh can be turned off', () => {
+  const w = new MotionWatcher({}, { refreshMs: 0 });
+  w.sub = {}; w.subscribedAt = 0;
+  assert.strictEqual(w.dueForRefresh(Date.now()), false);
+  const v = new MotionWatcher({}, { refreshMs: 60_000 });
+  v.sub = {}; v.subscribedAt = 0;
+  assert.strictEqual(v.dueForRefresh(59_000), false);
+  assert.strictEqual(v.dueForRefresh(60_000), true);
+  v.motion = true;
+  assert.strictEqual(v.dueForRefresh(60_000), false, 'waits while motion is on');
+  assert.strictEqual(v.dueForRefresh(60_000 + 5 * 60_000), true, 'but not for ever');
+});
+
 test('SRTCP: key derivation matches RFC 3711 B.3, reception reports and picture-lost requests are read', () => {
   const k = Buffer.from('E1F97A0D3E018BE0D64FA32C06DE4139', 'hex'), salt = Buffer.from('0EC675AD498AFEEBB6960B3AABE6', 'hex');
   assert.strictEqual(derive(k, salt, 0, 16).toString('hex').toUpperCase(), 'C61E7A93744F39EE10734AFE3FF7A087');
@@ -159,9 +205,44 @@ const AUDIO = () => tsPacket(0x101, { start: true, rai: true }); // audio packet
 function fakeSource() {
   const proc = new EventEmitter();
   proc.stdout = new EventEmitter(); proc.stderr = new EventEmitter(); proc.kill = () => {};
-  const src = new StreamSource({ name: 't', ffmpegPath: 'ffmpeg', input: () => 'rtsp://x', log: { debug() {} }, spawnFn: () => proc });
+  const src = new StreamSource({ name: 't', ffmpegPath: 'ffmpeg', input: () => 'rtsp://x', log: { debug() {}, warn() {} }, spawnFn: () => proc });
   return { src, feed: (...pk) => proc.stdout.emit('data', Buffer.concat(pk)) };
 }
+
+test('shared stream: a camera connection that hangs without closing is restarted', async () => {
+  const procs = [];
+  const warns = [];
+  const ended = [];
+  const spawnFn = () => {
+    const p = new EventEmitter();
+    p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    p.kill = () => setImmediate(() => p.emit('close', null));
+    procs.push(p);
+    return p;
+  };
+  const src = new StreamSource({ name: 't', ffmpegPath: 'ffmpeg', input: () => 'rtsp://x', log: { debug() {}, info() {}, warn: (m) => warns.push(m) }, events() {}, stallMs: 300, spawnFn });
+  const release = src.hold('recording');
+  src.consume({ write() {}, onEnd: (why) => ended.push(why) });
+  const feed = () => procs[0].stdout.emit('data', Buffer.concat([PAT, PMT, KEY(), FRAME()]));
+  try {
+    // video keeps coming: no restart
+    for (let i = 0; i < 4; i++) {feed(); await new Promise((r) => setTimeout(r, 100));}
+    assert.strictEqual(warns.length, 0);
+    // then nothing, and the connection stays open (it ran > 10 s in real life: quick retry)
+    src.startedAt = 0;
+    await new Promise((r) => setTimeout(r, 700));
+    assert.strictEqual(warns.length, 1, warns.join());
+    assert.match(warns[0], /no video from the camera for \d+ s, restarting/);
+    assert.match(ended[0], /no video from the camera/, 'consumers (a recording, live view) are told why');
+    assert.strictEqual(src.proc, null);
+    // the holder still wants it: started again
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.strictEqual(procs.length, 2, 'a new camera stream');
+  } finally {
+    release();
+    src.close();
+  }
+});
 
 test('shared stream: key frames found from the PMT, viewers start at a key frame with PAT/PMT, kept seconds for recordings', () => {
   const { src, feed } = fakeSource();

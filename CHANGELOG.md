@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1-beta.1 (2026-12-23)
+Cameras keep recording without a restart:
+- **Motion that stops without a sign**: a Tapo C200 has one motion subscription shared by everyone; once
+  anything else ends it, the camera keeps answering as if all were well but sends no more motion, so Home
+  stops getting motion and HomeKit Secure Video stops recording until Homebridge restarts. The plugin now
+  makes the subscription again every 3 minutes (not while motion is on). Setting:
+  `cameraMotionRefreshMinutes` (`0` = never).
+- **A camera stream that hangs**: when no video comes for 15 s but the connection stays open, the plugin
+  now restarts the stream (live view and recordings came back only after a restart before).
+- **Camera lines in the log without debug mode**: motion, recordings (started, sent, received by the home
+  hub), the first motion-subscription error and camera stream trouble. `cameraEventLog: false` puts them
+  back to debug mode only.
+
 ## 0.3.0 (2026-12-20)
 First stable release of the cameras from the 0.3.0 betas, plus the button fixes:
 - **Cameras**: Tapo cameras (C1xx/C2xx/C3xx, TC) in Apple Home with live view (with sound), snapshots and a

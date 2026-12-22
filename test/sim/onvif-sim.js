@@ -18,6 +18,8 @@ class OnvifSim {
     this.live = new Set();
     this.queue = [];
     this.waiting = [];
+    this.deaf = new Set(); // subscriptions that still answer 200 but never get an event (C200 after an Unsubscribe elsewhere)
+    this.unsubscribes = 0;
   }
 
   authOk(xml) {
@@ -47,20 +49,24 @@ class OnvifSim {
     }
     if (!this.live.has(req.url)) {return send(400, fault('ter:InvalidArgVal', 'no such subscription'));}
     if (/Renew|Unsubscribe/.test(xml)) {
-      if (/Unsubscribe/.test(xml)) {this.live.delete(req.url);}
+      if (/Unsubscribe/.test(xml)) {
+        this.live.delete(req.url);
+        this.unsubscribes++;
+      }
       return send(200, ok('<wsnt:RenewResponse/>'));
     }
     if (/PullMessages/.test(xml)) {
       const seconds = Number((/PT(\d+)S/.exec(xml) || [])[1] || 10);
+      const deaf = this.deaf.has(req.url);
       const answer = () => {
         clearTimeout(timer);
         this.waiting = this.waiting.filter((w) => w !== answer);
-        const notes = this.queue.splice(0).map((m) => `<wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic><wsnt:Message><tt:Message UtcTime="${new Date().toISOString()}" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="IsMotion" Value="${m}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`).join('');
+        const notes = (deaf ? [] : this.queue.splice(0)).map((m) => `<wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic><wsnt:Message><tt:Message UtcTime="${new Date().toISOString()}" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="IsMotion" Value="${m}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`).join('');
         send(200, ok(`<tev:PullMessagesResponse>${notes}</tev:PullMessagesResponse>`));
       };
       const timer = setTimeout(answer, seconds * 1000);
-      if (this.queue.length) {return answer();}
-      this.waiting.push(answer);
+      if (this.queue.length && !deaf) {return answer();}
+      if (!deaf) {this.waiting.push(answer);}
       return;
     }
     send(400, fault('ter:ActionNotSupported', 'not supported'));
@@ -85,6 +91,12 @@ class OnvifSim {
 
   motion(on) {
     this.queue.push(on ? 'true' : 'false');
+    for (const w of [...this.waiting]) {w();}
+  }
+
+  /** Every subscription open now goes silent: Renew and PullMessages still answer 200, never an event. */
+  silenceSubscriptions() {
+    for (const id of this.live) {this.deaf.add(id);}
     for (const w of [...this.waiting]) {w();}
   }
 
