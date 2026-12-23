@@ -85,4 +85,4 @@ devices report themselves.
 | `cameraMotionRefreshMinutes` | `3` | Makes the camera's motion subscription again this often (`0`: never). A C200 can stop sending motion with no sign (its one subscription is shared, and anything else that unsubscribes ends it); a fresh one cures that. |
 | `cameraEventLog` | `true` | Motion, recordings and camera stream trouble in the log without Homebridge debug mode. `false`: only in debug mode. |
 | `cameraDiscovery` | `true` | `false`: don't look for cameras at all. |
-| `ffmpegPath` | found automatically | Path to ffmpeg if it isn't found. |
+| `ffmpegPath` | found automatically | Path to ffmpeg if it isn't found, e.g. `/usr/local/bin/ffmpeg` (also in the settings page, *Cameras*). If it can't be used, the plugin says why in the log and looks in the usual places. |

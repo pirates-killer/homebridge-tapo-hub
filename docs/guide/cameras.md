@@ -29,7 +29,10 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
    - **Sound**: the camera's microphone in live view.
    - **Picture**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
      SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
-4. Restart the bridge. The camera appears in Apple Home as a new accessory in the default room.
+4. **ffmpeg path**: leave it empty. Only fill it in when the log says ffmpeg was not found or can't be used:
+   the full path (`/usr/local/bin/ffmpeg`) or the folder it is in. If that one doesn't work, the log says why
+   and the plugin looks in the usual places.
+5. Restart the bridge. The camera appears in Apple Home as a new accessory in the default room.
 
 ![Cameras card in the settings page](../images/settings-cameras.png)
 
@@ -41,7 +44,7 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
   even on a Raspberry Pi (which has no H.264 encoder). Only the sound is converted, which costs very little.
 - Needs **ffmpeg**. The official Homebridge Raspberry Pi image and the Docker image include one that
   can do everything (sound needs `libfdk_aac` or `libopus`). Elsewhere install ffmpeg, or set its path
-  in the settings (`ffmpegPath`).
+  in the settings (*Cameras* → *ffmpeg path*).
 - Motion comes from the camera over ONVIF events, usually within a second.
 - Tapo cameras stamp their frames irregularly; the plugin re-times them on arrival (still no re-encoding),
   otherwise the iPhone freezes the picture after a few seconds.
@@ -88,5 +91,7 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 | *add its Camera Account above* | No Camera Account in the settings yet. |
 | No camera found | The camera must be on the same network as Homebridge. Networks that block multicast: the plugin also asks cameras it saw before directly. |
 | Live view stays black / "No Response" | Look at the Homebridge log for "live view ended". Check that ffmpeg works (`ffmpeg -version`). |
+| *No usable ffmpeg* in the log | The line says what is wrong with it. *Crashes when started*: an old or damaged ffmpeg, or one for another computer; install a current one. Test it in the Homebridge terminal: `ffmpeg -version`. |
+| *not answering (socket hang up)* again and again, but the camera works in the Tapo app | Update to 0.3.1 or newer: some cameras (reported for a C110) close the connection when there is no motion to report, and older versions took that for a failure. |
 | Live view stutters or freezes for a moment | Usually Wi-Fi between the router and the **phone**. Put the phone on 5 GHz: if it is on a 2.4 GHz (IoT) network, the video crosses the same crowded 2.4 GHz channel twice (camera → router → phone). With debug logging on, the log shows what the phone reports every 10 s: packets lost, jitter and "picture-lost requests". |
 | No motion in Apple Home | Motion detection must be on for the camera in the Tapo app (camera → *Detection & Alerts* → *Motion Detection*); the camera only reports motion when it is. |

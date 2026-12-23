@@ -296,7 +296,7 @@
       },
       "ffmpegPath": {
         "title": "ffmpeg path",
-        "description": "Only if ffmpeg is not found automatically.",
+        "description": "Only if ffmpeg is not found automatically, e.g. /usr/local/bin/ffmpeg.",
         "type": "string"
       },
       "hosts": {

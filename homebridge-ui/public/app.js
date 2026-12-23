@@ -367,7 +367,7 @@
     try {
       camFound = await hb.request('/cameras/scan', { accounts: cfg.cameraAccounts });
       if (camFound.running && camFound.running.ffmpeg === null) {
-        result($('th-cam-find-result'), 'ffmpeg was not found where Homebridge runs: cameras need it for live view and pictures.', 'bad');
+        result($('th-cam-find-result'), `${camFound.running.ffmpegProblem || 'ffmpeg was not found where Homebridge runs.'} Cameras need it for live view and pictures.`, 'bad');
       }
       renderCamAccounts();
       renderCameras();
@@ -733,6 +733,12 @@
     bindNumber('th-poll', 'pollSeconds', 3);
     bindNumber('th-bpoll', 'buttonPollMs', 400);
     bindNumber('th-power', 'powerThreshold', 2);
+    $('th-ffmpeg').value = cfg.ffmpegPath || '';
+    $('th-ffmpeg').addEventListener('change', (e) => {
+      const v = e.target.value.trim();
+      if (v) {cfg.ffmpegPath = v;} else {delete cfg.ffmpegPath;}
+      commit();
+    });
     $('th-sweep').checked = cfg.sweep !== false;
     $('th-sweep').addEventListener('change', (e) => {if (e.target.checked) {delete cfg.sweep;} else {cfg.sweep = false;} commit();});
     if (!blocks[0]) {await commit();}

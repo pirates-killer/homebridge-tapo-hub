@@ -1,13 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-23)
+Camera fixes:
 - **Cameras that hang up when nothing moves** (reported for a C110, #6): some cameras close the connection
   instead of sending an empty answer when there is no motion to report. The plugin took that for a failure
   and showed the camera as not answering ("socket hang up"). It now counts as "no motion".
 - A camera that closed the connection in the middle of an answer could stop motion until a restart.
-
-## 0.3.1-beta.1 (2026-12-23)
-Cameras keep recording without a restart:
+- **ffmpeg problems are explained** (#6): when ffmpeg is there but can't be used, the log and the settings
+  page say why (it crashes, no permission, damaged, too slow) instead of "not found". A slow start gets 30 s
+  instead of 10 s.
+- **ffmpeg path in the settings page** (*Cameras*); a folder works too, and when the path is wrong the plugin
+  says so and looks in the usual places.
 - **Motion that stops without a sign**: a Tapo C200 has one motion subscription shared by everyone; once
   anything else ends it, the camera keeps answering as if all were well but sends no more motion, so Home
   stops getting motion and HomeKit Secure Video stops recording until Homebridge restarts. The plugin now

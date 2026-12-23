@@ -1,11 +1,14 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { OnvifSim } = require('./sim/onvif-sim');
 const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatcher } = require('../lib/camera/onvif');
 const { SrtcpReader, parseRtcp, encryptSrtcp, derive } = require('../lib/camera/rtcp');
 const { sourceArgs } = require('../lib/camera/source');
-const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact } = require('../lib/camera/stream');
+const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
 
 const PROBE_MATCH = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><wsdd:ProbeMatches><wsdd:ProbeMatch>
 <wsa:EndpointReference><wsa:Address>uuid:00000000-0000-4000-8000-000000000000</wsa:Address></wsa:EndpointReference>
@@ -141,6 +144,38 @@ test('motion watcher: a subscription that answers 200 but went silent is replace
   } finally {
     w.stop();
     await sim.stop();
+  }
+});
+
+test('ffmpeg: says why one cannot be used, accepts a folder, falls back when the set path is wrong', { skip: process.platform === 'win32' }, async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tapo-ffmpeg-'));
+  const make = (name, script, mode = 0o755) => {
+    fs.mkdirSync(path.join(root, name), { recursive: true });
+    fs.writeFileSync(path.join(root, name, 'ffmpeg'), script);
+    fs.chmodSync(path.join(root, name, 'ffmpeg'), mode);
+    return path.join(root, name);
+  };
+  const good = make('good', '#!/bin/sh\ncase "$*" in *encoders*) echo " A..... libfdk_aac  x"; echo " A..... libopus x";; *) echo "ffmpeg version test";; esac\n');
+  const why = async (dir, opts = {}) => {
+    const tried = [];
+    assert.strictEqual(await probeFfmpeg(null, { tried, dirs: [dir], ...opts }), null);
+    return ffmpegHelp(tried);
+  };
+  try {
+    const ok = { path: path.join(good, 'ffmpeg'), aacEld: true, opus: true, version: 'ffmpeg version test' };
+    assert.deepStrictEqual(await probeFfmpeg(null, { dirs: [good] }), ok);
+    assert.deepStrictEqual(await probeFfmpeg(good, { dirs: [] }), ok, 'a folder');
+    assert.deepStrictEqual(await probeFfmpeg(` ${good}/ffmpeg `, { dirs: [] }), ok, 'spaces around the path');
+    const tried = [];
+    assert.deepStrictEqual(await probeFfmpeg('/nope/ffmpeg', { tried, dirs: [good] }), ok, 'falls back');
+    assert.deepStrictEqual(tried, [{ path: '/nope/ffmpeg', why: 'there is no such file' }]);
+    assert.match(await why(make('crash', '#!/bin/sh\nkill -SEGV $$\n')), /crashes when started \(SIGSEGV\)/);
+    assert.match(await why(make('noexec', '#!/bin/sh\n', 0o644)), /may not run it/);
+    assert.match(await why(make('fails', '#!/bin/sh\necho "bad option" >&2; exit 3\n')), /ends with an error \(bad option\)/);
+    assert.match(await why(make('slow', '#!/bin/sh\nexec sleep 20\n'), { timeoutMs: 300 }), /no answer within/);
+    assert.match(await why(path.join(root, 'empty')), /was not found on this computer/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 

@@ -14,7 +14,7 @@ const { HomeKitRemote } = require('../lib/homekit-remote');
 const { findKasa, migrateConfig } = require('../lib/migrate');
 const { packageDir } = require('../lib/matter/load');
 const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
-const { CameraStreamer, probeFfmpeg } = require('../lib/camera/stream');
+const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -136,8 +136,9 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.onRequest('/cameras/snapshot', async ({ ip, account } = {}) => {
       const a = cleanCam([account])[0];
       if (!a || !ip) {throw new Error('pick a camera first');}
-      this.ffmpeg = this.ffmpeg || await probeFfmpeg(this.readTapoBlock().ffmpegPath);
-      if (!this.ffmpeg) {throw new Error('ffmpeg was not found on this computer: live view and pictures need it.');}
+      const tried = [];
+      this.ffmpeg = this.ffmpeg || await probeFfmpeg(this.readTapoBlock().ffmpegPath, { tried });
+      if (!this.ffmpeg) {throw new Error(`${ffmpegHelp(tried)} Live view and pictures need it.`);}
       const st = new CameraStreamer({ hap: null, cam: { name: ip, ip, username: a.username, password: a.password }, ffmpeg: this.ffmpeg, log: { debug() {} }, settings: { recording: false } });
       try {
         const jpg = await st.snapshot(640);
