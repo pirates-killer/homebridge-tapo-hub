@@ -45,6 +45,22 @@ moved. Check the log for `is not answering` and `is reachable again`.
 The log line says what is wrong. If ffmpeg is somewhere else, put its path in the settings page
 (*Cameras* → *ffmpeg path*). More camera problems: [Cameras → Troubleshooting](guide/cameras.md).
 
+**Cameras on a Raspberry Pi 5: ffmpeg "crashes when started (SIGSEGV)".**
+Older Homebridge images (seen with 1.2.0) came with a 32-bit ffmpeg, also in the 64-bit image, and that
+one can't run on a Pi 5. Install the current 64-bit one over it, in the Homebridge UI terminal:
+
+```bash
+sudo curl -Lf# https://github.com/homebridge/ffmpeg-for-homebridge/releases/latest/download/ffmpeg-alpine-aarch64.tar.gz | sudo tar xzf - -C / --no-same-owner
+```
+
+Check it with the next command: it must print a version. Then restart Homebridge.
+
+```bash
+/usr/local/bin/ffmpeg -version | head -1
+```
+
+This is for a Pi with a 64-bit system (`uname -m` says `aarch64`). Leave *ffmpeg path* empty in the settings.
+
 **Is my password sent to TP-Link?**
 No. Tapo Hub logs in to each device directly on your network. It never contacts TP-Link's servers.
 
