@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.1 (2026-12-23)
+Camera fixes:
+- **Cameras that hang up when nothing moves** (reported for a C110, #6): some cameras close the connection
+  instead of sending an empty answer when there is no motion to report. The plugin took that for a failure
+  and showed the camera as not answering ("socket hang up"). It now counts as "no motion".
+- A camera that closed the connection in the middle of an answer could stop motion until a restart.
+- **ffmpeg problems are explained** (#6): when ffmpeg is there but can't be used, the log and the settings
+  page say why (it crashes, no permission, damaged, too slow) instead of "not found". A slow start gets 30 s
+  instead of 10 s.
+- **ffmpeg path in the settings page** (*Cameras*); a folder works too, and when the path is wrong the plugin
+  says so and looks in the usual places.
+- **Motion that stops without a sign**: a Tapo C200 has one motion subscription shared by everyone; once
+  anything else ends it, the camera keeps answering as if all were well but sends no more motion, so Home
+  stops getting motion and HomeKit Secure Video stops recording until Homebridge restarts. The plugin now
+  makes the subscription again every 3 minutes (not while motion is on). Setting:
+  `cameraMotionRefreshMinutes` (`0` = never).
+- **A camera stream that hangs**: when no video comes for 15 s but the connection stays open, the plugin
+  now restarts the stream (live view and recordings came back only after a restart before).
+- **Camera lines in the log without debug mode**: motion, recordings (started, sent, received by the home
+  hub), the first motion-subscription error and camera stream trouble. `cameraEventLog: false` puts them
+  back to debug mode only.
+
 ## 0.3.0 (2026-12-20)
 First stable release of the cameras from the 0.3.0 betas, plus the button fixes:
 - **Cameras**: Tapo cameras (C1xx/C2xx/C3xx, TC) in Apple Home with live view (with sound), snapshots and a

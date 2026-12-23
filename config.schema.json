@@ -280,9 +280,23 @@
         "minimum": 0,
         "maximum": 600
       },
+      "cameraMotionRefreshMinutes": {
+        "title": "Camera motion: new subscription every (minutes)",
+        "description": "Some cameras (C200) stop sending motion without a sign. A fresh subscription now and then cures that. 0 = never.",
+        "type": "integer",
+        "default": 3,
+        "minimum": 0,
+        "maximum": 60
+      },
+      "cameraEventLog": {
+        "title": "Log camera motion and recordings",
+        "description": "Motion, HomeKit Secure Video recordings and camera stream trouble in the log, without debug mode.",
+        "type": "boolean",
+        "default": true
+      },
       "ffmpegPath": {
         "title": "ffmpeg path",
-        "description": "Only if ffmpeg is not found automatically.",
+        "description": "Only if ffmpeg is not found automatically, e.g. /usr/local/bin/ffmpeg.",
         "type": "string"
       },
       "hosts": {

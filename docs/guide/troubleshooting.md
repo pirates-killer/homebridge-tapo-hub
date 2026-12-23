@@ -41,6 +41,10 @@ right away. The hub must already be in Apple Home (or another Matter app) throug
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device
 moved. Check the log for `is not answering` and `is reachable again`.
 
+**Cameras: "No usable ffmpeg" or "ffmpeg was not found".**
+The log line says what is wrong. If ffmpeg is somewhere else, put its path in the settings page
+(*Cameras* → *ffmpeg path*). More camera problems: [Cameras → Troubleshooting](guide/cameras.md).
+
 **Is my password sent to TP-Link?**
 No. Tapo Hub logs in to each device directly on your network. It never contacts TP-Link's servers.
 

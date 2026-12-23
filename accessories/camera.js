@@ -38,7 +38,7 @@ class CameraAccessory extends BaseAccessory {
     clearTimeout(this.safetyTimer);
     if (on) {
       this.since = Date.now();
-      if (!this.state.motion) {this.log.debug(`${this.name}: motion`);}
+      if (!this.state.motion) {this.streamer.events(`${this.name}: motion`);}
       this.state.motion = true;
       this.motionSvc.updateCharacteristic(this.hap.Characteristic.MotionDetected, true);
       // if the camera never says "motion over", don't stay on forever

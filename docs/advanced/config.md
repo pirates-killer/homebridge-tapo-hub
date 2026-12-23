@@ -82,5 +82,7 @@ devices report themselves.
 | `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |
 | `cameras[].stream` | `auto` | `auto`: HD (1080p) when Home asks for 720p or more, SD (720p) for small tiles; `hd` or `sd` always. |
 | `cameraMotionHoldSeconds` | `10` | Motion stays on at least this long. |
+| `cameraMotionRefreshMinutes` | `3` | Makes the camera's motion subscription again this often (`0`: never). A C200 can stop sending motion with no sign (its one subscription is shared, and anything else that unsubscribes ends it); a fresh one cures that. |
+| `cameraEventLog` | `true` | Motion, recordings and camera stream trouble in the log without Homebridge debug mode. `false`: only in debug mode. |
 | `cameraDiscovery` | `true` | `false`: don't look for cameras at all. |
-| `ffmpegPath` | found automatically | Path to ffmpeg if it isn't found. |
+| `ffmpegPath` | found automatically | Path to ffmpeg if it isn't found, e.g. `/usr/local/bin/ffmpeg` (also in the settings page, *Cameras*). If it can't be used, the plugin says why in the log and looks in the usual places. |
