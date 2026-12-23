@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- **Cameras that hang up when nothing moves** (reported for a C110, #6): some cameras close the connection
+  instead of sending an empty answer when there is no motion to report. The plugin took that for a failure
+  and showed the camera as not answering ("socket hang up"). It now counts as "no motion".
+- A camera that closed the connection in the middle of an answer could stop motion until a restart.
+
 ## 0.3.1-beta.1 (2026-12-23)
 Cameras keep recording without a restart:
 - **Motion that stops without a sign**: a Tapo C200 has one motion subscription shared by everyone; once

@@ -20,6 +20,10 @@ class OnvifSim {
     this.waiting = [];
     this.deaf = new Set(); // subscriptions that still answer 200 but never get an event (C200 after an Unsubscribe elsewhere)
     this.unsubscribes = 0;
+    // how a poll with nothing to report ends: 'empty' answer (C200), 'hangup' = connection closed after
+    // the wait (C110), 'partial' = closed in the middle of the answer, 'instant' = closed at once
+    this.quiet = 'empty';
+    this.hangups = 0;
   }
 
   authOk(xml) {
@@ -64,7 +68,15 @@ class OnvifSim {
         const notes = (deaf ? [] : this.queue.splice(0)).map((m) => `<wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic><wsnt:Message><tt:Message UtcTime="${new Date().toISOString()}" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="IsMotion" Value="${m}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`).join('');
         send(200, ok(`<tev:PullMessagesResponse>${notes}</tev:PullMessagesResponse>`));
       };
-      const timer = setTimeout(answer, seconds * 1000);
+      const quiet = () => {
+        if (this.quiet === 'empty') {return answer();}
+        this.waiting = this.waiting.filter((w) => w !== answer);
+        this.hangups++;
+        if (this.quiet !== 'partial') {return req.socket.destroy();}
+        res.writeHead(200, { 'Content-Type': 'application/soap+xml', 'Content-Length': 5000 });
+        res.write('<?xml version="1.0"?>', () => req.socket.destroy());
+      };
+      const timer = setTimeout(quiet, this.quiet === 'instant' ? 0 : seconds * 1000);
       if (this.queue.length && !deaf) {return answer();}
       if (!deaf) {this.waiting.push(answer);}
       return;

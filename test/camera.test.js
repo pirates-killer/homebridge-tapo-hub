@@ -144,6 +144,52 @@ test('motion watcher: a subscription that answers 200 but went silent is replace
   }
 });
 
+for (const quiet of ['hangup', 'partial']) {
+  test(`motion watcher: a camera that closes a quiet poll (${quiet}) is not offline, and motion still arrives`, async () => {
+    const sim = await new OnvifSim({ model: 'Tapo C110' }).start();
+    sim.quiet = quiet;
+    const w = new MotionWatcher(new OnvifClient({ host: '127.0.0.1', port: sim.port, username: 'cam', password: 'secret' }));
+    const seen = [], errors = [];
+    let offline = 0;
+    w.on('motion', (m) => seen.push(m));
+    w.on('error', (e) => errors.push(e.message));
+    w.on('offline', () => offline++);
+    w.pullSeconds = 1;
+    try {
+      w.start();
+      await sim.waitFor(() => sim.hangups >= 4, 9000);
+      assert.deepStrictEqual(errors, []);
+      assert.strictEqual(offline, 0);
+      assert.strictEqual(sim.subscriptions, 1, 'keeps its subscription');
+      sim.motion(true);
+      await sim.waitFor(() => seen.length === 1);
+      sim.motion(false);
+      await sim.waitFor(() => seen.length === 2);
+      assert.deepStrictEqual(seen, [true, false]);
+    } finally {
+      w.stop();
+      await sim.stop();
+    }
+  });
+}
+
+test('motion watcher: a camera that closes every poll at once is still an error, with pauses in between', async () => {
+  const sim = await new OnvifSim().start();
+  sim.quiet = 'instant';
+  const w = new MotionWatcher(new OnvifClient({ host: '127.0.0.1', port: sim.port, username: 'cam', password: 'secret' }));
+  const errors = [];
+  w.on('error', (e) => errors.push(e.code));
+  try {
+    w.start();
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.ok(errors.length >= 2 && errors.length <= 3, `errors: ${errors.length}`);
+    assert.strictEqual(errors[0], 'ECONNRESET');
+  } finally {
+    w.stop();
+    await sim.stop();
+  }
+});
+
 test('motion watcher: refresh can be turned off', () => {
   const w = new MotionWatcher({}, { refreshMs: 0 });
   w.sub = {}; w.subscribedAt = 0;
