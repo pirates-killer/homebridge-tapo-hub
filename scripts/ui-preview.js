@@ -43,6 +43,13 @@ const DEVICES = [
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
     { id: 'c3', name: 'Hallway Motion', model: 'T100', kind: 'motion', online: true },
   ] },
+  { id: 's1', name: 'Hall Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.11', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's11', name: 'Hall Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+    { id: 's12', name: 'Porch Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+  ] },
+  { id: 's2', name: 'Bedroom Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.12', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's21', name: 'Bedroom Shutter', model: 'S112', kind: 'blind', relay: true, online: true, energy: false },
+  ] },
 ];
 const CONFIG = {
   platform: 'TapoHub', name: 'Tapo Hub',

@@ -4,6 +4,7 @@
 npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
+node test/e2e/relays.js        # real Homebridge + simulated S112s and a power strip (--log shows the relay log)
 npm run lint
 ```
 
@@ -19,6 +20,10 @@ npm run lint
   the energy counter is saved.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.
+
+- `test/e2e/relays.js` starts the same Homebridge three times: with the boxes as older versions saw them, with
+  their relays (switching, a moving shutter, a changed work mode, offline and back), and once more to check
+  that every accessory kept its identity.
 
 ## Screenshots
 

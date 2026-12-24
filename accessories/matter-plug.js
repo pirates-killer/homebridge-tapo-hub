@@ -30,7 +30,7 @@ class MatterPlug {
       model: this.info.model || 'Tapo plug',
       serialNumber: String(this.info.serial || this.hkId).replace(/[^0-9A-Za-z]/g, '').slice(0, 32),
       firmwareRevision: this.info.firmware ? String(this.info.firmware).split(' ')[0] : undefined,
-      context: { deviceId: this.device.id, hkId: this.hkId },
+      context: { deviceId: this.device.id, hkId: this.hkId, parentId: this.device.parent?.id },
       clusters: {
         onOff: { onOff: on },
         electricalPowerMeasurement: { activePower: null },
@@ -45,6 +45,7 @@ class MatterPlug {
     };
     await this.matter.registerPlatformAccessories(this.platform.PLUGIN, this.platform.PLATFORM, [acc]);
     this.registered = true;
+    this.accessory = acc; // Homebridge wants all of it to take the plug out again
     this.state.mwh = mwh;
   }
 

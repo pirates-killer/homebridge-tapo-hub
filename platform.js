@@ -18,6 +18,9 @@ const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
+const { RelayBox, mayHaveRelays } = require('./lib/relays');
+const { isBeta } = require('./lib/relay-log');
+const { version } = require('./package.json');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
@@ -45,6 +48,8 @@ class TapoHubPlatform {
 
     this.accounts = (this.config.accounts || []).filter((a) => a && a.email && a.password)
       .map((a) => ({ email: String(a.email).trim(), password: String(a.password), name: a.name || a.email }));
+    // what devices with several relays report and answer: on in beta versions, to help us support them
+    this.relayLog = this.config.relayLog ?? isBeta(version);
     this.pollMs = Math.max(1, Number(this.config.pollSeconds) || 3) * 1000;
     this.buttonPollMs = Math.max(150, Number(this.config.buttonPollMs) || 400);
     this.overrides = new Map((this.config.devices || []).filter((d) => d && d.id).map((d) => [d.id, d]));
@@ -255,7 +260,7 @@ class TapoHubPlatform {
 
   /** Called by accessories after a write: read the real state back soon. */
   devicePolled(dev, when) {
-    if (when === 'soon') {this.schedule(dev, 1200);}
+    if (when === 'soon') {this.schedule(dev.parent || dev, 1200);} // a relay is read with its box
   }
 
   /** Called by the rotation engine after it changed a device. */
@@ -270,9 +275,16 @@ class TapoHubPlatform {
   async poll(dev) {
     let ok = false;
     try {
-      const info = await dev.getInfo();
+      // a box of relays: the relays have the state, the box itself only its name (read now and then)
+      const boxDue = dev.relays && Date.now() - dev.lastInfo > 5 * 60_000;
+      const info = dev.relays && !boxDue ? dev.info : await dev.getInfo();
+      if (!dev.relays || boxDue) {dev.lastInfo = Date.now();}
+      if (!dev.ready) {
+        await this.setupDevice(dev, info);
+      } else if (dev.relays) {
+        await dev.relays.poll();
+      }
       ok = true;
-      if (!dev.ready) {await this.setupDevice(dev, info);}
       const h = this.handlers.get(dev.id);
       const mp = this.matterPlugs.get(dev.id);
       if (h) {
@@ -282,7 +294,7 @@ class TapoHubPlatform {
       if (mp) {mp.update(info);}
       // energy: every 30 s for HomeKit "In Use", every 10 s when Apple Home shows the watts (Matter)
       const every = mp ? 10_000 : 30_000;
-      if ((h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
+      if (!dev.relays && (h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
         dev.lastEnergy = Date.now();
         try {
           const e = await dev.getEnergy();
@@ -319,7 +331,8 @@ class TapoHubPlatform {
     }
     // never stop polling: back off to at most 30 s while a device is away
     const n = this.failures.get(dev.id) || 0;
-    this.schedule(dev, ok ? this.pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
+    const pollMs = dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : this.pollMs;
+    this.schedule(dev, ok ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
   }
 
   // ------------------------------------------------------------------ accessories
@@ -333,15 +346,19 @@ class TapoHubPlatform {
     return this.api.hap.uuid.generate(String(deviceId));
   }
 
-  accessoryFor(deviceId, name, category) {
+  accessoryFor(deviceId, name, category, parentId) {
     const uuid = this.uuid(deviceId);
     let acc = this.cached.get(uuid);
     if (!acc) {
       acc = new this.api.platformAccessory(name, uuid, category);
       acc.context.deviceId = deviceId;
+      if (parentId) {acc.context.parentId = parentId;}
       this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [acc]);
       this.cached.set(uuid, acc);
       this.log.info(`Added "${name}" to HomeKit.`);
+    } else if (parentId && acc.context.parentId !== parentId) {
+      acc.context.parentId = parentId;
+      this.api.updatePlatformAccessories?.([acc]);
     }
     return acc;
   }
@@ -353,6 +370,16 @@ class TapoHubPlatform {
     const { Categories } = this.api.hap;
     const hkId = info.device_id || dev.id;
     let handler = null;
+    if ((dev.kind === 'plug' || dev.kind === 'switch') && mayHaveRelays(dev.rec, info)) {
+      dev.ready = false; // tried again when the relays can't be read
+      dev.relayBox = dev.relayBox || new RelayBox(this, dev);
+      const isBox = await dev.relayBox.setup(info);
+      dev.ready = true;
+      if (isBox) {
+        dev.relays = dev.relayBox;
+        return;
+      }
+    }
     if (dev.kind === 'plug' && this.wantsMatter(dev.id)) {
       const ok = await this.setupMatterPlug(dev, info, { name, hkId });
       if (ok && !o.keepHomeKit) {
@@ -382,7 +409,7 @@ class TapoHubPlatform {
    * A plug the user switched to Matter (power and energy in Apple Home). Falls back to HomeKit
    * when Matter is off on this bridge or registration fails, so the plug never disappears.
    */
-  async setupMatterPlug(dev, info, { name, hkId }) {
+  async setupMatterPlug(dev, info, { name, hkId, serial = dev.rec.mac }) {
     if (!this.matterOn()) {
       if (!this.warnedMatterOff) {
         this.warnedMatterOff = true;
@@ -390,7 +417,7 @@ class TapoHubPlatform {
       }
       return false;
     }
-    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver, counter: this.energy.counter(dev.id) });
+    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial, firmware: info.fw_ver, counter: this.energy.counter(dev.id) });
     try {
       await mp.register(info);
     } catch (err) {
@@ -410,6 +437,29 @@ class TapoHubPlatform {
       const id = acc.context && acc.context.deviceId;
       if (id && this.wantsMatter(id)) {continue;} // still wanted: registered once it answers
       this.matterCached.delete(uuid);
+      Promise.resolve(this.api.matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]))
+        .then(() => this.log.info(`Removed "${acc.displayName}" from Matter.`))
+        .catch((err) => this.log.debug(`Matter unregister: ${err.message || err}`));
+    }
+  }
+
+  /** Take plugs out of Matter whose context ({ deviceId, parentId }) matches: a relay that is gone. */
+  dropMatter(match) {
+    if (!this.matterOn()) {return;}
+    const gone = new Map();
+    for (const [uuid, acc] of this.matterCached) {
+      if (acc.context && match(acc.context)) {
+        gone.set(uuid, acc);
+        this.matterCached.delete(uuid);
+      }
+    }
+    for (const [id, mp] of this.matterPlugs) {
+      if (match({ deviceId: id, parentId: mp.device.parent?.id })) {
+        gone.set(mp.uuid, mp.accessory);
+        this.matterPlugs.delete(id);
+      }
+    }
+    for (const acc of gone.values()) {
       Promise.resolve(this.api.matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [acc]))
         .then(() => this.log.info(`Removed "${acc.displayName}" from Matter.`))
         .catch((err) => this.log.debug(`Matter unregister: ${err.message || err}`));
@@ -489,6 +539,8 @@ class TapoHubPlatform {
   /** A hidden device: read its id once (never switch it) and remove its accessory if there is one. */
   async purgeHidden(dev) {
     if (!dev.supported) {return;}
+    for (const [uuid, acc] of [...this.cached]) {if (acc.context.parentId === dev.id) {this.unregister(uuid);}}
+    this.dropMatter((ctx) => ctx.parentId === dev.id);
     try {
       const info = await dev.getInfo();
       if (info.device_id) {this.unregister(this.uuid(info.device_id));}

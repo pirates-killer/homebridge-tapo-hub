@@ -56,6 +56,7 @@
     if (hidden) {o.hidden = true;} else {delete o.hidden;}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
+    if (found && found.devices.some((d) => d.relays && d.id === id)) {renderDevices();} // its relays follow
     renderMatterPlugs();
   }
   const buttonCfg = (id) => {
@@ -112,7 +113,8 @@
     unsupported: (d) => h('span', { title: d.error || '' }, badge('not supported yet', 'warn'), d.error ? h('div', { class: 'th-muted' }, d.error) : null),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {
     return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });
@@ -136,10 +138,10 @@
         t.append(h('tr', { class: 'th-child' },
           h('td', { class: 'th-name' }, c.name),
           h('td', {}, `${KIND[c.kind] || c.kind} · ${c.model}`),
-          h('td', { class: 'th-muted' }, 'via hub'),
+          h('td', { class: 'th-muted' }, c.relay ? `in ${d.name || d.model}` : 'via hub'),
           h('td', {}),
-          h('td', {}, ['button', 'motion'].includes(c.kind) ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
-          h('td', { class: 'th-r' }, inHome(c.id, !['button', 'motion'].includes(c.kind)))));
+          h('td', {}, CHILD_OK.includes(c.kind) ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
+          h('td', { class: 'th-r' }, inHome(c.id, !CHILD_OK.includes(c.kind) || (d.relays && Boolean(override(d.id)?.hidden))))));
       }
     }
     const missing = found.devices.filter((d) => d.status === 'no-account').length;
@@ -152,7 +154,9 @@
 
   let bridgeInfo = null; // from /matter/bridge: Matter on/off, pairing code, connected apps
   let laneState = null;
-  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
+  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && !override(d.id)?.hidden)
+    .flatMap((d) => (d.relays ? d.children.filter((c) => c.energy) : d.kind === 'plug' ? [d] : []))
+    .filter((d) => !override(d.id)?.hidden);
   const wantsMatter = (id) => {
     const o = override(id);
     return o && o.matter !== undefined ? Boolean(o.matter) : Boolean(cfg.matterAllPlugs);
@@ -452,7 +456,7 @@
       { id: 'th-s-accounts', label: 'Account', done: cfg.accounts.length > 0 },
       { id: 'th-s-devices', label: 'Devices', done: Boolean(found && found.devices.some((d) => d.status === 'ok')) },
       { id: 'th-s-power', label: 'Power in Apple Home', optional: true, skip: !plugs.length, done: powerWanted && bridgeInfo && bridgeInfo.commissioned },
-      { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).length)), done: cfg.buttons.length > 0 },
+      { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).some((c) => c.kind === 'button'))), done: cfg.buttons.length > 0 },
       { id: 'th-s-lane', label: 'Faster dial', optional: true, skip: !hasDial, done: laneState === 'running' },
       { id: 'th-s-cameras', label: 'Cameras', optional: true, skip: !(cfg.cameraAccounts.length || (camFound && camFound.cameras.length)), done: Boolean(camFound && camFound.cameras.some((c) => c.status === 'ok') && !(ff && (!ff.ok || ff.restart))) },
     ];

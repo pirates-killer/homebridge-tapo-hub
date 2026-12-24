@@ -1,6 +1,7 @@
 'use strict';
 // A fake Tapo device speaking KLAP v2 over HTTP, for tests. Supports plugs, bulbs and an H100-style
-// hub with S200/T100 children and a trigger log you can append to.
+// hub with S200/T100 children and a trigger log you can append to, and boxes with several relays
+// (`relays`: an S112 with its two switches and its motor, or a power strip).
 
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -10,7 +11,7 @@ const sha256 = (...b) => crypto.createHash('sha256').update(Buffer.concat(b)).di
 const b64 = (s) => Buffer.from(s).toString('base64');
 
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP' }) {
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both' }) {
     this.auth = authHash(2, email, password);
     this.host = host;
     this.encrypt = encrypt;
@@ -42,6 +43,91 @@ class TapoSim {
       logs: [],
     }));
     this.nextLogId = 1000;
+    this.childForm = childForm; // which control_child forms it takes: both, multiple, single, none
+    if (relays) {
+      delete this.state.device_on; // like the real ones: the box has no on/off
+      this.state.type = type || 'SMART.TAPOPLUG';
+      this.relays = relays.map((r, i) => ({
+        device_id: `${this.state.device_id}0${i}`, original_device_id: this.state.device_id, model: this.state.model, type: this.state.type,
+        mac: this.state.mac.replace(/-/g, ''), fw_ver: this.state.fw_ver, position: i + 1, slot_number: relays.length, latitude: 512345, longitude: 41234,
+        ...(/sub-motor/.test(r.category) ? { motor_status: 'pause', current_pos: 0, target_pos: 0, full_action_time: 2000, max_action_time: 60, motor_stuck: 0 } : { device_on: false, overheat_status: 'normal' }),
+        ...r, nickname: b64(r.nickname ?? ''),
+      }));
+      this.speed = 50; // motor: % per second
+    }
+  }
+
+  /** The S112's two work modes: only the relays of the chosen one are active. */
+  workMode(mode) {
+    this.state.device_mode = mode;
+    for (const r of this.relays) {
+      r.device_mode = mode;
+      r.active_status = /sub-motor/.test(r.category) === (mode === 'motor') ? 'active' : 'inactive';
+    }
+  }
+
+  /** Where the motor is by now. */
+  turn(r) {
+    if (!r.moveFrom) {return;}
+    const { at, from, to } = r.moveFrom;
+    const done = Math.min(Math.abs(to - from), ((Date.now() - at) / 1000) * this.speed);
+    const pos = Math.round(from + Math.sign(to - from) * done);
+    if (r.full_action_time > 0) {r.current_pos = pos;}
+    if (done >= Math.abs(to - from)) {
+      r.moveFrom = null;
+      r.real = to;
+      r.motor_status = 'pause';
+    } else {
+      r.real = pos;
+    }
+  }
+
+  setRelay(r, p) {
+    if (!/sub-motor/.test(r.category)) {
+      if (p.device_on === undefined) {return -1008;}
+      r.device_on = p.device_on;
+      return 0;
+    }
+    this.turn(r);
+    const from = r.real ?? r.current_pos ?? 0;
+    let to;
+    if (p.motor_status === 'pause') {
+      r.moveFrom = null;
+      r.motor_status = 'pause';
+      if (r.full_action_time > 0) {r.target_pos = r.current_pos;}
+      return 0;
+    } else if (p.motor_status === 'open') {to = 100;} else if (p.motor_status === 'close') {to = 0;} else if (p.motor_target_pos !== undefined && r.full_action_time > 0) {to = p.motor_target_pos;} else {return -1008;}
+    if (r.full_action_time > 0) {r.target_pos = to;}
+    if (to !== from) {
+      r.motor_status = to > from ? 'open' : 'close';
+      r.moveFrom = { at: Date.now(), from, to };
+    }
+    return 0;
+  }
+
+  relayAnswer(r, { method, params }) {
+    switch (method) {
+      case 'get_device_info': return { method, error_code: 0, result: this.relayInfo(r) };
+      case 'set_device_info': return { method, error_code: this.setRelay(r, params || {}) };
+      case 'get_energy_usage': return r.watts === undefined ? { method, error_code: -1001 } : { method, error_code: 0, result: { today_energy: r.today || 0, month_energy: r.month || 0 } };
+      case 'get_current_power': return r.watts === undefined ? { method, error_code: -1001 } : { method, error_code: 0, result: { current_power: Math.round(r.watts) } };
+      default: return { method, error_code: -1002 };
+    }
+  }
+
+  relayInfo(r) {
+    this.turn(r);
+    const info = { ...r };
+    for (const k of ['moveFrom', 'real', 'watts', 'today', 'month']) {delete info[k];} // ours, not the device's
+    return info;
+  }
+
+  controlRelay(r, req) {
+    const many = req.method === 'multipleRequest';
+    if (this.childForm !== 'both' && this.childForm !== (many ? 'multiple' : 'single')) {return { error_code: -1001 };}
+    if (many) {return { error_code: 0, result: { responseData: { error_code: 0, method: 'multipleRequest', result: { responses: req.params.requests.map((q) => this.relayAnswer(r, q)) } } } };}
+    const a = this.relayAnswer(r, req);
+    return { error_code: 0, result: { responseData: { error_code: a.error_code, result: a.result } } };
   }
 
   addEvent(childIndex, event, params) {
@@ -134,17 +220,23 @@ class TapoSim {
     switch (method) {
       case 'get_device_info':
         return { error_code: 0, result: { ...this.state } };
+      case 'component_nego':
+        return { error_code: 0, result: { component_list: [{ id: 'device', ver_code: 2 }, ...(this.relays ? [{ id: 'child_device', ver_code: 2 }, { id: 'control_child', ver_code: 2 }] : [])] } };
       case 'set_device_info':
         Object.assign(this.state, params);
         return { error_code: 0 };
       case 'get_energy_usage':
         return { error_code: 0, result: { current_power: this.power * 1000, today_energy: 12 } };
       case 'get_child_device_list': {
-        const list = this.children.map(({ logs, ...c }) => c);
+        if (!this.relays && this.kind !== 'hub') {return { error_code: -1002 };}
+        // strips list their sockets last to first; at most `page` in one answer
+        const list = this.relays ? [...this.relays].reverse().map((r) => this.relayInfo(r)) : this.children.map(({ logs, ...c }) => c);
         const start = params?.start_index || 0;
-        return { error_code: 0, result: { child_device_list: list.slice(start, start + 10), start_index: start, sum: list.length } };
+        return { error_code: 0, result: { child_device_list: list.slice(start, start + (this.page || 10)), start_index: start, sum: list.length } };
       }
       case 'control_child': {
+        const relay = this.relays && this.relays.find((x) => x.device_id === params.device_id);
+        if (relay) {return this.controlRelay(relay, params.requestData);}
         const c = this.children.find((x) => x.device_id === params.device_id);
         if (!c) {return { error_code: -1001 };}
         const r = params.requestData;

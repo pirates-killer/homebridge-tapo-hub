@@ -15,6 +15,7 @@ const { findKasa, migrateConfig } = require('../lib/migrate');
 const { packageDir } = require('../lib/matter/load');
 const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
 const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
+const { Relay, relayKind, usedRelays, relayNames, mayHaveRelays } = require('../lib/relays');
 const { installCommand } = require('../lib/camera/ffmpeg-fix');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -231,6 +232,21 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       d.name = info.nickname || d.name;
       d.on = info.device_on;
       if (dev.accountIndex !== null && dev.accountIndex >= 0) {d.account = accounts[dev.accountIndex].email;}
+      if ((kind === 'plug' || kind === 'switch') && mayHaveRelays(rec, info)) {
+        const all = await dev.getChildren().catch((err) => {
+          if (typeof info.device_on === 'boolean') {return [];}
+          throw err;
+        });
+        const used = usedRelays(all, info);
+        const names = relayNames(used, d.name || rec.model);
+        d.relays = all.length > 0;
+        for (const c of used) {
+          const k = relayKind(c);
+          // does it measure power? (the "Power in Apple Home" list)
+          const e = k === 'plug' || k === 'switch' ? await new Relay(dev, c, k).getEnergy().catch(() => null) : null;
+          d.children.push({ id: c.device_id, model: c.model || rec.model, name: names.get(c.device_id), kind: k || 'unknown', relay: true, online: true, energy: Boolean(e && (e.watts !== null || e.todayWh !== null)) });
+        }
+      }
       if (kind === 'hub') {
         this.devices.set(rec.id, dev);
         d.children = (await dev.getChildren()).map((c) => ({

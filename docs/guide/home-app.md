@@ -4,7 +4,10 @@
 |---|---|---|
 | Plug | Outlet | *In Use* is on when the plug draws more than 2 W ([change](advanced/config.md)). Plugs without power measuring show *In Use* while on. |
 | Plug with *Power in Apple Home* | Outlet (Matter) | Live watts on the tile (iOS 27+), energy in the Energy view (iOS 27.3+). Comes in through the bridge's Matter side, not HomeKit. |
-| Bulb / strip | Light | Brightness; colour and white temperature when the bulb has them. |
+| S112 relay, wall switch with several buttons | Switch | One per relay ([more](guide/relays.md)). |
+| S112 in roller mode | Window covering | Position in % after calibrating in the Tapo app. |
+| Power strip | One outlet per socket | *In Use* as for plugs. |
+| Bulb / light strip | Light | Brightness; colour and white temperature when the bulb has them. |
 | S200 button | Programmable switch | Single and double press; optional *Turn right* / *Turn left* buttons. Battery level and low-battery warning. |
 | T100 motion | Motion sensor | Clears after 30 seconds without motion. Battery level. |
 

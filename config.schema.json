@@ -294,6 +294,11 @@
         "type": "boolean",
         "default": true
       },
+      "relayLog": {
+        "title": "Relay log",
+        "description": "What devices with several relays (S112, power strips) report and answer, in the log. On in beta versions when not set. Holds no names, ids or addresses.",
+        "type": "boolean"
+      },
       "ffmpegPath": {
         "title": "ffmpeg path",
         "description": "Only if ffmpeg is not found automatically, e.g. /usr/local/bin/ffmpeg.",

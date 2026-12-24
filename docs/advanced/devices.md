@@ -7,6 +7,8 @@ The settings page tells you when a device uses another method.
 |---|---|---|---|
 | Plugs | P100, P105, P110, P115, P125… | Outlet, *In Use* from power (energy models); energy models can show watts and kWh in Apple Home through [Matter](advanced/matter-power.md) | tested: P110 |
 | Wall switches | S500, S505… | Outlet | untested |
+| Switch module | S112 | Two switches, or a window covering in roller mode ([more](guide/relays.md)) | **beta, untested** |
+| Power strips | P300, P304M, P306, P316M, P210M, P400M, TP25… | One outlet per socket ([more](guide/relays.md)) | **beta, untested** |
 | Bulbs | L510, L520, L530, L535… | Light: brightness, colour, white temperature | tested: L510E, L530E |
 | Light strips | L900, L920, L930 | Light (no effects) | untested |
 | Hubs | H100, H200 | — (hosts buttons and sensors) | tested: H100 |
@@ -17,5 +19,5 @@ The settings page tells you when a device uses another method.
 | Kasa bulbs | KL110, KL125, KL130… | Light | tested: KL130 |
 | Cameras | C100, C110, C200, C210, C220, C310, TC60… | ONVIF + RTSP (Camera Account) | live view with sound, snapshots, motion, HomeKit Secure Video |
 
-"Untested" means it should work from what the protocol says, but nobody has confirmed it yet. If you
+"Untested" means it should work from what the Tapo app and the protocol say, but nobody has confirmed it on a real device yet. If you
 have one, please [report how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).

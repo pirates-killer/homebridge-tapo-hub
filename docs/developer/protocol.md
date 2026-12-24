@@ -21,6 +21,26 @@ Legacy Kasa devices answer an XOR-encrypted `get_sysinfo` on UDP 9999.
 
 Sessions last about 24 hours; Tapo Hub renews after 20 hours and on any session error.
 
+## Devices with several relays
+
+S112, power strips and wall switches with several buttons: the box has no `device_on`, its relays are children.
+`get_child_device_list` has their full state, `control_child` (below) switches one. The Tapo app always uses the
+`multipleRequest` form; Tapo Hub does too, and falls back to a single request when a device refuses it.
+
+| `category` | What | Fields |
+|---|---|---|
+| `plug.powerstrip.sub-plug` | socket of a strip | `device_on`, `position` |
+| `plug.relaymodel.sub-plug` | S112 relay | `device_on`, `active_status`, `sub_device_mode` (`wireless_switch`: nothing to switch) |
+| `plug.relaymodel.sub-motor` | S112 as roller | below |
+| `switch.sub-plug` | button of a wall switch | `device_on` |
+
+An S112 can list relays and motor together: only those with `active_status` = `active` count (`device_mode` is
+`switch` or `motor`). Roller: `set_device_info` with `motor_status` (`open`, `close`, `pause`) or
+`motor_target_pos` (0 closed … 100 open). It reports `motor_status`, `current_pos`, `target_pos` (the name differs
+from the one you write), `full_action_time` (> 0 once calibrated) and `motor_stuck`.
+Power per relay: `get_energy_usage`, `get_current_power` (W), `get_emeter_data` (`power_mw`); models answer
+different ones. Read from the Tapo app 3.23.114; the S112 part is not confirmed on a device yet.
+
 ## Hub children
 
 `control_child` with `{ device_id, requestData: { method: "multipleRequest", params: { requests: [...] } } }`.

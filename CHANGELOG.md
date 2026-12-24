@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0-beta.1 (2026-12-25)
+**Beta. Nobody on the project owns these devices: built from what the Tapo app does and tested with simulated
+ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://github.com/vitva) in #10.
+- **Tapo S112**: its two relays are two switches in Apple Home. In roller mode it is a window covering with open,
+  close and position (after the calibration in the Tapo app). Changing the work mode is noticed by itself.
+- **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Until now a strip was a
+  single outlet that did nothing; the same goes for wall switches with several buttons.
+- **Power and energy per relay** in Apple Home through Matter, for relays and sockets with a meter (S112 in switch
+  mode, P304M, P316M), chosen in *Power in Apple Home* like plugs.
+- The old single tile of such a device is replaced, so the new ones need their room and automations.
+- **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
+  so you can post it. `relayLog` turns it on or off.
+
 ## 0.3.2 (2026-12-25)
 Thanks to [@mishakim](https://github.com/mishakim), who reported #6 and tested the fixes on a C110 and a
 Raspberry Pi 5.
