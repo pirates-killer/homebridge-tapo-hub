@@ -42,12 +42,17 @@ The device doesn't answer. Tapo Hub retries for ever, and looks for a new addres
 moved. Check the log for `is not answering` and `is reachable again`.
 
 **Cameras: "No usable ffmpeg" or "ffmpeg was not found".**
-The log line says what is wrong. If ffmpeg is somewhere else, put its path in the settings page
-(*Cameras* → *ffmpeg path*). More camera problems: [Cameras → Troubleshooting](guide/cameras.md).
+Open the plugin settings: the **Cameras** section says what is wrong and, on a 64-bit Raspberry Pi, gives the
+command that fixes it. Run it, press **Check again**, then restart the bridge.
+
+![The Cameras section with an ffmpeg problem: the cause, the command and Check again](../images/settings-ffmpeg.png)
+
+If ffmpeg is somewhere else, put its path there too (*Cameras* → *ffmpeg path*). In Docker, update the
+image instead of installing ffmpeg in the container. More camera problems: [Cameras → Troubleshooting](guide/cameras.md).
 
 **Cameras on a Raspberry Pi 5: ffmpeg "crashes when started (SIGSEGV)".**
 Older Homebridge images (seen with 1.2.0) came with a 32-bit ffmpeg, also in the 64-bit image, and that
-one can't run on a Pi 5. Install the current 64-bit one over it, in the Homebridge UI terminal:
+one can't run on a Pi 5. From 0.3.2 the settings page shows this and has the command to copy. By hand: install the current 64-bit one over it, in the Homebridge UI terminal:
 
 ```bash
 sudo curl -Lf# https://github.com/homebridge/ffmpeg-for-homebridge/releases/latest/download/ffmpeg-alpine-aarch64.tar.gz | sudo tar xzf - -C / --no-same-owner
