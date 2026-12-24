@@ -24,6 +24,7 @@ test('relays: a normal plug is left alone, a box without its own on/off is looke
   assert.strictEqual(mayHaveRelays({ model: 'P300' }, {}), true);
   assert.strictEqual(mayHaveRelays({ model: 'S112' }, { device_on: false }), true);
   assert.strictEqual(mayHaveRelays({ model: 'S505' }, { device_on: false }), false);
+  assert.strictEqual(mayHaveRelays({ model: 'S110E' }, { device_on: false }), true, 'asked, in case it lists its relay');
   assert.strictEqual(mayHaveRelays({ model: 'NEW1' }, {}), true);
 });
 
@@ -224,4 +225,24 @@ test('roller: odd values, a stuck motor, errors and a restart', async () => {
   bad.b.update({ ...cal, motor_status: 'pause', current_pos: 0, target_pos: 0 });
   await assert.rejects(bad.chars.TargetPosition.set(50));
   assert.deepStrictEqual(bad.v(), [0, 0, 2]);
+});
+
+test('meters: what solar panels do to the readings', async () => {
+  const { parseAnswer } = require('../lib/transport/klap');
+  const { PlugAccessory } = require('../accessories/plug');
+  const { EnergyCounter } = require('../lib/matter/energy');
+  // as a P410M sent it (python-kasa issue 1758)
+  assert.deepStrictEqual(parseAnswer('{"result":{"current_ma":2210,"power_mw":-507062,"energy_wh":-1206,"energy_mwh":/.0*./-},"error_code":0}'),
+    { result: { current_ma: 2210, power_mw: -507062, energy_wh: -1206, energy_mwh: null }, error_code: 0 });
+  assert.deepStrictEqual(parseAnswer('{"a":-,"b":-/.5,"c":"x:y, z","d":[1,2],"e":{"f":1.5e3},"g":true}'), { a: null, b: null, c: 'x:y, z', d: [1, 2], e: { f: 1500 }, g: true });
+  assert.throws(() => parseAnswer('<html>'));
+  assert.throws(() => parseAnswer('{"a":1'));
+  const seen = [];
+  const plug = Object.assign(Object.create(PlugAccessory.prototype), { state: { on: true }, platform: { config: {} }, hap: { Characteristic: { OutletInUse: 'inUse' } }, svc: { updateCharacteristic: (c, v) => seen.push(v) } });
+  for (const watts of [-507, 0.4, -0.4, 60]) {plug.updateEnergy({ watts });}
+  assert.deepStrictEqual(seen, [true, false, false, true]);
+  const c = new EnergyCounter(null);
+  c.update({ todayWh: 5, monthWh: 100 });
+  assert.strictEqual(c.update({ todayWh: -3 }), 100, 'the total never goes down');
+  assert.strictEqual(c.update({ todayWh: 7 }), 102);
 });

@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.4.0 (not released yet)
-Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and tested the beta on a real one.
+## 0.5.0 (not released yet)
+Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and tested the beta on a real one. There was no
+0.4.0: its beta grew into this version.
 - **Tapo S112**: its two relays are two switches in Apple Home, confirmed on a real S112 (firmware 1.4.1). In roller
   mode it is a window covering with open, close and position, after the calibration in the Tapo app.
 - **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Wall switches with several
@@ -10,11 +11,24 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
   mode, P304M, P316M), chosen in *Power in Apple Home* like plugs.
 - **Not tested on a real device yet**: roller mode, power strips and wall switches with several buttons. They are built
   from what the Tapo app does and tested with simulated devices. If you have one, please tell us how it goes.
+- **Tapo S110E**: a switch, with watts and kWh through Matter (not tested on a real one yet).
+- **Cameras that send H.265**: the log and the settings page say why there is no video, and what to do.
+- The guide says what to do when *Recording Options* is missing in the Home app (thanks to [@mishakim](https://github.com/mishakim), #6).
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: `"relayLog": true` writes what these devices report and answer to the log, without names, ids or
   addresses, so you can post it. Off in normal versions, on in betas.
 
-Coming from 0.4.0-beta.1: nothing to change; the relay log is now off unless you turn it on.
+Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
+
+## 0.5.0-beta.1 (2026-12-25)
+The relays of 0.4.0-beta.1 and the login fixes of 0.3.3 (both below), plus:
+- **Tapo S110E**: a switch, with watts and kWh in Apple Home through Matter like a plug. Not tested on a real one yet.
+- **Cameras that send H.265** (possible on 2K and 4K models): Apple Home can't show it. The log and the settings page now say
+  so and what to do. Until now the plugin restarted the camera stream every 15 seconds without a reason.
+- Power sent back by solar panels: *In Use* counts it, and unreadable values some meters send with it no longer
+  spoil the whole reading.
+- The guide and the settings page say what to do when *Recording Options* is missing in the Home app: restart the iPhone
+  (thanks to [@mishakim](https://github.com/mishakim), #6).
 
 ## 0.4.0-beta.1 (2026-12-25)
 **Beta. Nobody on the project owns these devices: built from what the Tapo app does and tested with simulated
@@ -28,6 +42,25 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
+
+## 0.3.3 (not released yet)
+Logins that failed for no clear reason, and advice that helps. Found by reading the reports people made to python-kasa and
+homebridge-kasa-python, and checked against what the Tapo app does.
+- **Switching on Third-Party Compatibility works without a restart.** A device that was found while local
+  access was switched off stayed *not supported*, even after the switch was on, until Homebridge was restarted,
+  sometimes twice. It is now picked up within a few minutes.
+- **The reason and what to do**, in the settings page and the log: local access switched off in the Tapo app, a password the
+  device refuses, a Kasa device with newer firmware. Until now these said "newer login method", "owner's account missing" or
+  "device error undefined".
+- **Capital letters in the e-mail don't matter any more.** Devices compare the address letter by letter, as it was
+  typed when the account was made. The usual spellings are now tried too, and so are the other logins TP-Link's own app uses. No
+  wrong password is ever sent to a device.
+- **Commands that failed now and then**: some firmware answers with a web page right after a command. The
+  request is now sent once more.
+- A device whose login is refused shows *No Response* in the Home app instead of its last state.
+- **The H200 hub is not supported**, although the documentation said so: it uses another login. Buttons and sensors work with an
+  H100. Sorry for the mix-up.
+- Kasa cameras and doorbells are listed as not supported, and can't show up as an outlet.
 
 ## 0.3.2 (2026-12-25)
 Thanks to [@mishakim](https://github.com/mishakim), who reported #6 and tested the fixes on a C110 and a

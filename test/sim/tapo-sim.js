@@ -11,8 +11,11 @@ const sha256 = (...b) => crypto.createHash('sha256').update(Buffer.concat(b)).di
 const b64 = (s) => Buffer.from(s).toString('base64');
 
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both' }) {
-    this.auth = authHash(2, email, password);
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true }) {
+    this.meter = meter; // false: no power readings
+    // login: what the device really holds, when that differs from what the account's owner types
+    this.auth = authHash(login.version || 2, login.email ?? email, login.password ?? password);
+    this.klap = login.version || 2;
     this.host = host;
     this.encrypt = encrypt;
     this.owner = crypto.createHash('md5').update(email).digest('hex').toUpperCase();
@@ -20,10 +23,13 @@ class TapoSim {
     this.sessions = new Map();
     this.requests = [];
     this.dropNext = false;
+    this.pages = 0; // this many answers are the "200 OK" page of some firmware instead
+    this.pageHeaders = false; // … with a normal HTTP header, or without (both exist)
+    this.refuse = false; // that page as the answer to every login
     this.state = {
       device_id: crypto.randomBytes(20).toString('hex').toUpperCase(),
       model: model || (kind === 'bulb' ? 'L530' : kind === 'hub' ? 'H100' : 'P110'),
-      type: kind === 'bulb' ? 'SMART.TAPOBULB' : kind === 'hub' ? 'SMART.TAPOHUB' : 'SMART.TAPOPLUG',
+      type: type || (kind === 'bulb' ? 'SMART.TAPOBULB' : kind === 'hub' ? 'SMART.TAPOHUB' : 'SMART.TAPOPLUG'),
       nickname: b64(nickname),
       mac: '34-EA-34-5A-C0-' + crypto.randomBytes(1).toString('hex').toUpperCase(),
       fw_ver: '1.0.0 Build 000000 Rel.000000',
@@ -166,6 +172,11 @@ class TapoSim {
     return new Promise((r) => this.server.close(() => r()));
   }
 
+  sendPage(req, res) {
+    const html = '<html><body><center>200 OK</center></body></html>';
+    if (this.pageHeaders) {res.writeHead(200); res.end(html);} else {req.socket.end(html);}
+  }
+
   handle(req, res) {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -174,16 +185,17 @@ class TapoSim {
       const url = new URL(req.url, 'http://x');
       const cookie = (req.headers.cookie || '').split('=')[1];
       if (url.pathname === '/app/handshake1') {
+        if (this.refuse) {return this.sendPage(req, res);}
         const id = crypto.randomBytes(8).toString('hex');
         const remoteSeed = crypto.randomBytes(16);
         this.sessions.set(id, { localSeed: body, remoteSeed, ok: false });
         res.writeHead(200, { 'Set-Cookie': `TP_SESSIONID=${id};TIMEOUT=86400` });
-        return res.end(Buffer.concat([remoteSeed, sha256(body, remoteSeed, this.auth)]));
+        return res.end(Buffer.concat([remoteSeed, this.klap === 1 ? sha256(body, this.auth) : sha256(body, remoteSeed, this.auth)]));
       }
       const s = this.sessions.get(cookie);
       if (!s) {res.writeHead(403); return res.end();}
       if (url.pathname === '/app/handshake2') {
-        if (!sha256(s.remoteSeed, s.localSeed, this.auth).equals(body)) {res.writeHead(403); return res.end();}
+        if (!(this.klap === 1 ? sha256(s.remoteSeed, this.auth) : sha256(s.remoteSeed, s.localSeed, this.auth)).equals(body)) {res.writeHead(403); return res.end();}
         s.ok = true;
         const lh = Buffer.concat([s.localSeed, s.remoteSeed, this.auth]);
         s.key = sha256(Buffer.from('lsk'), lh).subarray(0, 16);
@@ -206,6 +218,10 @@ class TapoSim {
         const reqJson = JSON.parse(Buffer.concat([d.update(body.subarray(32)), d.final()]).toString());
         this.requests.push(reqJson);
         const answer = this.answer(reqJson);
+        if (this.pages > 0) {
+          this.pages--;
+          return this.sendPage(req, res);
+        }
         const c = crypto.createCipheriv('aes-128-cbc', s.key, iv);
         const ct = Buffer.concat([c.update(JSON.stringify(answer)), c.final()]);
         res.writeHead(200);
@@ -226,6 +242,7 @@ class TapoSim {
         Object.assign(this.state, params);
         return { error_code: 0 };
       case 'get_energy_usage':
+        if (!this.meter) {return { error_code: -1001 };}
         return { error_code: 0, result: { current_power: this.power * 1000, today_energy: 12 } };
       case 'get_child_device_list': {
         if (!this.relays && this.kind !== 'hub') {return { error_code: -1002 };}

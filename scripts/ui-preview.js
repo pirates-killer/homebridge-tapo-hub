@@ -92,14 +92,23 @@ const NO_FFMPEG = {
   command: installCommand([], { platform: 'linux', arch: 'arm64', container: false }),
 };
 
-function page(only, { ffmpeg = { ok: true, restart: false }, css = '' } = {}) {
+// devices that need something from the user, with the texts of the plugin itself
+const { unsupportedReason, WRONG_LOGIN } = require('../lib/device');
+const TROUBLE = [
+  DEVICES[1],
+  { id: 't1', name: 'Garden Plug', model: 'P115', kind: 'plug', status: 'login', error: WRONG_LOGIN, ip: '127.0.0.11', account: 'me@example.com', family: 'tapo' },
+  { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
+  { id: 't3', name: null, model: 'H200', kind: 'hub', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', https: true, family: 'tapo', model: 'H200', type: 'SMART.TAPOHUB' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
+];
+
+function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, css = '' } = {}) {
   const stub = `
     window.homebridge = {
       getPluginConfig: async () => [${JSON.stringify(CONFIG)}],
       updatePluginConfig: async () => {}, hideSpinner() {}, showSpinner() {}, addEventListener() {},
       toast: { success() {}, error() {} },
       request: async (u) => ({
-        '/discover': { devices: ${JSON.stringify(DEVICES)} },
+        '/discover': { devices: ${JSON.stringify(devices)} },
         '/matter/bridge': ${JSON.stringify(BRIDGE)},
         '/matter/status': ${JSON.stringify(LANE)},
         '/homekit/targets': { targets: [] },
@@ -122,6 +131,8 @@ for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out,
 // the ffmpeg help: only the top of the Cameras card
 fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
 fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));
+fs.writeFileSync(path.join(out, 'settings-login.html'), page('th-dev-card', { devices: TROUBLE }));
+fs.writeFileSync(path.join(out, 'full-trouble.html'), page(null, { devices: TROUBLE }));
 console.log(`preview pages in ${out}`);
 
 if (shots) {
@@ -130,7 +141,7 @@ if (shots) {
   });
   if (!chrome) {throw new Error('no Chrome found: set CHROME=/path/to/chrome');}
   const images = path.join(root, 'docs', 'images');
-  for (const name of [...Object.values(CARDS), 'settings-ffmpeg']) {
+  for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login']) {
     const raw = path.join(out, `${name}-raw.png`);
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
       '--window-size=768,1600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });

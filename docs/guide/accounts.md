@@ -9,8 +9,12 @@ wrong passwords** on your devices (a device can lock you out after several faile
 
 - The settings page shows the owning account of every device in the **Account** column.
 - **owner's account missing** means a device belongs to an account that isn't in the list.
+- **login refused** means the device is yours, but doesn't take your password
+  ([what to do](guide/troubleshooting.md)).
+- Capital letters in the **e-mail** don't matter: Tapo Hub also tries the other usual spellings. In the
+  **password** they do.
 - Passwords are stored in Homebridge's config, like every other plugin's settings, and are only used
   to log in to your devices on your own network.
 
-?> Cameras are the exception: they will use a separate local **Camera Account** that the owner creates
-in the Tapo app. Camera support is planned for a later version.
+?> Cameras are the exception: they use a separate local **Camera Account** that the owner creates in the
+Tapo app. See [Cameras](guide/cameras.md).

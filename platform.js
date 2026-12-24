@@ -229,17 +229,21 @@ class TapoHubPlatform {
   upsertDevice(rec) {
     let dev = this.devices.get(rec.id);
     if (dev) {
+      const before = dev.supported;
       dev.update(rec);
-      return dev;
+      if (before || !dev.supported) {return dev;}
+      this.log.info(`${this.label(dev)} can be used now.`); // its login method changed, see TapoDevice.update
+    } else {
+      dev = createDevice(rec, { accounts: this.accounts });
+      this.devices.set(rec.id, dev);
     }
-    dev = createDevice(rec, { accounts: this.accounts });
-    this.devices.set(rec.id, dev);
     if (this.overrides.get(rec.id)?.hidden) {
       this.purgeHidden(dev);
       return dev;
     }
     if (!dev.supported) {
       this.log.info(`Found ${rec.model} at ${rec.ip}: ${unsupportedReason(rec) || 'not supported yet.'}`);
+      if (dev.kind === 'kasa-camera') {this.unregister(this.uuid(dev.id), 'is a camera, not an outlet: removed from HomeKit');}
       return dev;
     }
     this.schedule(dev, 0);
@@ -308,7 +312,8 @@ class TapoHubPlatform {
       if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
         await this.refreshChildren(dev);
       }
-      if (this.failures.get(dev.id) >= 2) {
+      if (this.failures.get(dev.id) >= 2 || dev.refused) {
+        dev.refused = false;
         this.log.info(`${this.label(dev)} is reachable again.`);
         for (const c of dev.childHandlers || []) {c.setReachable(true);}
       }
@@ -316,16 +321,26 @@ class TapoHubPlatform {
     } catch (err) {
       const n = (this.failures.get(dev.id) || 0) + 1;
       this.failures.set(dev.id, n);
-      if (err.code === 'NO_ACCOUNT') {
-        if (n === 1) {this.log.warn(`${dev.rec.model} at ${dev.ip}: ${err.message}.`);}
+      const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || [])].forEach((h) => h && h.setReachable(false));
+      if (['NO_ACCOUNT', 'WRONG_LOGIN'].includes(err.code)) {
+        // the owner has to do something first: no point in asking every few seconds
+        if (!dev.refused) {
+          dev.refused = true;
+          this.log.warn(`${this.label(dev)}: ${err.message}.`);
+          away();
+        }
         this.schedule(dev, 10 * 60_000);
         return;
       }
+      const unusable = unsupportedReason(dev.rec);
+      const why = unusable || (err.code === 'REFUSED' ? `${err.message}.` : null);
       if (n === 2) {
-        this.log.warn(`${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
-        const h = this.handlers.get(dev.id);
-        if (h) {h.setReachable(false);}
-        for (const c of dev.childHandlers || []) {c.setReachable(false);}
+        this.log.warn(why ? `${this.label(dev)}: ${why}` : `${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
+        away();
+      }
+      if (n >= 2 && unusable && !dev.ready && dev.rec.protocol === 'klap') {
+        this.schedule(dev, 10 * 60_000); // found, but not one we can use (yet)
+        return;
       }
       if (n >= 2) {this.requestRediscovery();}
     }
@@ -380,7 +395,8 @@ class TapoHubPlatform {
         return;
       }
     }
-    if (dev.kind === 'plug' && this.wantsMatter(dev.id)) {
+    // a switch only when it has a meter (S110E): the power readings are all it gains there
+    if ((dev.kind === 'plug' || (dev.kind === 'switch' && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
       const ok = await this.setupMatterPlug(dev, info, { name, hkId });
       if (ok && !o.keepHomeKit) {
         this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');
@@ -402,6 +418,19 @@ class TapoHubPlatform {
       if (dev.accountIndex !== null && dev.accountIndex >= 0 && this.accounts.length > 1) {
         this.log.debug(`${name}: account ${this.accounts[dev.accountIndex].name}`);
       }
+    }
+  }
+
+  /** Whether a switch measures power. Only a clear answer counts; after a network problem it is asked again. */
+  async hasMeter(dev) {
+    if (!this.wantsMatter(dev.id)) {return false;}
+    try {
+      const e = await dev.getEnergy();
+      return e.watts !== null || e.todayWh !== null;
+    } catch (err) {
+      if (typeof err.code === 'number') {return false;}
+      dev.ready = false;
+      throw err;
     }
   }
 

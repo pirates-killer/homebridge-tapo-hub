@@ -11,7 +11,7 @@ Tapo app sends and tested with simulated devices, then owners tell us how it goe
 |---|---|
 | S112 in switch mode | **works**: two switches and their on/off, and the device answers the energy requests. Confirmed by an owner (hardware 1.0, firmware 1.4.1, [#10](https://github.com/pirates-killer/homebridge-tapo-hub/issues/10)) |
 | S112 in roller mode | not tested yet |
-| Power strips | not tested yet |
+| Power strips | not tested yet; checked against recordings of a real P300, P304M and P316M |
 | Wall switches with several buttons | not tested yet |
 
 If you have one of the last three, please [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also when it just works.

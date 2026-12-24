@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node test/e2e/hb-smoke.js
+      - run: node test/e2e/login.js
       - run: node test/e2e/matter-plug.js
       - run: node test/e2e/relays.js
       - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
