@@ -237,8 +237,10 @@ class TapoHubPlatform {
   upsertDevice(rec) {
     let dev = this.devices.get(rec.id);
     if (dev) {
-      const before = dev.supported;
+      const before = dev.supported, was = dev.rec.protocol;
       dev.update(rec);
+      // refused before, and now it has another login method: try at once
+      if (before && dev.refused && was !== dev.rec.protocol) {this.schedule(dev, 0);}
       if (before || !dev.supported) {return dev;}
       this.log.info(`${this.label(dev)} can be used now.`); // its login method changed, see TapoDevice.update
     } else {

@@ -6,12 +6,17 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { authHash } = require('../../lib/transport/klap');
+const { TpapLogin, AesLogin } = require('./logins');
 
 const sha256 = (...b) => crypto.createHash('sha256').update(Buffer.concat(b)).digest();
 const b64 = (s) => Buffer.from(s).toString('base64');
 
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true }) {
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes }) {
+    // tpap / aes: { } or options turn on those logins (sim/logins.js); `encrypt` is what discovery says
+    const held = { email: login.email ?? email, password: login.password ?? password };
+    this.tpap = tpap && new TpapLogin({ ...held, mac: '', ...tpap });
+    this.aes = aes && new AesLogin({ ...held, ...aes });
     this.meter = meter; // false: no power readings
     // login: what the device really holds, when that differs from what the account's owner types
     this.auth = authHash(login.version || 2, login.email ?? email, login.password ?? password);
@@ -189,6 +194,25 @@ class TapoSim {
       const body = Buffer.concat(chunks);
       const url = new URL(req.url, 'http://x');
       const cookie = (req.headers.cookie || '').split('=')[1];
+      const run = (r) => {
+        this.requests.push(r);
+        return this.answer(r);
+      };
+      if (this.tpap && url.pathname === '/') {
+        this.tpap.mac = this.state.mac;
+        res.writeHead(200);
+        return res.end(JSON.stringify(this.tpap.answer(JSON.parse(body))));
+      }
+      if (this.tpap && /^\/stok=[^/]+\/ds$/.test(url.pathname)) {
+        const a = this.tpap.sealed(url.pathname.slice(6, -3), body, run);
+        res.writeHead(a.status);
+        return res.end(a.body);
+      }
+      if (this.aes && url.pathname === '/app') {
+        const a = this.aes.answer(JSON.parse(body), req.headers.cookie, url.searchParams.get('token'), run);
+        res.writeHead(a.status, a.cookie ? { 'Set-Cookie': a.cookie } : {});
+        return res.end(JSON.stringify(a.json));
+      }
       if (url.pathname === '/app/handshake1') {
         if (this.refuse) {return this.sendPage(req, res);}
         const id = crypto.randomBytes(8).toString('hex');
