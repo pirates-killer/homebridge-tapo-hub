@@ -3,7 +3,12 @@
 // hub with S200/T100 children and a trigger log you can append to, and boxes with several relays
 // (`relays`: an S112 with its two switches and its motor, or a power strip).
 
+const fs = require('node:fs');
 const http = require('node:http');
+const https = require('node:https');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const { authHash } = require('../../lib/transport/klap');
 const { TpapLogin, AesLogin } = require('./logins');
@@ -11,8 +16,25 @@ const { TpapLogin, AesLogin } = require('./logins');
 const sha256 = (...b) => crypto.createHash('sha256').update(Buffer.concat(b)).digest();
 const b64 = (s) => Buffer.from(s).toString('base64');
 
+/** A self-signed certificate, made for this run. */
+let made;
+function certificate() {
+  if (!made) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapo-sim-'));
+    try {
+      execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-days', '2', '-subj', '/CN=TPRI-DEVICE', '-keyout', `${dir}/k`, '-out', `${dir}/c`], { stdio: 'ignore' });
+      made = { key: fs.readFileSync(`${dir}/k`), cert: fs.readFileSync(`${dir}/c`) };
+    } finally {fs.rmSync(dir, { recursive: true, force: true });}
+  }
+  return made;
+}
+
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes }) {
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes, vac, chime, tls = false }) {
+    this.vac = vac; // { status, battery }: a robot vacuum
+    this.chime = chime;
+    this.rings = [];
+    this.tls = tls; // inside HTTPS, with a certificate of its own making
     // tpap / aes: { } or options turn on those logins (sim/logins.js); `encrypt` is what discovery says
     const held = { email: login.email ?? email, password: login.password ?? password };
     this.tpap = tpap && new TpapLogin({ ...held, mac: '', ...tpap });
@@ -153,7 +175,8 @@ class TapoSim {
 
   start() {
     return new Promise((resolve) => {
-      this.server = http.createServer((req, res) => this.handle(req, res));
+      const handle = (req, res) => this.handle(req, res);
+      this.server = this.tls ? https.createServer(certificate(), handle) : http.createServer(handle);
       this.server.listen(0, this.host, () => {
         this.port = this.server.address().port;
         resolve(this);
@@ -162,15 +185,20 @@ class TapoSim {
   }
 
   /** Answer Tapo discovery probes on UDP 20002 (own address needed: 127.0.0.2, .3 …). */
+  get discoveryId() {
+    return crypto.createHash('md5').update(this.state.device_id).digest('hex');
+  }
+
   startDiscovery() {
     const dgram = require('node:dgram');
     this.udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     this.udp.on('message', (msg, rinfo) => {
       const result = {
-        device_id: crypto.createHash('md5').update(this.state.device_id).digest('hex'),
+        device_id: this.discoveryId,
         device_type: this.state.type, device_model: `${this.state.model}(EU)`, ip: this.host,
         mac: this.state.mac, owner: this.owner, firmware_version: this.state.fw_ver,
-        mgt_encrypt_schm: { encrypt_type: this.encrypt, http_port: this.port, is_support_https: false, lv: 2 },
+        mgt_encrypt_schm: { encrypt_type: this.encrypt, http_port: this.port, is_support_https: this.tls, lv: 2 },
+        ...(this.encrypt === 'TPAP' && this.tls ? { tpap: { pake: [2], port: this.port, tls: 2, dac: 1, noc: 1 } } : {}),
       };
       this.udp.send(Buffer.concat([Buffer.alloc(16), Buffer.from(JSON.stringify({ result, error_code: 0 }))]), rinfo.port, rinfo.address);
     });
@@ -270,8 +298,25 @@ class TapoSim {
       case 'set_device_info':
         Object.assign(this.state, params);
         return { error_code: 0 };
+      case 'getVacStatus': return this.vac ? { error_code: 0, result: { err_status: [this.vac.error || 0], errorCode_id: [0], prompt: [], promptCode_id: [], status: this.vac.status } } : { error_code: -1002 };
+      case 'getBatteryInfo': return this.vac ? { error_code: 0, result: { battery_percentage: this.vac.battery } } : { error_code: -1002 };
+      case 'setSwitchClean':
+        this.vac.status = params.clean_on ? 1 : 0;
+        return { error_code: 0 };
+      case 'setRobotPause':
+        this.vac.status = params.pause ? 7 : 1;
+        return { error_code: 0 };
+      case 'setSwitchCharge':
+        this.vac.status = params.switch_charge ? 4 : 7;
+        return { error_code: 0 };
+      case 'get_chime_alarm_configure':
+        return this.chime ? { error_code: 0, result: { type: 'Doorbell Ring 3', volume: 'low', duration: 5 } } : { error_code: -1002 };
       case 'play_alarm':
       case 'stop_alarm':
+        if (this.chime) {
+          this.rings.push(params);
+          return { error_code: 0 };
+        }
         if (this.kind !== 'hub') {return { error_code: -1002 };}
         this.state.in_alarm = method === 'play_alarm';
         return { error_code: 0 };

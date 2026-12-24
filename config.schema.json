@@ -75,6 +75,11 @@
               "title": "Hub: show its siren as a switch",
               "type": "boolean",
               "default": false
+            },
+            "olderLogin": {
+              "title": "Allow the older login (old firmware only)",
+              "type": "boolean",
+              "default": false
             }
           }
         }

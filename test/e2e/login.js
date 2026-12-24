@@ -54,7 +54,7 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-login-'));
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
     bridge: { name: 'TapoHub Login', username: '0E:AA:BB:CC:EE:04', port: PORT, pin: PIN },
-    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 30, pollSeconds: 1, hosts: ['127.0.0.2', '127.0.0.3', '127.0.0.4', '127.0.0.5', '127.0.0.6', '127.0.0.7'] }],
+    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 30, pollSeconds: 1, devices: [{ id: sims[2].discoveryId, olderLogin: true }], hosts: ['127.0.0.2', '127.0.0.3', '127.0.0.4', '127.0.0.5', '127.0.0.6', '127.0.0.7'] }],
   }));
   const plugins = path.join(dir, 'plugins');
   fs.mkdirSync(plugins);

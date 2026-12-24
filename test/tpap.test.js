@@ -58,7 +58,7 @@ for (const [name, protocol, options] of [
   test(`${name}: reads, switches, and signs in again when the session is gone`, async () => {
     await withSim(options, async (sim) => {
       const side = sim.tpap || sim.aes;
-      const dev = createDevice(rec(sim, protocol, { loginVersion: side.version }), { accounts: [WIFE, ME] });
+      const dev = createDevice(rec(sim, protocol, { loginVersion: side.version }), { accounts: [WIFE, ME], olderLogin: true });
       assert.equal((await dev.getInfo()).nickname, 'Plug');
       assert.equal(dev.accountIndex, 1);
       await Promise.all([dev.setInfo({ device_on: true }), dev.getInfo(), dev.getInfo()]);
@@ -76,12 +76,12 @@ test('wrong password: said once, and not tried again for an hour, not even by a 
     await withSim({ ...options, login: { password: 'other' } }, async (sim) => {
       refused.clear();
       for (let i = 0; i < 3; i++) {
-        const dev = createDevice(rec(sim, protocol), { accounts: [ME] });
+        const dev = createDevice(rec(sim, protocol), { accounts: [ME], olderLogin: true });
         for (let k = 0; k < 2; k++) {await assert.rejects(dev.getInfo(), (e) => e.code === 'WRONG_LOGIN' && /refuses its password/.test(e.message) && !e.message.includes('@'));}
       }
       assert.equal((sim.tpap || sim.aes).failed, 1, 'one refusal, no lock-out');
       // a corrected password in the settings is a new login
-      const fixed = createDevice(rec(sim, protocol), { accounts: [{ ...ME, password: 'other' }] });
+      const fixed = createDevice(rec(sim, protocol), { accounts: [{ ...ME, password: 'other' }], olderLogin: true });
       assert.equal((await fixed.getInfo()).nickname, 'Plug');
     });
   }
@@ -92,19 +92,40 @@ test('only the account that owns the device is shown to it', async () => {
     await withSim(options, async (sim) => {
       refused.clear();
       const side = sim.tpap || sim.aes;
-      await assert.rejects(createDevice(rec(sim, protocol), { accounts: [WIFE] }).getInfo(), (e) => e.code === 'NO_ACCOUNT');
-      await assert.rejects(createDevice(rec(sim, protocol, { owner: null }), { accounts: [WIFE, ME] }).getInfo(), (e) => e.code === 'NO_ACCOUNT', 'no guessing between two');
+      await assert.rejects(createDevice(rec(sim, protocol), { accounts: [WIFE], olderLogin: true }).getInfo(), (e) => e.code === 'NO_ACCOUNT');
+      await assert.rejects(createDevice(rec(sim, protocol, { owner: null }), { accounts: [WIFE, ME], olderLogin: true }).getInfo(), (e) => e.code === 'NO_ACCOUNT', 'no guessing between two');
       assert.equal(side.failed, 0);
-      assert.equal((await createDevice(rec(sim, protocol, { owner: null }), { accounts: [ME] }).getInfo()).nickname, 'Plug');
+      assert.equal((await createDevice(rec(sim, protocol, { owner: null }), { accounts: [ME], olderLogin: true }).getInfo()).nickname, 'Plug');
     });
   }
+});
+
+test('the older login is not used unless it was allowed: the device could be anybody', async () => {
+  await withSim({ aes: {} }, async (sim) => {
+    const dev = createDevice(rec(sim, 'aes'), { accounts: [ME] });
+    assert.equal(dev.supported, false);
+    await assert.rejects(dev.getInfo(), (e) => e.code === 'UNSUPPORTED' && /older login/.test(e.message));
+    // nor by a known device that suddenly asks for it
+    const known = createDevice(rec(sim, 'klap'), { accounts: [ME] });
+    await known.getInfo();
+    known.update(rec(sim, 'aes'));
+    assert.equal((await known.getInfo()).nickname, 'Plug');
+    assert.equal(known.transport.constructor.name, 'KlapTransport');
+    assert.equal(sim.aes.logins + sim.aes.failed + sim.aes.sessions.size, 0);
+  });
+});
+
+test('KLAP inside HTTPS (robot vacuums)', async () => {
+  await withSim({ tls: true }, async (sim) => {
+    assert.equal((await createDevice(rec(sim, 'klap', { https: true }), { accounts: [ME] }).getInfo()).nickname, 'Plug');
+  });
 });
 
 test('locked, not offered, and firmware that takes no login: each says what it is', async () => {
   const why = async (options, protocol, re, code) => withSim(options, async (sim) => {
     refused.clear();
     if (sim.tpap && options.failed) {sim.tpap.failed = options.failed;}
-    await assert.rejects(createDevice(rec(sim, protocol), { accounts: [ME] }).getInfo(), (e) => re.test(e.message) && e.code === code, `${re}`);
+    await assert.rejects(createDevice(rec(sim, protocol), { accounts: [ME], olderLogin: true }).getInfo(), (e) => re.test(e.message) && e.code === code, `${re}`);
   });
   await why({ tpap: { lockAfter: 1 }, failed: 1 }, 'tpap', /locked its login for 30 more minute/, 'WRONG_LOGIN');
   await why({ tpap: { pake: [3] } }, 'tpap', /doesn't accept a password login.*Third-Party Compatibility/, 'WRONG_LOGIN');

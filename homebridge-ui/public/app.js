@@ -121,7 +121,7 @@
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
   const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {
@@ -146,7 +146,9 @@
         // why, and what to do: a line of its own, so the columns above keep their width
         const why = d.error.charAt(0).toUpperCase() + d.error.slice(1);
         t.append(h('tr', { class: 'th-why' }, h('td', { colspan: 6 }, h('span', { class: 'th-muted' }, /\.$/.test(why) ? why : `${why}.`), ' ',
-          h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help'))));
+          h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help'),
+          d.olderLogin && h('label', { class: 'th-allow' }, h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.olderLogin), onchange: (e) => setOption(d.id, 'olderLogin', e.target.checked) }),
+            ' Allow the older login. This device gets your TP-Link password without proving first that it is real, so do this only in a network you trust. Then press Find again.'))));
       }
       for (const c of d.children || []) {
         t.append(h('tr', { class: 'th-child' },
@@ -489,7 +491,7 @@
     $('th-find-state').textContent = 'Looking… (about 5 seconds)';
     result($('th-find-result'), '');
     try {
-      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [] });
+      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [], olderLogin: cfg.devices.filter((d) => d.olderLogin).map((d) => d.id) });
       $('th-find-state').textContent = '';
       if (!found.devices.length) {result($('th-find-result'), 'Nothing answered. Is Homebridge on the same network as your Tapo devices?', 'bad');}
       renderAccounts();

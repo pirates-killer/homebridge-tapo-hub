@@ -17,6 +17,7 @@ const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
 const { HUB_DEVICES, HubAlarmAccessory } = require('./accessories/hub-devices');
+const { VacuumAccessory, ChimeAccessory } = require('./accessories/vacuum');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
@@ -245,7 +246,7 @@ class TapoHubPlatform {
       this.log.info(`${this.label(dev)} can be used now.`); // its login method changed, see TapoDevice.update
     } else {
       if (isKasa(rec) && !this.replaceTwin(rec)) {return null;}
-      dev = createDevice(rec, { accounts: this.accounts });
+      dev = createDevice(rec, { accounts: this.accounts, olderLogin: this.overrides.get(rec.id)?.olderLogin === true });
       this.devices.set(rec.id, dev);
     }
     if (this.overrides.get(rec.id)?.hidden) {
@@ -253,7 +254,7 @@ class TapoHubPlatform {
       return dev;
     }
     if (!dev.supported) {
-      this.log.info(`Found ${rec.model} at ${rec.ip}: ${unsupportedReason(rec) || 'not supported yet.'}`);
+      this.log.info(`Found ${rec.model} at ${rec.ip}: ${unsupportedReason(rec, dev) || 'not supported yet.'}`);
       if (dev.kind === 'kasa-camera') {this.unregister(this.uuid(dev.id), 'is a camera, not an outlet: removed from HomeKit');}
       return dev;
     }
@@ -319,6 +320,7 @@ class TapoHubPlatform {
       const h = this.handlers.get(dev.id);
       const mp = this.matterPlugs.get(dev.id);
       if (h) {
+        if (h.read) {await h.read();}
         h.setReachable(true);
         h.update(info);
       }
@@ -362,7 +364,7 @@ class TapoHubPlatform {
         this.schedule(dev, 10 * 60_000);
         return;
       }
-      const why = unsupportedReason(dev.rec) || (err.code === 'REFUSED' ? `${err.message}.` : null);
+      const why = unsupportedReason(dev.rec, dev) || (err.code === 'REFUSED' ? `${err.message}.` : null);
       if (n === 2) {
         this.log.warn(why ? `${this.label(dev)}: ${why}` : `${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
         away();
@@ -441,6 +443,9 @@ class TapoHubPlatform {
       handler = new PlugAccessory(this, this.accessoryFor(hkId, name, Categories.OUTLET), dev);
     } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
       handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
+    } else if (dev.kind === 'vacuum' || dev.kind === 'chime') {
+      const Type = dev.kind === 'vacuum' ? VacuumAccessory : ChimeAccessory;
+      handler = new Type(this, this.accessoryFor(hkId, name, Categories.SWITCH), dev);
     } else if (dev.kind === 'hub') {
       dev.alarm = null;
       await this.setupHub(dev).catch((err) => {

@@ -135,7 +135,9 @@ test('reasons: each device that can\'t be used gets the advice that helps', () =
   const own = tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', tpap: { tls: 1, pake: [2], port: 4433 }, mgt_encrypt_schm: TPAP });
   assert.deepEqual([own.protocol, own.port, own.https], ['tpap', 4433, true]);
   assert.match(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P999', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'NEW' } }), /Unknown login method/);
-  assert.equal(why({ device_type: 'SMART.KASASWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'AES' } }), null);
+  const old = { device_type: 'SMART.KASASWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'AES' } };
+  assert.match(why(old), /older login.*allow the older login/);
+  assert.equal(unsupportedReason(tapo(old), { olderLogin: true }), null);
   assert.equal(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS300(US)', mgt_encrypt_schm: { ...KLAP, new_klap: 1 } }), null);
   assert.match(why({ device_type: 'IOT.ROUTER', device_model: 'SR20(US)', mgt_encrypt_schm: KLAP }), /not supported/);
   assert.match(why({ device_type: 'SMART.IPCAMERA', device_model: 'C200', encrypt_type: ['4'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
