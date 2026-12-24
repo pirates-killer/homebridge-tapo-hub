@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.2 (unreleased)
+## 0.3.2 (2026-12-25)
 Thanks to [@mishakim](https://github.com/mishakim), who reported #6 and tested the fixes on a C110 and a
 Raspberry Pi 5.
 - **ffmpeg problems show up in the settings page, with the fix** (#6): when no ffmpeg works, the *Cameras*
