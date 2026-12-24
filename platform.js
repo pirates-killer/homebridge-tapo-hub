@@ -15,10 +15,11 @@ const { normSerial } = require('./lib/matter/fastlane');
 const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
+const { HUB_DEVICES, HubAlarmAccessory } = require('./accessories/hub-devices');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
-const { RelayBox, mayHaveRelays } = require('./lib/relays');
+const { RelayBox, Relay, mayHaveRelays } = require('./lib/relays');
 const { isBeta } = require('./lib/relay-log');
 const { version } = require('./package.json');
 
@@ -296,6 +297,7 @@ class TapoHubPlatform {
         h.update(info);
       }
       if (mp) {mp.update(info);}
+      if (dev.alarm) {dev.alarm.update(info);}
       // energy: every 30 s for HomeKit "In Use", every 10 s when Apple Home shows the watts (Matter)
       const every = mp ? 10_000 : 30_000;
       if (!dev.relays && (h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
@@ -309,7 +311,8 @@ class TapoHubPlatform {
           if (dev.energyCapable === undefined) {dev.energyCapable = false;}
         }
       }
-      if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
+      // doors, leaks, temperatures…: their state is in the list; otherwise it only has the batteries
+      if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > (dev.hasStates ? 1000 : 60_000))) {
         await this.refreshChildren(dev);
       }
       if (this.failures.get(dev.id) >= 2 || dev.refused) {
@@ -346,7 +349,7 @@ class TapoHubPlatform {
     }
     // never stop polling: back off to at most 30 s while a device is away
     const n = this.failures.get(dev.id) || 0;
-    const pollMs = dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : this.pollMs;
+    const pollMs = dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : dev.hasStates ? Math.min(1500, this.pollMs) : this.pollMs;
     this.schedule(dev, ok ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
   }
 
@@ -408,7 +411,11 @@ class TapoHubPlatform {
     } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
       handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
     } else if (dev.kind === 'hub') {
-      await this.setupHub(dev);
+      dev.alarm = null;
+      await this.setupHub(dev).catch((err) => {
+        dev.ready = false; // all of it again at the next poll
+        throw err;
+      });
     } else {
       this.log.info(`${name} (${dev.rec.model}) is not supported yet.`);
     }
@@ -499,14 +506,31 @@ class TapoHubPlatform {
     const children = await hub.getChildren();
     hub.lastChildren = Date.now();
     hub.childHandlers = [];
-    const watcher = new HubWatcher(hub, { intervalMs: this.buttonPollMs, debug: (m) => this.log.debug(m) });
+    hub.known = new Set();
+    this.addChildren(hub, children);
+    if (this.overrides.get(hub.id)?.alarm) {
+      const id = `${hub.info?.device_id || hub.id}:alarm`;
+      hub.alarm = new HubAlarmAccessory(this, this.accessoryFor(id, `${this.label(hub)} Alarm`, this.api.hap.Categories.SWITCH, hub.id), hub);
+      hub.alarm.setInfo({ model: hub.rec.model, serial: hub.rec.mac, firmware: hub.info?.fw_ver });
+      hub.childHandlers.push(hub.alarm);
+    } else {
+      this.unregister(this.uuid(`${hub.info?.device_id || hub.id}:alarm`), 'is switched off in the settings: removed from HomeKit');
+    }
+    if (hub.childHandlers.length) {this.log.info(`Hub ${this.label(hub)}: ${hub.childHandlers.length} device(s) in Apple Home.`);}
+  }
+
+  /** Accessories for hub children that don't have one yet: at the start, and when one is added to the hub later. */
+  addChildren(hub, children) {
     const { Categories } = this.api.hap;
+    const twins = (c) => children.filter((x) => x.nickname === c.nickname && x.slot_number > 1).length > 1;
     for (const child of children) {
-      const rec = { model: child.model, category: child.category, type: child.type, family: 'tapo' };
-      const kind = kindOf(rec);
+      if (hub.known.has(child.device_id)) {continue;}
+      hub.known.add(child.device_id);
+      const kind = kindOf({ model: child.model, category: child.category, type: child.type, family: 'tapo' });
       const o = this.overrides.get(child.device_id) || {};
       if (o.hidden) {continue;}
-      const name = o.name || child.nickname || child.model;
+      // the two halves of an S220 can have one name
+      const name = o.name || `${child.nickname || child.model}${twins(child) ? ` ${child.position}` : ''}`;
       let h = null;
       if (kind === 'button') {
         const bc = this.buttonCfg.get(child.device_id) || {};
@@ -519,6 +543,10 @@ class TapoHubPlatform {
         if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
       } else if (kind === 'motion') {
         h = new MotionAccessory(this, this.accessoryFor(child.device_id, name, Categories.SENSOR), hub, child);
+      } else if (HUB_DEVICES[kind]) {
+        const [Type, category] = HUB_DEVICES[kind];
+        h = new Type(this, this.accessoryFor(child.device_id, name, Categories[category]), new Relay(hub, child, kind), child);
+        hub.hasStates = true;
       } else {
         this.log.info(`${name} (${child.model}) on the hub is not supported yet.`);
         continue;
@@ -526,32 +554,44 @@ class TapoHubPlatform {
       h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
       h.serial = normSerial(child.mac);
       if (h.serial) {this.childBySerial.set(h.serial, child.device_id);}
+      h.setReachable(child.status !== 'offline');
       h.updateChild(child);
       this.handlers.set(child.device_id, h);
       hub.childHandlers.push(h);
-      watcher.watch(child.device_id, kind);
+      if (kind === 'button' || kind === 'motion') {this.watchHub(hub).watch(child.device_id, kind);}
     }
-    if (hub.childHandlers.length) {
-      watcher.on('event', (ev) => this.onHubEvent(ev));
-      watcher.on('error', () => {});
-      watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
-      watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
-      this.watchers.set(hub.id, watcher);
-      watcher.start();
-      this.log.info(`Hub ${this.label(hub)}: watching ${hub.childHandlers.length} button(s)/sensor(s) every ${this.buttonPollMs} ms.`);
-    }
+  }
+
+  /** The hub's event watcher (buttons and motion), started when the first of them shows up. */
+  watchHub(hub) {
+    let watcher = this.watchers.get(hub.id);
+    if (watcher) {return watcher;}
+    watcher = new HubWatcher(hub, { intervalMs: this.buttonPollMs, debug: (m) => this.log.debug(m) });
+    watcher.on('event', (ev) => this.onHubEvent(ev));
+    watcher.on('error', () => {});
+    watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
+    watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
+    this.watchers.set(hub.id, watcher);
+    setImmediate(() => {if (!this.stopped) {watcher.start();}});
+    this.log.info(`Hub ${this.label(hub)}: checking its buttons and motion sensors every ${this.buttonPollMs} ms.`);
+    return watcher;
   }
 
   async refreshChildren(hub) {
     hub.lastChildren = Date.now();
     try {
       const children = await hub.getChildren();
+      this.addChildren(hub, children);
       for (const c of children) {
         const h = this.handlers.get(c.device_id);
         if (h) {
           h.setReachable(c.status !== 'offline');
           h.updateChild(c);
         }
+      }
+      if (children.complete) { // taken off the hub in the Tapo app
+        const there = new Set(children.map((c) => c.device_id));
+        for (const h of hub.childHandlers) {if (h.childId && !there.has(h.childId)) {h.setReachable(false);}}
       }
     } catch (err) {
       this.log.debug(`hub children refresh: ${err.message}`);

@@ -37,15 +37,16 @@ class TapoSim {
       ...(kind === 'bulb' ? { brightness: 50, hue: 0, saturation: 0, color_temp: 2700, color_temp_range: [2500, 6500] } : {}),
     };
     this.power = 0;
+    // hub children: { model, nickname, … } plus anything the real one reports (category, open, current_temp …)
     this.children = children.map((c, i) => ({
       device_id: `CHILD${i}${crypto.randomBytes(8).toString('hex').toUpperCase()}`,
       model: c.model,
       category: c.model.startsWith('S200') ? 'subg.trigger.button' : 'subg.trigger.motion-sensor',
-      nickname: b64(c.nickname || c.model),
       at_low_battery: false,
       status: 'online',
       fw_ver: '1.13.0',
       mac: 'A1B2C3D4E5F' + i,
+      ...c, nickname: b64(c.nickname ?? c.model),
       logs: [],
     }));
     this.nextLogId = 1000;
@@ -241,6 +242,11 @@ class TapoSim {
       case 'set_device_info':
         Object.assign(this.state, params);
         return { error_code: 0 };
+      case 'play_alarm':
+      case 'stop_alarm':
+        if (this.kind !== 'hub') {return { error_code: -1002 };}
+        this.state.in_alarm = method === 'play_alarm';
+        return { error_code: 0 };
       case 'get_energy_usage':
         if (!this.meter) {return { error_code: -1001 };}
         return { error_code: 0, result: { current_power: this.power * 1000, today_energy: 12 } };
@@ -257,6 +263,14 @@ class TapoSim {
         const c = this.children.find((x) => x.device_id === params.device_id);
         if (!c) {return { error_code: -1001 };}
         const r = params.requestData;
+        if (r.method === 'multipleRequest') {
+          const responses = r.params.requests.map((q) => {
+            if (q.method !== 'set_device_info' || c.refuse) {return { method: q.method, error_code: -1001 };}
+            Object.assign(c, q.params);
+            return { method: q.method, error_code: 0 };
+          });
+          return { error_code: 0, result: { responseData: { error_code: 0, method: 'multipleRequest', result: { responses } } } };
+        }
         if (r.method === 'get_trigger_logs') {
           return { error_code: 0, result: { responseData: { error_code: 0, result: { start_id: 0, logs: c.logs.slice(0, r.params.page_size || 5) } } } };
         }

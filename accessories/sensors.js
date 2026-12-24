@@ -12,7 +12,7 @@ function battery(acc) {
 
 function updateBattery(acc, child) {
   const { Characteristic } = acc.hap;
-  acc.state.lowBattery = Boolean(child.at_low_battery);
+  acc.state.lowBattery = Boolean(child.at_low_battery || child.is_low); // wall switches say is_low
   if (typeof child.battery_percentage === 'number') {acc.state.batteryPercent = child.battery_percentage;}
   acc.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, acc.state.lowBattery ? 1 : 0);
   acc.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, acc.state.batteryPercent ?? (acc.state.lowBattery ? 10 : 100));
@@ -143,4 +143,4 @@ class MotionAccessory extends BaseAccessory {
   }
 }
 
-module.exports = { ButtonAccessory, MotionAccessory, labelButton };
+module.exports = { ButtonAccessory, MotionAccessory, labelButton, battery, updateBattery };

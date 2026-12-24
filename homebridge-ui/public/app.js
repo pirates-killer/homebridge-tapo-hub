@@ -52,12 +52,17 @@
     return a ? (a.name || a.email) : null;
   };
   const override = (id) => cfg.devices.find((d) => d.id === id);
-  function setHidden(id, hidden) {
+  /** A yes/no option of one device; a device without options leaves the config. */
+  function setOption(id, key, on) {
     let o = override(id);
     if (!o) {o = { id }; cfg.devices.push(o);}
-    if (hidden) {o.hidden = true;} else {delete o.hidden;}
+    if (on) {o[key] = true;} else {delete o[key];}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
+  }
+
+  function setHidden(id, hidden) {
+    setOption(id, 'hidden', hidden);
     if (found && found.devices.some((d) => d.relays && d.id === id)) {renderDevices();} // its relays follow
     renderMatterPlugs();
   }
@@ -116,8 +121,8 @@
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', blind: 'Roller shutter' };
-  const CHILD_OK = ['button', 'motion', 'plug', 'switch', 'blind'];
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {
     return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });
@@ -136,7 +141,7 @@
         h('td', { class: 'th-muted' }, d.ip),
         h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
         h('td', { class: 'th-wide' }, (STATUS[d.status] || STATUS.error)(d)),
-        h('td', { class: 'th-r' }, d.kind === 'hub' ? (d.children || []).length > 0 && h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
+        h('td', { class: 'th-r' }, d.kind === 'hub' ? d.status === 'ok' && h('label', { class: 'th-muted', title: 'Show the hub\'s siren as a switch in the Home app' }, 'Alarm ', h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) })) : inHome(d.id, !usable))));
       if (d.error && ['login', 'unsupported'].includes(d.status)) {
         // why, and what to do: a line of its own, so the columns above keep their width
         const why = d.error.charAt(0).toUpperCase() + d.error.slice(1);
