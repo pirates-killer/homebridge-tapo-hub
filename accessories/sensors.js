@@ -113,7 +113,7 @@ class ButtonAccessory extends BaseAccessory {
   }
 }
 
-/** T100 → Motion Sensor. Trigger-log events make it fast; "detected" from the child list clears it. */
+/** T100 → Motion Sensor. Trigger-log events make it fast; it clears by itself after a while. */
 class MotionAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child) {
     super(platform, accessory, device);
@@ -140,6 +140,8 @@ class MotionAccessory extends BaseAccessory {
 
   updateChild(child) {
     updateBattery(this, child);
+    // a hub without logs (H200): the list says it all
+    if (!this.device.hasLogs && typeof child.detected === 'boolean' && child.detected !== Boolean(this.state.motion)) {this.setMotion(child.detected);}
   }
 }
 

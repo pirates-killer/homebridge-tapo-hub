@@ -583,6 +583,14 @@ class TapoHubPlatform {
       // the two halves of an S220 can have one name
       const name = o.name || `${child.nickname || child.model}${twins(child) ? ` ${child.position}` : ''}`;
       let h = null;
+      if (kind === 'button' && !hub.hasLogs) {
+        this.log.info(`${name} (${child.model}): the ${hub.rec.model} doesn't tell other programs about button presses. Buttons work with an H100.`);
+        continue;
+      }
+      if (kind === 'camera') {
+        this.log.info(`${name} (${child.model}): cameras on a hub can't be used without the Tapo app.`);
+        continue;
+      }
       if (kind === 'button') {
         const bc = this.buttonCfg.get(child.device_id) || {};
         const rot = createRotation(bc.rotate, this);
@@ -594,6 +602,7 @@ class TapoHubPlatform {
         if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
       } else if (kind === 'motion') {
         h = new MotionAccessory(this, this.accessoryFor(child.device_id, name, Categories.SENSOR), hub, child);
+        if (!hub.hasLogs) {hub.hasStates = true;} // its state in the list is all there is
       } else if (HUB_DEVICES[kind]) {
         const [Type, category] = HUB_DEVICES[kind];
         h = new Type(this, this.accessoryFor(child.device_id, name, Categories[category]), new Relay(hub, child, kind), child);
@@ -609,7 +618,7 @@ class TapoHubPlatform {
       h.updateChild(child);
       this.handlers.set(child.device_id, h);
       hub.childHandlers.push(h);
-      if (kind === 'button' || kind === 'motion') {this.watchHub(hub).watch(child.device_id, kind);}
+      if (hub.hasLogs && (kind === 'button' || kind === 'motion')) {this.watchHub(hub).watch(child.device_id, kind);}
     }
   }
 

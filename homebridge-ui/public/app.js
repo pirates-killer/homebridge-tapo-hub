@@ -121,7 +121,7 @@
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
   const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {
@@ -420,7 +420,7 @@
         h('td', {}, inHome),
         h('td', { class: 'th-wide' }, name,
           h('div', { class: 'th-muted' }, `${c.model} · ${c.ip}${c.firmware ? ` · firmware ${c.firmware.split(' ')[0]}` : ''}`)),
-        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true), opt('Recording', 'recording', true)), stream),
+        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true), opt('Recording', 'recording', true), opt('Privacy switch', 'privacy', false)), stream),
         h('td', {}, ok && running && running.h265 ? [badge('no video: H.265', 'bad'), h('div', { class: 'th-muted', style: 'font-size:.8rem' }, 'Apple Home needs H.264: choose a lower video quality for this camera in the Tapo app')] : (CAM_STATUS[c.status] || CAM_STATUS.error)(c), running && running.motion ? [' ', badge('motion now', 'warn')] : null,
           running && running.recording === 'on' ? [' ', badge('recording on', 'ok')] : null,
           running && running.recording === 'off' ? h('div', { class: 'th-muted', style: 'font-size:.8rem' }, 'Recording: turn on in the Home app (camera → Recording Options). Option missing there? Restart the iPhone') : null,

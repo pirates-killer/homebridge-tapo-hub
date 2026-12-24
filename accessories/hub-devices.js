@@ -206,8 +206,7 @@ class HubAlarmAccessory extends BaseAccessory {
       .onSet(async (v) => {
         const on = Boolean(v);
         try {
-          // without parameters: the sound, volume and duration chosen in the Tapo app
-          await (on ? hub.request('play_alarm', {}) : hub.request('stop_alarm'));
+          await hub.soundAlarm(on);
         } catch (err) {
           this.log.warn(`[${this.name}] could not ${on ? 'sound' : 'stop'} the alarm: ${err.message}`);
           throw this.commFailure();

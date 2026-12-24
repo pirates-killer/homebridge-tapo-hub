@@ -3,6 +3,7 @@
 // used for a device it was allowed for.
 const assert = require('node:assert');
 const { TapoSim } = require('../sim/tapo-sim');
+const { CameraHubSim } = require('../sim/camera-hub-sim');
 const { startHomebridge, until, run, sleep } = require('./_homebridge');
 
 const ME = { email: 'me@example.com', password: 'pw' };
@@ -22,9 +23,17 @@ run('more devices E2E', async (t) => {
     await s.start();
     await s.startDiscovery();
   }
-  const hb = t.hb = await startHomebridge({ accounts: [ME], discoverySeconds: 30, pollSeconds: 1, hosts: sims.map((s) => s.host), devices: [{ id: allowed.discoveryId, olderLogin: true }] });
-  await until('all devices', async () => (await hb.accessories()).size >= 5, 20_000);
-  assert.deepEqual([...(await hb.accessories()).keys()].slice(1).sort(), ['Allowed Plug', 'Chime', 'New Robot', 'Robot']);
+  const h200 = await new CameraHubSim({ ...ME, host: '127.0.0.16', nickname: 'Hallway', children: [
+    { model: 'T100', category: 'subg.trigger.motion-sensor', nickname: 'Hall Motion', detected: false },
+    { model: 'T110', category: 'subg.trigger.contact-sensor', nickname: 'Gate', open: true },
+    { model: 'S220', category: 'subg.plugswitch.switch', nickname: 'Yard Light', slot_number: 1, position: 1, device_on: false },
+    { model: 'S200B', category: 'subg.trigger.button', nickname: 'Bell Button' },
+    { category: 'camera', device_model: 'D230', device_type: 'SMART.TAPODOORBELL', alias: 'Doorbell', online: true },
+  ] }).start();
+  await h200.startDiscovery();
+  const hb = t.hb = await startHomebridge({ accounts: [ME], discoverySeconds: 30, pollSeconds: 1, hosts: [...sims, h200].map((s) => s.host), devices: [{ id: allowed.discoveryId, olderLogin: true }, { id: h200.discoveryId, alarm: true }] });
+  await until('all devices', async () => (await hb.accessories()).size >= 9, 20_000);
+  assert.deepEqual([...(await hb.accessories()).keys()].slice(1).sort(), ['Allowed Plug', 'Chime', 'Gate', 'Hall Motion', 'Hallway Alarm', 'New Robot', 'Robot', 'Yard Light']);
 
   // vacuum: start, pause seen, go on, back to its dock
   assert.equal(await hb.get('Robot', 'Switch', 'On'), 0);
@@ -58,4 +67,18 @@ run('more devices E2E', async (t) => {
   await sleep(500);
   assert.deepEqual([not.aes.logins, not.aes.failed, not.aes.sessions.size], [0, 0, 0]);
   assert.match(hb.log, /Found P105 at 127\.0\.0\.15: Its firmware uses an older login.*allow the older login/);
+
+  // H200: sensors by their state in the list, switches, the siren; buttons and cameras are explained
+  assert.equal(await hb.get('Gate', 'ContactSensor', 'ContactSensorState'), 1);
+  h200.children[0].detected = true;
+  await until('motion', async () => Boolean(await hb.get('Hall Motion', 'MotionSensor', 'MotionDetected')), 4000);
+  h200.children[0].detected = false;
+  await until('motion over', async () => !(await hb.get('Hall Motion', 'MotionSensor', 'MotionDetected')), 4000);
+  assert.equal(await hb.set('Yard Light', 'Switch', { On: true }), 'ok');
+  assert.equal(h200.children[2].device_on, true);
+  assert.equal(await hb.set('Hallway Alarm', 'Switch', { On: true }), 'ok');
+  assert.equal(h200.siren, 'on');
+  assert.match(hb.log, /Bell Button \(S200B\): the H200 doesn't tell other programs about button presses/);
+  assert.match(hb.log, /Doorbell \(D230\): cameras on a hub can't be used/);
+  assert.equal(h200.log.filter(([m, p]) => m === 'controlChild' && p.childControl.request_data.method === 'get_trigger_logs').length, 0);
 }, async () => {});

@@ -113,7 +113,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.onRequest('/cameras/scan', async ({ accounts } = {}) => {
       const accs = cleanCam(accounts);
       const found = (await wsDiscover({ timeoutMs: 2500, hosts: this.knownCameraIps() }))
-        .filter((f) => /tp-?link|tapo|^C\d{3}|^TC\d/i.test(`${f.name} ${f.hardware}`));
+        .filter((f) => /tp-?link|tapo|^C\d{3}|^TC\d|^D[12]\d{2}|^TD\d{2}/i.test(`${f.name} ${f.hardware}`));
       const cameras = [];
       for (const f of found) {
         const cam = { ip: f.ip, port: f.port, model: f.hardware || f.name, status: accs.length ? 'refused' : 'needs-account' };
@@ -253,7 +253,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
         this.devices.set(rec.id, dev);
         d.children = (await dev.getChildren()).map((c) => ({
           id: c.device_id, model: c.model, name: c.nickname || c.model,
-          kind: kindOf({ model: c.model, category: c.category }), lowBattery: Boolean(c.at_low_battery), online: c.status !== 'offline',
+          kind: !dev.hasLogs && kindOf(c) === 'button' ? 'button-h100' : kindOf({ model: c.model, category: c.category, type: c.type }), lowBattery: Boolean(c.at_low_battery), online: c.status !== 'offline',
         }));
       }
     } catch (err) {

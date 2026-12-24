@@ -250,6 +250,12 @@
               "type": "boolean",
               "default": true
             },
+            "privacy": {
+              "title": "Privacy mode as a switch",
+              "description": "Covers the lens. Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
             "stream": {
               "title": "Picture",
               "type": "string",

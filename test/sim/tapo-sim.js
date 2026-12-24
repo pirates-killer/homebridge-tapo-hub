@@ -355,4 +355,4 @@ class TapoSim {
   }
 }
 
-module.exports = { TapoSim };
+module.exports = { TapoSim, certificate };

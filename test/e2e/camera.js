@@ -9,30 +9,32 @@ const path = require('node:path');
 const http = require('node:http');
 const assert = require('node:assert');
 const { OnvifSim } = require('../sim/onvif-sim');
+const { CameraHubSim } = require('../sim/camera-hub-sim');
 const { probeFfmpeg } = require('../../lib/camera/stream');
 
 const PIN = '031-45-154';
 const PORT = 52010 + Math.floor(Math.random() * 8);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function hap(method, p) {
+function hap(method, p, body) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { Authorization: PIN } }, (res) => {
+    const req = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { Authorization: PIN, ...(body ? { 'Content-Type': 'application/hap+json' } : {}) } }, (res) => {
       let t = ''; res.on('data', (c) => (t += c)); res.on('end', () => resolve({ status: res.statusCode, json: t ? JSON.parse(t) : null }));
     });
-    req.on('error', reject); req.end();
+    req.on('error', reject); req.end(body && JSON.stringify(body));
   });
 }
 
 (async () => {
   const cam = await new OnvifSim({ username: 'cam', password: 'secret', mac: 'A8:6E:84:00:00:42' }).start();
+  const app = await new CameraHubSim({ password: 'cloud-pw' }).start(); // the same camera, as the Tapo app talks to it
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-cam-'));
   const config = {
     bridge: { name: 'TapoHub Cam E2E', username: '0E:AA:BB:CC:EE:02', port: PORT, pin: PIN },
     platforms: [{
-      platform: 'TapoHub', accounts: [], sweep: false, discoverySeconds: 3600, _testDevices: [],
+      platform: 'TapoHub', accounts: [{ email: 'me@example.com', password: 'cloud-pw' }], _testPrivacyPort: app.port, sweep: false, discoverySeconds: 3600, _testDevices: [],
       cameraAccounts: [{ name: 'Wrong', username: 'cam', password: 'nope' }, { name: 'Nursery', username: 'cam', password: 'secret' }],
       _testCameras: [{ ip: '127.0.0.1', port: cam.port }],
-      cameras: [{ mac: 'A8:6E:84:00:00:42', name: 'Nursery Cam' }],
+      cameras: [{ mac: 'A8:6E:84:00:00:42', name: 'Nursery Cam', privacy: true }],
       cameraMotionHoldSeconds: 0,
     }],
   };
@@ -81,10 +83,18 @@ function hap(method, p) {
     cam.motion(false);
     for (let i = 0; i < 40 && (await md()); i++) {await sleep(100);}
     assert.strictEqual(await md(), false, 'motion did not clear');
+    // the opt-in privacy switch: an accessory of its own, the camera tile stays as it was
+    const privacy = (await hap('GET', '/accessories')).json.accessories.find((a) => a.services.some((s) => s.type === '49'));
+    assert.strictEqual(privacy.services.find((s) => s.type === '3E').characteristics.find((c) => c.type === '23').value, 'Nursery Cam Privacy');
+    const on = `${privacy.aid}.${privacy.services.find((s) => s.type === '49').characteristics.find((c) => c.type === '25').iid}`;
+    await hap('PUT', '/characteristics', { characteristics: [{ aid: Number(on.split('.')[0]), iid: Number(on.split('.')[1]), value: true }] });
+    for (let i = 0; i < 30 && app.mask !== 'on'; i++) {await sleep(100);}
+    assert.strictEqual(app.mask, 'on', 'lens not covered');
+    assert.deepStrictEqual([app.logins, app.refused], [1, 0]);
     const state = JSON.parse(fs.readFileSync(path.join(dir, 'tapo-hub', 'cameras.json'), 'utf8'));
     assert.strictEqual(state.cameras[0].account, 'cam');
     assert.ok(!JSON.stringify(state).includes('secret'), 'password leaked into cameras.json');
-    assert.doesNotMatch(log, /secret/, 'password in the log');
+    assert.doesNotMatch(log, /secret|cloud-pw/, 'password in the log');
     if (/characteristic was supplied illegal value|TypeError/.test(log)) {throw new Error('warnings/errors in the Homebridge log');}
     console.log('camera:', name, '| motion on/off OK');
     console.log('CAMERA E2E OK');
@@ -93,5 +103,6 @@ function hap(method, p) {
   }
   hb.kill();
   await cam.stop();
+  await app.stop();
   process.exit(0);
 })();

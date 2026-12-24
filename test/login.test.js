@@ -128,8 +128,10 @@ test('reasons: each device that can\'t be used gets the advice that helps', () =
   const why = (r) => unsupportedReason(tapo(r));
   // as an H200 really answers (python-kasa issues 1410, 1647)
   const h200 = { device_type: 'SMART.TAPOHUB', device_model: 'H200', encrypt_type: ['3'], encrypt_info: { sym_schm: 'AES', key: '', data: '' }, mgt_encrypt_schm: { is_support_https: true } };
-  assert.equal(createDevice(tapo(h200), { accounts: [ME] }).supported, false);
-  assert.match(why(h200), /H200 hub uses a login .* H100/);
+  assert.equal(createDevice(tapo(h200), { accounts: [ME] }).supported, true);
+  assert.equal(why(h200), null);
+  assert.match(why({ ...h200, encrypt_type: ['4'] }), /H200 can be used while Third-Party Compatibility is on/);
+  assert.match(why({ device_type: 'SMART.TAPODOORBELL', device_model: 'D130(US)', encrypt_type: ['3'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
   assert.equal(why({ device_type: 'SMART.TAPOHUB', device_model: 'H100(EU)', mgt_encrypt_schm: { ...TPAP, is_support_https: true } }), null);
   assert.equal(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: TPAP }), null);
   const own = tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', tpap: { tls: 1, pake: [2], port: 4433 }, mgt_encrypt_schm: TPAP });
