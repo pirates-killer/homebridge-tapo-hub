@@ -15,6 +15,7 @@ const { findKasa, migrateConfig } = require('../lib/migrate');
 const { packageDir } = require('../lib/matter/load');
 const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
 const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
+const { installCommand } = require('../lib/camera/ffmpeg-fix');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -133,6 +134,14 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       return { cameras, running: this.cameraState() };
     });
     this.onRequest('/cameras/status', async () => this.cameraState());
+    // Is there an ffmpeg that runs? Tested now, so the page also sees that a fix worked; `restart`:
+    // the bridge started without one, so the cameras get it at the next restart.
+    this.onRequest('/cameras/ffmpeg', async ({ path: preferred } = {}) => {
+      const tried = [];
+      this.ffmpeg = await probeFfmpeg(preferred, { tried });
+      if (this.ffmpeg) {return { ok: true, restart: this.cameraState().ffmpeg === null };}
+      return { ok: false, problem: ffmpegHelp(tried), command: installCommand(tried) };
+    });
     this.onRequest('/cameras/snapshot', async ({ ip, account } = {}) => {
       const a = cleanCam([account])[0];
       if (!a || !ip) {throw new Error('pick a camera first');}

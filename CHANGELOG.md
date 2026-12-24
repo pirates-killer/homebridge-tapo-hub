@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 (2026-12-25)
+Thanks to [@mishakim](https://github.com/mishakim), who reported #6 and tested the fixes on a C110 and a
+Raspberry Pi 5.
+- **ffmpeg problems show up in the settings page, with the fix** (#6): when no ffmpeg works, the *Cameras*
+  section says so as soon as the page opens, and on a 64-bit Raspberry Pi gives the command that installs a
+  working one, with *Copy command* and *Check again*. It also tells when only a restart is left to do.
+- The message names the cause when the file is made for another system, for example a 32-bit ffmpeg on a
+  64-bit Raspberry Pi 5 (older Homebridge images came with one).
+- A camera no longer shows *ready* in the settings page while ffmpeg doesn't work.
+
 ## 0.3.1 (2026-12-23)
 Camera fixes:
 - **Cameras that hang up when nothing moves** (reported for a C110, #6): some cameras close the connection

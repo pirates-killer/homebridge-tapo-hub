@@ -284,6 +284,7 @@
           cfg.cameraAccounts.splice(i, 1);
           await commit();
           renderCamAccounts();
+          checkFfmpeg();
         } }, 'Remove'))));
     });
   }
@@ -298,10 +299,73 @@
     result($('th-c-result'), 'Added. Press "Find cameras" to check it.', 'ok');
     renderCamAccounts();
     renderSteps();
+    checkFfmpeg();
   });
 
+  // ffmpeg: tested when the page opens (only with a Camera Account: nothing else needs it)
+  const GUIDE_FFMPEG = 'https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/troubleshooting';
+  let ff = null; // last /cameras/ffmpeg: { ok, restart } or { ok: false, problem, command }
+  let ffRun = 0;
+  async function checkFfmpeg() {
+    const run = ++ffRun;
+    const res = cfg.cameraAccounts.length ? await hb.request('/cameras/ffmpeg', { path: cfg.ffmpegPath }).catch(() => null) : null;
+    if (run !== ffRun) {return;} // a newer check is on its way
+    ff = res;
+    renderFfmpeg();
+    renderCameras();
+    renderSteps();
+  }
+
+  function renderFfmpeg() {
+    const box = clear($('th-ff'));
+    if (!ff || (ff.ok && !ff.restart)) {return;}
+    if (ff.ok) {
+      box.append(h('div', { class: 'th-alert ok' }, h('b', {}, 'ffmpeg works now.'), ' Restart this bridge, then live view, snapshots and recording are ready.'));
+      return;
+    }
+    const again = h('button', { class: 'btn btn-sm btn-outline-primary', onclick: async (e) => {
+      e.target.disabled = true;
+      e.target.textContent = 'Checking…';
+      await checkFfmpeg();
+    } }, 'Check again');
+    box.append(h('div', { class: 'th-alert' },
+      h('b', {}, 'Cameras have no video yet: ffmpeg doesn\'t work here.'),
+      h('p', {}, ff.problem),
+      ff.command ? [
+        h('div', {}, 'To fix it, run this in the Homebridge terminal (Homebridge menu → Terminal), then press ', h('b', {}, 'Check again'), ':'),
+        h('div', { class: 'th-cmd', id: 'th-ff-cmd' }, ff.command),
+        h('button', { class: 'btn btn-sm btn-primary', style: 'margin-right:.5rem', onclick: copyCommand }, 'Copy command'),
+      ] : h('p', {}, 'How to fix it: see the ', h('a', { href: GUIDE_FFMPEG, target: '_blank', rel: 'noopener' }, 'guide'), '.'),
+      again));
+  }
+
+  // Homebridge is mostly opened over plain http, where browsers have no navigator.clipboard
+  async function copyCommand(e) {
+    const btn = e.target;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(ff.command);
+      ok = true;
+    } catch {
+      const t = h('textarea', { style: 'position:fixed;opacity:0', readonly: true, value: ff.command });
+      document.body.append(t);
+      t.select();
+      try {ok = document.execCommand('copy');} catch {}
+      t.remove();
+    }
+    if (!ok) {window.getSelection().selectAllChildren($('th-ff-cmd'));}
+    btn.textContent = ok ? 'Copied' : 'Selected: press Ctrl+C';
+    setTimeout(() => {btn.textContent = 'Copy command';}, 2500);
+  }
+
+  /** The badge for a camera the plugin can sign in to: only "ready" when there is video too. */
+  function readyBadge() {
+    if (ff && !ff.ok) {return badge('no video: ffmpeg problem', 'bad');}
+    return ff && ff.restart ? badge('restart this bridge', 'warn') : badge('ready', 'ok');
+  }
+
   const CAM_STATUS = {
-    ok: () => badge('ready', 'ok'),
+    ok: () => readyBadge(),
     refused: () => badge('Camera Account not accepted', 'bad'),
     'needs-account': () => badge('add its Camera Account above', 'warn'),
     error: (c) => badge(c.error || 'error', 'bad'),
@@ -366,9 +430,6 @@
     result($('th-cam-find-result'), '');
     try {
       camFound = await hb.request('/cameras/scan', { accounts: cfg.cameraAccounts });
-      if (camFound.running && camFound.running.ffmpeg === null) {
-        result($('th-cam-find-result'), `${camFound.running.ffmpegProblem || 'ffmpeg was not found where Homebridge runs.'} Cameras need it for live view and pictures.`, 'bad');
-      }
       renderCamAccounts();
       renderCameras();
       renderSteps();
@@ -393,7 +454,7 @@
       { id: 'th-s-power', label: 'Power in Apple Home', optional: true, skip: !plugs.length, done: powerWanted && bridgeInfo && bridgeInfo.commissioned },
       { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).length)), done: cfg.buttons.length > 0 },
       { id: 'th-s-lane', label: 'Faster dial', optional: true, skip: !hasDial, done: laneState === 'running' },
-      { id: 'th-s-cameras', label: 'Cameras', optional: true, skip: !(cfg.cameraAccounts.length || (camFound && camFound.cameras.length)), done: Boolean(camFound && camFound.cameras.some((c) => c.status === 'ok')) },
+      { id: 'th-s-cameras', label: 'Cameras', optional: true, skip: !(cfg.cameraAccounts.length || (camFound && camFound.cameras.length)), done: Boolean(camFound && camFound.cameras.some((c) => c.status === 'ok') && !(ff && (!ff.ok || ff.restart))) },
     ];
     const next = steps.find((x) => !x.done && !x.skip);
     const box = clear($('th-steps'));
@@ -738,6 +799,7 @@
       const v = e.target.value.trim();
       if (v) {cfg.ffmpegPath = v;} else {delete cfg.ffmpegPath;}
       commit();
+      checkFfmpeg();
     });
     $('th-sweep').checked = cfg.sweep !== false;
     $('th-sweep').addEventListener('change', (e) => {if (e.target.checked) {delete cfg.sweep;} else {cfg.sweep = false;} commit();});
@@ -745,7 +807,7 @@
     checkKasa();
     if (cfg.accounts.length) {$('th-find').click();}
     renderCamAccounts();
-    if (cfg.cameraAccounts.length) {$('th-cam-find').click();}
+    if (cfg.cameraAccounts.length) {$('th-cam-find').click(); checkFfmpeg();}
     hb.hideSpinner();
   })();
 })();

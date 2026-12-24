@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { installCommand } = require('../lib/camera/ffmpeg-fix');
 
 const root = path.resolve(__dirname, '..');
 const ui = path.join(root, 'homebridge-ui', 'public');
@@ -77,7 +78,14 @@ const CSS = `
   .th-step { font-family: inherit; }
 `;
 
-function page(only) {
+// "No usable ffmpeg", as on a Raspberry Pi 5 with an old Homebridge image
+const NO_FFMPEG = {
+  ok: false,
+  problem: 'No usable ffmpeg: /usr/local/bin/ffmpeg: it crashes when started (SIGSEGV): this is a 32-bit ffmpeg on a 64-bit system.',
+  command: installCommand([], { platform: 'linux', arch: 'arm64', container: false }),
+};
+
+function page(only, { ffmpeg = { ok: true, restart: false }, css = '' } = {}) {
   const stub = `
     window.homebridge = {
       getPluginConfig: async () => [${JSON.stringify(CONFIG)}],
@@ -90,11 +98,12 @@ function page(only) {
         '/homekit/targets': { targets: [] },
         '/kasa/check': {},
         '/cameras/scan': ${JSON.stringify(CAMERAS)},
+        '/cameras/ffmpeg': ${JSON.stringify(ffmpeg)},
       })[u] || {},
     };`;
   const hide = only ? `<style>body > *:not(#${only}):not(style):not(script) { display: none !important; } #${only} { margin: 0 !important; }</style>` : '';
   const body = fs.readFileSync(path.join(ui, 'index.html'), 'utf8').replace('<script src="app.js"></script>', '');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style><script>${stub}</script>${hide}</head><body>${body}
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${css}</style><script>${stub}</script>${hide}</head><body>${body}
 <script>${fs.readFileSync(path.join(ui, 'app.js'), 'utf8')}</script>
 <script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);</script></body></html>`;
 }
@@ -103,6 +112,9 @@ function page(only) {
 const CARDS = { 'th-steps': 'settings-checklist', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
 for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id));}
+// the ffmpeg help: only the top of the Cameras card
+fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
+fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));
 console.log(`preview pages in ${out}`);
 
 if (shots) {
@@ -111,7 +123,7 @@ if (shots) {
   });
   if (!chrome) {throw new Error('no Chrome found: set CHROME=/path/to/chrome');}
   const images = path.join(root, 'docs', 'images');
-  for (const name of Object.values(CARDS)) {
+  for (const name of [...Object.values(CARDS), 'settings-ffmpeg']) {
     const raw = path.join(out, `${name}-raw.png`);
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
       '--window-size=768,1600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });

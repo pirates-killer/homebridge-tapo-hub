@@ -12,5 +12,11 @@ possible:
   came from.
 - The [Homebridge](https://homebridge.io) team.
 
+People who made the plugin better with their reports:
+
+- [@mishakim](https://github.com/mishakim): the first bug report
+  ([#6](https://github.com/pirates-killer/homebridge-tapo-hub/issues/6)). Tested the camera fixes on a C110
+  and led us to the 32-bit ffmpeg on the Raspberry Pi 5, now explained in the settings page.
+
 TP-Link, Tapo and Kasa are trademarks of TP-Link Systems Inc. This project is not affiliated with,
 endorsed by or supported by TP-Link.

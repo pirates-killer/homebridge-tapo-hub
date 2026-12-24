@@ -30,6 +30,10 @@
   .th-btncard:first-of-type { border-top: 0; }
   .th-events { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; max-height: 8rem; overflow: auto; margin-top: .4rem; }
   .th-note { font-size: .85rem; padding: .5rem .75rem; border-radius: .4rem; background: rgba(29, 122, 243, .1); margin-bottom: 1rem; }
+  .th-alert { font-size: .9rem; padding: .7rem .85rem; border-radius: .4rem; margin: .5rem 0 1rem; border-left: 4px solid #dc3545; background: rgba(220, 53, 69, .1); overflow-wrap: anywhere; }
+  .th-alert.ok { border-color: #28a745; background: rgba(40, 167, 69, .1); }
+  .th-alert p { margin: .3rem 0 .5rem; }
+  .th-cmd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; padding: .5rem .6rem; margin: .4rem 0 .5rem; border-radius: .3rem; background: rgba(127, 127, 127, .15); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   .th-muted { opacity: .65; font-size: .85rem; }
   .th-row > * { min-width: 0; max-width: 100%; }
   .th-field select, .th-field input.form-control { max-width: 100%; }
@@ -161,6 +165,7 @@
 
 <div class="th-card" id="th-cam-card">
   <h5 id="th-s-cameras">6. Cameras</h5>
+  <div id="th-ff"></div>
   <div class="th-hint">Live view, snapshots, motion and HomeKit Secure Video recording in Apple Home, all on your network. Tapo cameras need a <b>Camera Account</b> for this:
     in the Tapo app open the camera → <i>Settings</i> → <i>Advanced Settings</i> → <i>Camera Account</i> and choose a user name and password.
     Only the camera's <b>owner</b> can create it; if the camera is shared with you, ask the owner. It is a login for the camera only, not the TP-Link password.</div>

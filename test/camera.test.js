@@ -9,6 +9,7 @@ const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatche
 const { SrtcpReader, parseRtcp, encryptSrtcp, derive } = require('../lib/camera/rtcp');
 const { sourceArgs } = require('../lib/camera/source');
 const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
+const { binaryInfo, mismatch, installCommand } = require('../lib/camera/ffmpeg-fix');
 
 const PROBE_MATCH = `<?xml version="1.0"?><SOAP-ENV:Envelope><SOAP-ENV:Body><wsdd:ProbeMatches><wsdd:ProbeMatch>
 <wsa:EndpointReference><wsa:Address>uuid:00000000-0000-4000-8000-000000000000</wsa:Address></wsa:EndpointReference>
@@ -176,6 +177,45 @@ test('ffmpeg: says why one cannot be used, accepts a folder, falls back when the
     assert.match(await why(path.join(root, 'empty')), /was not found on this computer/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('ffmpeg fix: names a 32-bit file on a 64-bit system, and offers the command only where it helps', { skip: process.platform === 'win32' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapo-elf-'));
+  const elf = (name, cls, machine) => {
+    const b = Buffer.alloc(64);
+    b.writeUInt32BE(0x7f454c46, 0);
+    b[4] = cls; b[5] = 1; b[6] = 1;
+    b.writeUInt16LE(2, 16); b.writeUInt16LE(machine, 18);
+    fs.writeFileSync(path.join(dir, name), b, { mode: 0o755 });
+    return path.join(dir, name);
+  };
+  try {
+    const arm32 = elf('arm32', 1, 40), arm64 = elf('arm64', 2, 183), x64 = elf('x64', 2, 62);
+    assert.deepStrictEqual(binaryInfo(arm32), { bits: 32, cpu: 'ARM', arch: 'arm' });
+    assert.match(mismatch(arm32, 'arm64'), /32-bit ffmpeg on a 64-bit system/);
+    assert.match(mismatch(arm64, 'arm'), /64-bit ffmpeg on a 32-bit system/);
+    assert.match(mismatch(x64, 'arm64'), /made for x86 processors.*an ARM one/);
+    assert.strictEqual(mismatch(arm64, 'arm64'), null);
+    assert.strictEqual(mismatch(path.join(dir, 'nope'), 'arm64'), null);
+    fs.writeFileSync(path.join(dir, 'script'), '#!/bin/sh\n');
+    assert.strictEqual(mismatch(path.join(dir, 'script'), 'arm64'), null);
+    // one that crashes is marked as broken, a wrong path is not (no ELF here: some computers emulate them)
+    const tried = [];
+    fs.mkdirSync(path.join(dir, 'bin'));
+    fs.writeFileSync(path.join(dir, 'bin', 'ffmpeg'), '#!/bin/sh\nkill -SEGV $$\n', { mode: 0o755 });
+    assert.strictEqual(await probeFfmpeg('/nope', { tried, dirs: [path.join(dir, 'bin')] }), null);
+    assert.deepStrictEqual(tried.map((t) => Boolean(t.broken)), [false, true]);
+
+    const pi = { platform: 'linux', arch: 'arm64', container: false };
+    assert.match(installCommand(tried, pi), /ffmpeg-alpine-aarch64/);
+    assert.match(installCommand([], pi), /ffmpeg-alpine-aarch64/, 'none there');
+    assert.strictEqual(installCommand([{ path: 'x', why: 'no answer within 30 s' }], pi), null, 'a new file would not help');
+    assert.strictEqual(installCommand(tried, { ...pi, container: true }), null);
+    assert.strictEqual(installCommand(tried, { ...pi, arch: 'arm' }), null);
+    assert.strictEqual(installCommand(tried, { ...pi, platform: 'darwin' }), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
