@@ -8,6 +8,11 @@
 
 ## Releasing (maintainers)
 
+The docs site is built from `docs/` on `main`, and the *Guide* links in every version lead there. So a **beta** also
+updates the docs on `main` in the same step (docs only, no code): new things carry
+`<span class="badge beta">beta X.Y.Z</span>`, and a page says what the normal version does instead. When the
+version is released, take these labels out.
+
 1. Update `version` in `package.json` and the `CHANGELOG.md` section.
 2. Merge to `main`, then create a GitHub release with tag `vX.Y.Z` and the changelog section as notes
    (the Homebridge UI shows them in its update dialog).

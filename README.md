@@ -35,6 +35,8 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - **Cameras.** Tapo cameras with live view, snapshots, motion and HomeKit Secure Video in Apple Home,
   all local, through the camera's Camera Account. Video is passed through untouched, so even a Raspberry Pi barely notices,
   and the camera password never shows up in a process list (ffmpeg reads the camera through a one-time local relay).
+- **Relays, roller shutters and power strips** *(beta 0.5.0)*. An S112 module becomes two switches or one shutter, a power
+  strip one outlet per socket, each with its own name and room; watts and kWh in Apple Home where the device measures them.
 - **Motion sensors (T100)**, plug power use ("In Use"), colour bulbs (hue, saturation, white temperature).
 
 ## Supported
@@ -42,13 +44,15 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 | Device | |
 |---|---|
 | Plugs P100/P105/P110/P115/P125… | on/off, In Use from power (energy models); watts and kWh in Apple Home through Matter |
-| Bulbs and strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
-| Hubs H100/H200 | S200B/S200D buttons (press, double press, dial), T100 motion |
-| Kasa (older, no login) HS1xx/KP1xx/KL1xx… | on/off, brightness, colour |
+| S112 module *(beta 0.5.0; roller mode not tested on a real one yet)* | two switches, or a roller shutter with position; watts and kWh through Matter in switch mode |
+| Power strips P300/P304M/P306/P316M… *(beta 0.5.0; not tested on a real one yet)* | on/off and In Use per socket; watts and kWh through Matter (models with a meter) |
+| Bulbs and light strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
+| Hub H100 (not the H200) | S200B/S200D buttons (press, double press, dial), T100 motion |
+| Kasa HS1xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
 | Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
-Devices must use local "KLAP" login (all current firmware). Keep **Tapo app → Me → Third-Party
-Services → Third-Party Compatibility** switched on.
+Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
+local logins without it. From 0.5.0 (beta) the settings page says so when a device needs it.
 
 ## Switching from homebridge-kasa-python
 
