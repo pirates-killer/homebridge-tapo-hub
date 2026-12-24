@@ -121,7 +121,7 @@
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', lock: 'Door lock (shows its state)', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
   const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {

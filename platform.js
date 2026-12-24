@@ -17,6 +17,7 @@ const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
 const { HUB_DEVICES, HubAlarmAccessory } = require('./accessories/hub-devices');
+const { LockAccessory } = require('./accessories/lock');
 const { VacuumAccessory, ChimeAccessory } = require('./accessories/vacuum');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
@@ -373,8 +374,9 @@ class TapoHubPlatform {
     }
     // never stop polling: back off to at most 30 s while a device is away
     const n = this.failures.get(dev.id) || 0;
-    const pollMs = dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : dev.hasStates ? Math.min(1500, this.pollMs) : this.pollMs;
-    this.schedule(dev, ok ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
+    const slowest = { lock: 60_000, vacuum: 5000, chime: 30_000 }[dev.kind] || 0; // locks run on batteries
+    const pollMs = slowest ? Math.max(slowest, this.pollMs) : dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : dev.hasStates ? Math.min(1500, this.pollMs) : this.pollMs;
+    this.schedule(dev, ok || dev.kind === 'lock' ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
   }
 
   // ------------------------------------------------------------------ accessories
@@ -443,6 +445,8 @@ class TapoHubPlatform {
       handler = new PlugAccessory(this, this.accessoryFor(hkId, name, Categories.OUTLET), dev);
     } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
       handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
+    } else if (dev.kind === 'lock') {
+      handler = new LockAccessory(this, this.accessoryFor(hkId, name, Categories.DOOR_LOCK), dev);
     } else if (dev.kind === 'vacuum' || dev.kind === 'chime') {
       const Type = dev.kind === 'vacuum' ? VacuumAccessory : ChimeAccessory;
       handler = new Type(this, this.accessoryFor(hkId, name, Categories.SWITCH), dev);

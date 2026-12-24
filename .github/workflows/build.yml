@@ -24,6 +24,10 @@ jobs:
       - run: node test/e2e/login.js
       - run: node test/e2e/matter-plug.js
       - run: node test/e2e/relays.js
+      - run: node test/e2e/hub-devices.js
+      - run: node test/e2e/lights.js
+      - run: node test/e2e/kasa.js
+      - run: node test/e2e/more-devices.js
       - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
       - run: node test/e2e/camera.js
       - run: node test/e2e/recording.js

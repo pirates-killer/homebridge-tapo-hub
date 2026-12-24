@@ -35,21 +35,25 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - **Cameras.** Tapo cameras with live view, snapshots, motion and HomeKit Secure Video in Apple Home,
   all local, through the camera's Camera Account. Video is passed through untouched, so even a Raspberry Pi barely notices,
   and the camera password never shows up in a process list (ffmpeg reads the camera through a one-time local relay).
-- **Relays, roller shutters and power strips.** An S112 module becomes two switches or one shutter, a power
+- **Relays, roller shutters and power strips**. An S112 module becomes two switches or one shutter, a power
   strip one outlet per socket, each with its own name and room; watts and kWh in Apple Home where the device measures them.
-- **Motion sensors (T100)**, plug power use ("In Use"), colour bulbs (hue, saturation, white temperature).
+- **Everything on the hub**: motion, doors, water leaks, temperature, presence, battery switches and radiator valves.
+- **Lights** with brightness, colour, white and Adaptive Lighting.
 
 ## Supported
 
-| Device | |
+| Device | In Apple Home |
 |---|---|
-| Plugs P100/P105/P110/P115/P125… | on/off, In Use from power (energy models); watts and kWh in Apple Home through Matter |
-| S112 module *(roller mode not tested on a real one yet)* | two switches, or a roller shutter with position; watts and kWh through Matter in switch mode |
-| Power strips P300/P304M/P306/P316M… *(not tested on a real one yet)* | on/off and In Use per socket; watts and kWh through Matter (models with a meter) |
-| Bulbs and light strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
-| Hub H100 (not the H200) | S200B/S200D buttons (press, double press, dial), T100 motion |
-| Kasa HS1xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
-| Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
+| Plugs, power strips, wall switches (Tapo and Kasa) | an outlet or switch for every socket or button; watts and kWh through Matter where measured |
+| Bulbs, light strips, dimmers, fan switch | brightness, colour, white, Adaptive Lighting |
+| S112 module | two switches, or a roller shutter with position |
+| On an H100 hub | buttons (press, double press, dial), motion, doors, water leaks, temperature, presence, battery switches, radiator valves |
+| On an H200 hub | the same, without buttons |
+| Robot vacuums, chime, door locks | start and dock, ring, locked or not (read only) |
+| Cameras C1xx/C2xx/C3xx, TC, wired doorbells | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
+
+**Not everything was tested on a real device.** The [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)
+says for each one whether it is *tested*, *checked* against recordings of a real one, or *built from the app*.
 
 Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
 local logins without it. The settings page says so when a device needs it.

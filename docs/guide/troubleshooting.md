@@ -9,20 +9,22 @@ devices' addresses by hand ([network](advanced/network.md)).
 It belongs to another account, usually someone who shared it with you. Add their account
 ([why](guide/accounts.md)).
 
-**"Local access is switched off for this device", or a device stopped working after a firmware update.**
+**"Local access is switched off for this device" (the normal version says "newer login method"), or a device stopped working after a firmware update.**
 Newer firmware only lets other apps in when the Tapo app allows it:
 
 1. In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. If it is on
    already, switch it **off and on again**. The device must be online while you do this.
-2. Wait a few minutes. Tapo Hub notices by itself, no restart needed.
+2. Wait: Tapo Hub notices by itself within a few minutes, no restart needed.
 3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
 
-Robot vacuums and a few other devices only offer the new login, whatever the switch says. They are not supported.
+While the switch is off, Tapo Hub tries the newer login. It was built from the Tapo app and hasn't been confirmed on a real device
+yet, so switching Third-Party Compatibility on is still the safe way.
 
-**"login refused": the device is mine and the password is right.**
+**"login refused", or "owner's account missing" although the device is mine and the password is right.**
 Try these in order:
 
-1. Check the password in the settings, including capital letters. Capitals in the e-mail don't matter.
+1. Check the password in the settings, including capital letters. The e-mail counts letter by
+   letter too, but Tapo Hub tries the usual spellings by itself.
 2. Switch Third-Party Compatibility off and on again, as above.
 3. Changed your TP-Link password lately? Some devices keep the old one. Remove the device in the Tapo app
    and add it again.
@@ -35,7 +37,7 @@ every local login, whatever you do (reported for a P115 with 1.4.8). Only a newe
 Update its firmware in the Tapo app (device → Settings → Firmware Update), and check that Third-Party
 Compatibility is on.
 
-**"This Kasa device has newer firmware that needs a login".**
+**"This Kasa device has newer firmware that needs a login" (the normal version: "device error undefined").**
 Kasa plugs, bulbs and power strips with newer firmware (seen on the HS300, KP115, KL125 and EP10) speak a mix of the old and
 the new protocol. Tapo Hub finds them but can't control them yet. It is on the
 [roadmap](https://github.com/pirates-killer/homebridge-tapo-hub/blob/main/ROADMAP.md).
@@ -70,9 +72,19 @@ right away. The hub must already be in Apple Home (or another Matter app) throug
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device
 moved. Check the log for `is not answering` and `is reachable again`.
 
-**A power strip or S112 is one tile that jumps back when I switch it.**
-Versions before 0.5 don't know devices with several relays. See
-[Relays, shutters and power strips](guide/relays.md).
+**"Its firmware uses an older login".**
+Look for a firmware update in the Tapo or Kasa app first. If there is none, tick *Allow the older login* below the device in the
+settings page. It is off because this login gives your TP-Link password to the device before the device has proved that it is
+real: something else on your network could pretend to be it. Use it only in a network you trust.
+
+**My button is on an H200 and nothing happens.**
+The H200 doesn't tell other programs about button presses. The Tapo app knows them through the cloud. An H100 does tell.
+
+**Tapo Hub found my door lock, but I can't lock or unlock it.**
+On purpose: it only shows the state. See [Supported devices](advanced/devices.md).
+
+**"No room for …: HomeKit allows 149 accessories on one bridge."**
+Untick what you don't need (*Devices* → *In Home*), or run a second Tapo Hub on another child bridge.
 
 **Cameras: "No usable ffmpeg" or "ffmpeg was not found".**
 Open the plugin settings: the **Cameras** section says what is wrong and, on a 64-bit Raspberry Pi, gives the
@@ -85,7 +97,7 @@ image instead of installing ffmpeg in the container. More camera problems: [Came
 
 **Cameras on a Raspberry Pi 5: ffmpeg "crashes when started (SIGSEGV)".**
 Older Homebridge images (seen with 1.2.0) came with a 32-bit ffmpeg, also in the 64-bit image, and that
-one can't run on a Pi 5. From 0.3.2 the settings page shows this and has the command to copy. By hand: install the current 64-bit one over it, in the Homebridge UI terminal:
+one can't run on a Pi 5. The settings page shows this and has the command to copy. By hand: install the current 64-bit one over it, in the Homebridge UI terminal:
 
 ```bash
 sudo curl -Lf# https://github.com/homebridge/ffmpeg-for-homebridge/releases/latest/download/ffmpeg-alpine-aarch64.tar.gz | sudo tar xzf - -C / --no-same-owner

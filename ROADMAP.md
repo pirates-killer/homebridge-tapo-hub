@@ -8,11 +8,10 @@
 | **0.3.0** | Cameras: live view, snapshots, motion and HomeKit Secure Video, using the camera's Camera Account (local, no cloud); one shared camera stream; password kept out of the process list | released 2026-12-20 (betas on the author's Homebridge since 2026-12-17: C200, iOS 27, Apple TV home hub) |
 | **0.3.3** | Logins: other spellings of the e-mail, clear reasons and advice when a device can't be used, devices picked up when Third-Party Compatibility is switched on | built, tested with simulated devices; not released yet |
 | **0.5.0** | Devices with several relays: S112 (two switches or a roller shutter), power strips, wall switches with several buttons; S110E; power per relay through Matter; relay log in betas; clear message for H.265 cameras | beta since 2026-12-25 (began as 0.4.0-beta.1); S112 switch mode confirmed by an owner (#10), power strips checked against recordings of real ones, the rest from the Tapo app and simulated devices |
-| next | Kasa devices with newer firmware (KLAP login around the old commands), Kasa power strips and light strips; brightness for dimmers | simulator first, "beta" until confirmed by a user |
-| later | Adaptive Lighting for bulbs | |
-| later, maybe | The newer TPAP login, for firmware without Third-Party Compatibility; H200 hub | |
-| later, maybe | Cameras: re-encode to the bitrate Home asks for (weak Wi-Fi, viewing away from home; Pi 5 ~25–55 % of a core). Privacy mode, night vision, pan/tilt and two-way talk are not planned (Apple Home has no controls for pan/tilt; the Tapo app does all of it) | |
-| later | Older firmware (AES login), light-strip effects, Homebridge "Verified" badge | |
+| **1.0.0** | All Tapo and Kasa devices that can be used on the home network: everything on a hub, H200, dimmers and two-part lamps, Adaptive Lighting, Kasa with newer firmware, strips and light strips, robot vacuums, chime, door locks (state only), camera privacy; the logins TPAP and (opt-in) AES | built 2026-12-25, not released; most models checked against recordings of real ones, see [Supported devices](docs/advanced/devices.md) |
+| later, maybe | Locking and unlocking doors, once owners have confirmed what the lock shows; TPAP on the H200; the bell button of wired doorbells | |
+| later, maybe | Cameras: re-encode to the bitrate Home asks for (weak Wi-Fi, viewing away from home; Pi 5 ~25–55 % of a core). Night vision, pan/tilt and two-way talk are not planned (Apple Home has no controls for pan/tilt; the Tapo app does all of it) | |
+| later | Light-strip effects as switches, Homebridge "Verified" badge | |
 
 ## Before the first public release (0.1.0)
 

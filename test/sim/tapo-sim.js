@@ -30,7 +30,8 @@ function certificate() {
 }
 
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes, vac, chime, tls = false }) {
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes, lock, vac, chime, tls = false }) {
+    this.lock = lock; // a door lock: its getDeviceRunningInfo
     this.vac = vac; // { status, battery }: a robot vacuum
     this.chime = chime;
     this.rings = [];
@@ -291,7 +292,10 @@ class TapoSim {
 
   answer({ method, params }) {
     switch (method) {
+      case 'getDeviceRunningInfo': return this.lock ? { error_code: 0, result: this.lock } : { error_code: -1002 };
+      case 'getDeviceInfo':
       case 'get_device_info':
+        if (Boolean(this.lock) !== (method === 'getDeviceInfo')) {return { error_code: -1002 };}
         return { error_code: 0, result: { ...this.state } };
       case 'component_nego':
         return { error_code: 0, result: { component_list: [{ id: 'device', ver_code: 2 }, ...(this.relays ? [{ id: 'child_device', ver_code: 2 }, { id: 'control_child', ver_code: 2 }] : [])] } };

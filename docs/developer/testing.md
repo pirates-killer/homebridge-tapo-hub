@@ -6,8 +6,15 @@ node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/login.js        # real Homebridge + devices with login troubles
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
 node test/e2e/relays.js        # real Homebridge + simulated S112s and a power strip (--log shows the relay log)
+node test/e2e/hub-devices.js   # everything that can sit on a hub
+node test/e2e/lights.js        # dimmers, two-part lamps, fan, Adaptive Lighting
+node test/e2e/kasa.js          # Kasa with old and new firmware, and one that gets its update meanwhile
+node test/e2e/more-devices.js  # vacuums, chime, locks, H200, the older login
 npm run lint
 ```
+
+The e2e tests use addresses such as 127.0.0.11 and the real discovery ports. If a Homebridge runs on the same computer,
+keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` (Linux).
 
 - `test/sim/tapo-sim.js` is a **device simulator**: a real KLAP server on 127.0.0.1 that behaves like a
   plug, a bulb or a hub with children, including button and motion logs. Tests use it with several
@@ -23,6 +30,9 @@ npm run lint
 - `test/e2e/matter-plug.js` starts Homebridge with Matter on for the bridge and a simulated P110 set to
   *Power in Apple Home*: the plug is registered on the Matter bridge, power and energy updates run and
   the energy counter is saved.
+- `test/sim/kasa-sim.js`, `test/sim/logins.js` (TPAP and AES) and `test/sim/camera-hub-sim.js` (H200) play the device's side of the other
+  protocols. They are written on their own and share no code with the plugin, so one mistake can't hide in both.
+- `test/tpap.test.js` also compares SPAKE2+ with the test numbers in RFC 9383.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.
 

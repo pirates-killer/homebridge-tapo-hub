@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0 (not released yet)
+Nearly every Tapo and Kasa device that can be used on the home network. **Most of it was not tested on a real device at home**: the
+[device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each one whether it is tested, checked
+against recordings of a real one, or built from what TP-Link's app does.
+- **On the hub**: door and window (T110), water leak (T300), temperature and humidity (T310, T315), presence, battery switches (S210,
+  S220) and radiator valves (KE100). A device added to the hub later appears without a restart. The hub's siren can be a switch.
+- **Hubs H200 and H500**: the same devices, without buttons (this hub doesn't hand out presses).
+- **Lights**: brightness for dimmers and dimmer plugs, both parts of an L730, Adaptive Lighting, the fan of a KS240.
+- **Kasa**: newer firmware that needs a login, power strips and double plugs one outlet per socket, dimmers, light strips. A device
+  that gets the new firmware keeps its place in Apple Home.
+- **Robot vacuums** (start, back to the dock, battery), the **D100C chime**, and **door locks**, which only show their state.
+- **Cameras**: the privacy mode as a switch, if you want it; wired doorbells with a Camera Account.
+- **Logins**: the newer login (TPAP), used while Third-Party Compatibility is off. The older one (AES) only for devices you allow it for,
+  because it gives them your password before they have proved that they are real.
+- HomeKit allows 149 accessories on one bridge; the log says so when they are used up.
+- New dependency: `@noble/curves`, for the newer login.
+
+Nothing changes for devices that are in Apple Home already: they keep their rooms and automations, and a dimmer that was an outlet stays one.
+
 ## 0.5.0 (not released yet)
 Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and tested the beta on a real one. There was no
 0.4.0: its beta grew into this version.

@@ -4,10 +4,12 @@ Tapo Hub is written from scratch. These projects documented how Tapo devices tal
 possible:
 
 - [mihai-dinculescu/tapo](https://github.com/mihai-dinculescu/tapo) (MIT): the KLAP protocol.
-- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo) (MIT): hub and camera requests.
+- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo) (MIT): hub and camera requests, the TPAP login.
 - [petretiandrea/plugp100](https://github.com/petretiandrea/plugp100) and
   [python-kasa](https://github.com/python-kasa/python-kasa): device behaviour (read only; no code
-  copied, both are GPL).
+  copied, both are GPL). python-kasa's recordings of real devices let us check most models; they are not part of this project.
+- [homebridge-kasa](https://www.npmjs.com/package/homebridge-kasa) (MIT): an independent implementation of the TPAP login to compare ours with.
+- [noble-curves](https://github.com/paulmillr/noble-curves) (MIT): the elliptic curve arithmetic, used as a dependency.
 - [homebridge-kasa-python](https://github.com/ZeliardM/homebridge-kasa-python): the plugin many of us
   came from.
 - Everyone who reported problems in detail to python-kasa and homebridge-kasa-python. Their reports showed us

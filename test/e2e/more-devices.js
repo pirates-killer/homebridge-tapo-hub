@@ -17,9 +17,11 @@ run('more devices E2E', async (t) => {
     new TapoSim({ ...ME, nickname: 'Allowed Plug', host: '127.0.0.14', encrypt: 'AES', aes: { version: 2 } }),
     new TapoSim({ ...ME, nickname: 'Not Allowed', model: 'P105', host: '127.0.0.15', encrypt: 'AES', aes: { version: 2 } }),
   ];
+  const lock = (n, i, lock_status, more) => new TapoSim({ ...ME, nickname: n, model: 'DL110', type: 'SMART.TAPOLOCK', host: `127.0.0.${i}`, meter: false, lock: { lock_status, door_status: 0, battery_percentage: 44, at_low_battery: false, ...more } });
+  sims.push(lock('Locked Door', 21, 0), lock('Open Door', 22, 1, { at_low_battery: true }), lock('Stuck Door', 23, 4), lock('New Door', 24, 2));
   const [robot, robot2, chime, allowed, not] = sims;
   for (const s of sims) {
-    delete s.state[s.vac || s.chime ? 'device_on' : ''];
+    delete s.state[s.vac || s.chime || s.lock ? 'device_on' : ''];
     await s.start();
     await s.startDiscovery();
   }
@@ -32,8 +34,8 @@ run('more devices E2E', async (t) => {
   ] }).start();
   await h200.startDiscovery();
   const hb = t.hb = await startHomebridge({ accounts: [ME], discoverySeconds: 30, pollSeconds: 1, hosts: [...sims, h200].map((s) => s.host), devices: [{ id: allowed.discoveryId, olderLogin: true }, { id: h200.discoveryId, alarm: true }] });
-  await until('all devices', async () => (await hb.accessories()).size >= 9, 20_000);
-  assert.deepEqual([...(await hb.accessories()).keys()].slice(1).sort(), ['Allowed Plug', 'Chime', 'Gate', 'Hall Motion', 'Hallway Alarm', 'New Robot', 'Robot', 'Yard Light']);
+  await until('all devices', async () => (await hb.accessories()).size >= 13, 20_000);
+  assert.deepEqual([...(await hb.accessories()).keys()].slice(1).sort(), ['Allowed Plug', 'Chime', 'Gate', 'Hall Motion', 'Hallway Alarm', 'Locked Door', 'New Door', 'New Robot', 'Open Door', 'Robot', 'Stuck Door', 'Yard Light']);
 
   // vacuum: start, pause seen, go on, back to its dock
   assert.equal(await hb.get('Robot', 'Switch', 'On'), 0);
@@ -55,6 +57,14 @@ run('more devices E2E', async (t) => {
   assert.equal(robot2.vac.status, 1);
   robot2.vac.error = 5;
   await until('the problem in the log', () => /New Robot: the vacuum reports a problem \(5\)/.test(hb.log));
+
+  // door locks: 0 is locked, 1 unlocked, stuck is jammed, and what isn't known is unknown; never a command
+  const states = {};
+  for (const n of ['Locked Door', 'Open Door', 'Stuck Door', 'New Door']) {states[n] = [await hb.get(n, 'LockMechanism', 'LockCurrentState'), await hb.get(n, 'LockMechanism', 'LockTargetState')];}
+  assert.deepEqual(states, { 'Locked Door': [1, 1], 'Open Door': [0, 0], 'Stuck Door': [2, 0], 'New Door': [3, 1] });
+  assert.deepEqual([await hb.get('Open Door', 'Battery', 'BatteryLevel'), await hb.get('Open Door', 'Battery', 'StatusLowBattery')], [44, 1]);
+  assert.notEqual(await hb.set('Locked Door', 'LockMechanism', { LockTargetState: 0 }), 'ok');
+  for (const s of sims.filter((x) => x.lock)) {assert.deepEqual([...new Set(s.requests.map((r) => r.method))].sort(), ['getDeviceInfo', 'getDeviceRunningInfo']);}
 
   // chime: rings once with the sound chosen in the app, and is off again
   assert.equal(await hb.set('Chime', 'Switch', { On: true }), 'ok');

@@ -33,7 +33,7 @@ hand.
 | Option | Default | What it does |
 |---|---|---|
 | `accounts` | — | TP-Link accounts: `email`, `password`, optional `name`. Each device is matched to its owner. |
-| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug or relay: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too). |
+| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug or relay: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too), `alarm` (hub: its siren as a switch), `olderLogin` (allow the older login for this device, [read this first](guide/troubleshooting.md)). |
 | `matterAllPlugs` | `false` | Every energy plug shows its power in Apple Home through Matter ([details](advanced/matter-power.md)). Needs `_bridge.matter.enabled`. |
 | `matterFastLane` | — | `enabled`, `port` (5560): dial turns straight from the hub ([details](advanced/matter-fast-lane.md)). |
 | `buttons` | — | Per S200 button: `id`, `turnButtons`, `rotate` (below). |
@@ -78,6 +78,7 @@ devices report themselves.
 | `cameras[].mac` | — | The camera this entry is for (MAC address, shown in the settings page). |
 | `cameras[].name` | `Tapo <model>` | Name in Apple Home. |
 | `cameras[].hidden` | `false` | Keep the camera out of Apple Home. |
+| `cameras[].privacy` | `false` | The camera's privacy mode as a switch ([details](guide/cameras.md)). |
 | `cameras[].motion` | `true` | Motion sensor from the camera's motion detection (ONVIF events). |
 | `cameras[].audio` | `true` | Sound in live view. |
 | `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |
