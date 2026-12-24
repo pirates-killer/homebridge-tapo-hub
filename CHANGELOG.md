@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 (not released yet)
+Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and tested the beta on a real one.
+- **Tapo S112**: its two relays are two switches in Apple Home, confirmed on a real S112 (firmware 1.4.1). In roller
+  mode it is a window covering with open, close and position, after the calibration in the Tapo app.
+- **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Wall switches with several
+  buttons: one switch per button. Until now these were a single tile that did nothing.
+- **Power and energy per relay** in Apple Home through Matter, for relays and sockets with a meter (S112 in switch
+  mode, P304M, P316M), chosen in *Power in Apple Home* like plugs.
+- **Not tested on a real device yet**: roller mode, power strips and wall switches with several buttons. They are built
+  from what the Tapo app does and tested with simulated devices. If you have one, please tell us how it goes.
+- The old single tile of such a device is replaced, so the new ones need their room and automations.
+- **Relay log**: `"relayLog": true` writes what these devices report and answer to the log, without names, ids or
+  addresses, so you can post it. Off in normal versions, on in betas.
+
+Coming from 0.4.0-beta.1: nothing to change; the relay log is now off unless you turn it on.
+
 ## 0.4.0-beta.1 (2026-12-25)
 **Beta. Nobody on the project owns these devices: built from what the Tapo app does and tested with simulated
 ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://github.com/vitva) in #10.

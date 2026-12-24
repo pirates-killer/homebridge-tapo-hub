@@ -4,9 +4,17 @@ Some Tapo devices hold more than one switch: the **S112** module, power strips s
 and wall switches with several buttons. Every relay or socket gets its own tile in Apple Home, with its
 own name, room and automations.
 
-> **Beta, and not tested on a real device yet.** Nobody on this project owns an S112 or a Tapo power strip.
-> This was built from what the Tapo app sends and tested with simulated devices. If you have one, please
-> [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also when it just works.
+**What is tested on a real device?** Nobody on this project owns these devices. Support was built from what the
+Tapo app sends and tested with simulated devices, then owners tell us how it goes:
+
+| Device | On a real one |
+|---|---|
+| S112 in switch mode | **works**: two switches and their on/off, and the device answers the energy requests. Confirmed by an owner (hardware 1.0, firmware 1.4.1, [#10](https://github.com/pirates-killer/homebridge-tapo-hub/issues/10)) |
+| S112 in roller mode | not tested yet |
+| Power strips | not tested yet |
+| Wall switches with several buttons | not tested yet |
+
+If you have one of the last three, please [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also when it just works.
 
 ## What you get
 
@@ -49,13 +57,15 @@ the normal version.
 
 ## Something doesn't work? The relay log
 
-Beta versions write extra lines to the Homebridge log for these devices, marked `[relay log]`: what the
+The relay log writes extra lines to the Homebridge log for these devices, marked `[relay log]`: what the
 device reports and how it answers each command. Names, ids, addresses and location are left out, so you can post the
 lines as they are.
 
-1. Switch the relay (or move the shutter) once in the Home app and once in the Tapo app.
-2. Copy the lines with `[relay log]` from the Homebridge log.
-3. [Open an issue](https://github.com/pirates-killer/homebridge-tapo-hub/issues) with those lines and say
+1. Turn it on: add `"relayLog": true` to the plugin's part of `config.json` ([all options](advanced/config.md)) and restart. In
+   beta versions it is already on.
+2. Switch the relay (or move the shutter) once in the Home app and once in the Tapo app.
+3. Copy the lines with `[relay log]` from the Homebridge log.
+4. [Open an issue](https://github.com/pirates-killer/homebridge-tapo-hub/issues) with those lines and say
    what you saw.
 
-In normal versions the log is off; `"relayLog": true` turns it on ([all options](advanced/config.md)).
+Afterwards, take the option out again (or set it to `false`).

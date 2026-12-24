@@ -39,7 +39,8 @@ An S112 can list relays and motor together: only those with `active_status` = `a
 `motor_target_pos` (0 closed … 100 open). It reports `motor_status`, `current_pos`, `target_pos` (the name differs
 from the one you write), `full_action_time` (> 0 once calibrated) and `motor_stuck`.
 Power per relay: `get_energy_usage`, `get_current_power` (W), `get_emeter_data` (`power_mw`); models answer
-different ones. Read from the Tapo app 3.23.114; the S112 part is not confirmed on a device yet.
+different ones. Read from the Tapo app 3.23.114. Confirmed on an S112 (firmware 1.4.1) in switch mode: the child list,
+switching and all three energy requests. Roller mode and power strips are not confirmed on a device yet.
 
 ## Hub children
 

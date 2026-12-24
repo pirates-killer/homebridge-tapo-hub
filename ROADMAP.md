@@ -6,7 +6,7 @@
 | 0.1.x | More hub sensors: T110 contact, T300 water leak, T310/T315 temperature + humidity; S210/S220 switches | simulator first, "beta" until confirmed by a user |
 | **0.2.0** | Matter fast lane for the dial; smooth dimming; plug power (W) and energy (kWh) in Apple Home through Matter (per plug or all); friendly setup with checklist, one-click Matter and the pairing QR on the page | released 2026-12-16 (betas on the author's Homebridge since 2026-12-15: 4 plugs, iOS 27) |
 | **0.3.0** | Cameras: live view, snapshots, motion and HomeKit Secure Video, using the camera's Camera Account (local, no cloud); one shared camera stream; password kept out of the process list | released 2026-12-20 (betas on the author's Homebridge since 2026-12-17: C200, iOS 27, Apple TV home hub) |
-| **0.4.0** | Devices with several relays: S112 (two switches or a roller shutter), power strips, wall switches with several buttons; power per relay through Matter; relay log in betas | beta: built from the Tapo app and simulated devices, waiting for owners to confirm (#10) |
+| **0.4.0** | Devices with several relays: S112 (two switches or a roller shutter), power strips, wall switches with several buttons; power per relay through Matter; relay log in betas | beta since 2026-12-25; S112 switch mode confirmed by an owner (#10), roller mode and power strips still from the Tapo app and simulated devices only |
 | later, maybe | Cameras: re-encode to the bitrate Home asks for (weak Wi-Fi, viewing away from home; Pi 5 ~25–55 % of a core). Privacy mode, night vision, pan/tilt and two-way talk are not planned (Apple Home has no controls for pan/tilt; the Tapo app does all of it) | |
 | later | Older firmware (AES login), light-strip effects, Homebridge "Verified" badge | |
 

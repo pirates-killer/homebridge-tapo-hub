@@ -7,8 +7,8 @@ The settings page tells you when a device uses another method.
 |---|---|---|---|
 | Plugs | P100, P105, P110, P115, P125… | Outlet, *In Use* from power (energy models); energy models can show watts and kWh in Apple Home through [Matter](advanced/matter-power.md) | tested: P110 |
 | Wall switches | S500, S505… | Outlet | untested |
-| Switch module | S112 | Two switches, or a window covering in roller mode ([more](guide/relays.md)) | **beta, untested** |
-| Power strips | P300, P304M, P306, P316M, P210M, P400M, TP25… | One outlet per socket ([more](guide/relays.md)) | **beta, untested** |
+| Switch module | S112 | Two switches, or a window covering in roller mode ([more](guide/relays.md)) | switch mode confirmed by an owner; roller mode untested |
+| Power strips | P300, P304M, P306, P316M, P210M, P400M, TP25… | One outlet per socket ([more](guide/relays.md)) | untested |
 | Bulbs | L510, L520, L530, L535… | Light: brightness, colour, white temperature | tested: L510E, L530E |
 | Light strips | L900, L920, L930 | Light (no effects) | untested |
 | Hubs | H100, H200 | — (hosts buttons and sensors) | tested: H100 |
