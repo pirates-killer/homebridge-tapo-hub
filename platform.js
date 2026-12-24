@@ -281,7 +281,7 @@ class TapoHubPlatform {
     let ok = false;
     try {
       // a box of relays: the relays have the state, the box itself only its name (read now and then)
-      const boxDue = dev.relays && Date.now() - dev.lastInfo > 5 * 60_000;
+      const boxDue = dev.relays && (this.handlers.has(dev.id) || Date.now() - dev.lastInfo > 5 * 60_000);
       const info = dev.relays && !boxDue ? dev.info : await dev.getInfo();
       if (!dev.relays || boxDue) {dev.lastInfo = Date.now();}
       if (!dev.ready) {
@@ -388,25 +388,31 @@ class TapoHubPlatform {
     const { Categories } = this.api.hap;
     const hkId = info.device_id || dev.id;
     let handler = null;
-    if ((dev.kind === 'plug' || dev.kind === 'switch') && mayHaveRelays(dev.rec, info)) {
+    if (['plug', 'switch', 'bulb'].includes(dev.kind) && mayHaveRelays(dev.rec, info)) {
       dev.ready = false; // tried again when the relays can't be read
       dev.relayBox = dev.relayBox || new RelayBox(this, dev);
       const isBox = await dev.relayBox.setup(info);
       dev.ready = true;
       if (isBox) {
         dev.relays = dev.relayBox;
+        if (dev.kind === 'bulb' && this.cached.has(this.uuid(hkId))) { // see RelayBox.cleanUp
+          this.handlers.set(dev.id, new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info));
+        }
         return;
       }
     }
+    const dimmer = (dev.kind === 'plug' || dev.kind === 'switch') && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
     // a switch only when it has a meter (S110E): the power readings are all it gains there
-    if ((dev.kind === 'plug' || (dev.kind === 'switch' && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
+    if (!dimmer && (dev.kind === 'plug' || (dev.kind === 'switch' && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
       const ok = await this.setupMatterPlug(dev, info, { name, hkId });
       if (ok && !o.keepHomeKit) {
         this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');
         return;
       }
     }
-    if (dev.kind === 'plug' || dev.kind === 'kasa-plug' || dev.kind === 'switch') {
+    if (dimmer) {
+      handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
+    } else if (dev.kind === 'plug' || dev.kind === 'kasa-plug' || dev.kind === 'switch') {
       handler = new PlugAccessory(this, this.accessoryFor(hkId, name, Categories.OUTLET), dev);
     } else if (dev.kind === 'bulb' || dev.kind === 'kasa-bulb') {
       handler = new BulbAccessory(this, this.accessoryFor(hkId, name, Categories.LIGHTBULB), dev, info);
@@ -426,6 +432,21 @@ class TapoHubPlatform {
         this.log.debug(`${name}: account ${this.accounts[dev.accountIndex].name}`);
       }
     }
+  }
+
+  /**
+   * Dimmers (S505D, P135 …) are lights with a brightness. Before 1.0 they were outlets: one that is in Home as
+   * an outlet stays that way, because changing it would break its automations, until its owner adds it again.
+   */
+  dimmerAsLight(dev, hkId, name) {
+    if (this.overrides.get(dev.id)?.matter === true) {return false;} // chosen as a power reading
+    const acc = this.cached.get(this.uuid(hkId));
+    if (!acc || !acc.getService(this.api.hap.Service.Outlet)) {
+      this.dropMatter((ctx) => ctx.deviceId === dev.id);
+      return true;
+    }
+    this.log.info(`${name} is a dimmer, and in Home as an outlet from an older version. For a light with brightness: untick "In Home" in the plugin settings, save, restart, then tick it again (its room and automations have to be set again).`);
+    return false;
   }
 
   /** Whether a switch measures power. Only a clear answer counts; after a network problem it is asked again. */

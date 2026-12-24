@@ -90,6 +90,10 @@ class TapoSim {
   }
 
   setRelay(r, p) {
+    if (/^light\.|sub-(dimmer|fan)$/.test(r.category)) { // lamps, dimmers and fans take everything they have
+      Object.assign(r, p);
+      return 0;
+    }
     if (!/sub-motor/.test(r.category)) {
       if (p.device_on === undefined) {return -1008;}
       r.device_on = p.device_on;

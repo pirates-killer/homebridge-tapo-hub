@@ -121,8 +121,8 @@
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', blind: 'Roller shutter' };
-  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'plug', 'switch', 'blind'];
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, disabled) {
     return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });

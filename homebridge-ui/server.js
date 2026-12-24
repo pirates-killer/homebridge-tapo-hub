@@ -230,7 +230,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       d.name = info.nickname || d.name;
       d.on = info.device_on;
       if (dev.accountIndex !== null && dev.accountIndex >= 0) {d.account = accounts[dev.accountIndex].email;}
-      if ((kind === 'plug' || kind === 'switch') && mayHaveRelays(rec, info)) {
+      if (['plug', 'switch', 'bulb'].includes(kind) && mayHaveRelays(rec, info)) {
         const all = await dev.getChildren().catch((err) => {
           if (typeof info.device_on === 'boolean') {return [];}
           throw err;
@@ -246,7 +246,8 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
         }
       }
       // a single relay with a meter (S110E) can show its power in Apple Home like a plug
-      if (kind === 'switch' && !d.relays) {d.energy = await dev.getEnergy().then((e) => e.watts !== null || e.todayWh !== null, () => false);}
+      if (['plug', 'switch'].includes(kind) && typeof info.brightness === 'number') {d.kind = 'dimmer';}
+      if (d.kind === 'switch' && !d.relays) {d.energy = await dev.getEnergy().then((e) => e.watts !== null || e.todayWh !== null, () => false);}
       if (kind === 'hub') {
         this.devices.set(rec.id, dev);
         d.children = (await dev.getChildren()).map((c) => ({
