@@ -29,13 +29,15 @@ TP-Link.
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
 - **Plug power in Apple Home** *(Matter)*: live watts on the tile (iOS 27+) and the Energy view
   (iOS 27.3+), one tick per plug or for all of them.
+- **S112 relays, roller shutters and power strips** <span class="badge beta">beta 0.5.0</span> (P304M, P316M…): every relay or socket on its own
+  ([more, and what is tested](guide/relays.md)).
 - **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
-- **Hub H100/H200**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
+- **Hub H100**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
   The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.
 - **Cameras** (C100, C200, C210, C310, TC60…): live view with sound, snapshots, motion and
   **HomeKit Secure Video**, all local through the camera's Camera Account. Video is passed through
   untouched, so even a Raspberry Pi barely notices.
-- **Older Kasa devices** (HS, KP, KL…): on/off, brightness, colour; no login needed.
+- **Older Kasa devices** (HS, KP, KL… with firmware that needs no login): on/off, brightness, colour.
 - **Several accounts**: devices someone shares with you (a partner, family) work too.
 - **Never gives up**: a device that drops off Wi-Fi is retried until it is back, and found again if
   its address changes.

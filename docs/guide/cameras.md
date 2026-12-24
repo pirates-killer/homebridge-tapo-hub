@@ -40,7 +40,7 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
 
 - The plugin finds cameras with ONVIF (on by default on Tapo cameras) and follows them by MAC address,
   so a new IP address from the router is no problem.
-- **Live view copies the camera's video as it is** (H.264), no re-encoding. That keeps the CPU load tiny,
+- **Live view copies the camera's video as it is** (H.264, also in 2K; H.265 is not possible in Apple Home), no re-encoding. That keeps the CPU load tiny,
   even on a Raspberry Pi (which has no H.264 encoder). Only the sound is converted, which costs very little.
 - Needs **ffmpeg**. The official Homebridge Raspberry Pi image and the Docker image include one that
   can do everything (sound needs `libfdk_aac` or `libopus`). Elsewhere install ffmpeg, or set its path
@@ -66,6 +66,8 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 
 1. In the Home app: camera → settings → *Recording Options* → **Stream & Allow Recording**
    (for *when anyone is home* and/or *when nobody is home*).
+   **No *Recording Options* there? Restart your iPhone.** The Home app can keep an old picture of a camera,
+   for example when it was added before ffmpeg worked. Still missing: check that you have a home hub and iCloud+.
 2. That's it: when the camera reports motion, the home hub gets the recording, starting **4 seconds before**
    the motion.
 
@@ -94,4 +96,8 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 | *No usable ffmpeg* in the log, or *no video: ffmpeg problem* in the settings | The settings page (*Cameras*) says what is wrong and shows how to fix it. *Crashes when started*: an old or damaged ffmpeg, or one for another computer; install a current one ([Raspberry Pi 5: the command](guide/troubleshooting.md)). Test it in the Homebridge terminal: `ffmpeg -version`. |
 | *not answering (socket hang up)* again and again, but the camera works in the Tapo app | Update to 0.3.1 or newer: some cameras (reported for a C110) close the connection when there is no motion to report, and older versions took that for a failure. |
 | Live view stutters or freezes for a moment | Usually Wi-Fi between the router and the **phone**. Put the phone on 5 GHz: if it is on a 2.4 GHz (IoT) network, the video crosses the same crowded 2.4 GHz channel twice (camera → router → phone). With debug logging on, the log shows what the phone reports every 10 s: packets lost, jitter and "picture-lost requests". |
+| *Recording Options* is missing in the Home app, or recordings don't show on one phone | Restart that iPhone. It solved both cases we know of. |
+| <span class="badge beta">beta 0.5.0</span> *the camera sends H.265 video* in the log, or *no video: H.265* in the settings. In the normal version: *no video from the camera*, again and again | Apple Home needs H.264. Choose a lower video quality for the camera in the Tapo app (for example 1080p instead of 2K or 4K). The plugin tries again every 10 minutes, or restart it. |
+| A 2K or 3K camera shows no picture in the Home app, although the log has no error | Choose 1080p for it in the Tapo app and [tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues) the model: these haven't been confirmed yet. |
+| Nothing works on a camera with new firmware, although the Camera Account is right | In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. Some firmware closes the camera's video port; look for an update of the camera too. |
 | No motion in Apple Home | Motion detection must be on for the camera in the Tapo app (camera → *Detection & Alerts* → *Motion Detection*); the camera only reports motion when it is. |
