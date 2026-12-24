@@ -43,12 +43,12 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 |---|---|
 | Plugs P100/P105/P110/P115/P125… | on/off, In Use from power (energy models); watts and kWh in Apple Home through Matter |
 | Bulbs and strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
-| Hubs H100/H200 | S200B/S200D buttons (press, double press, dial), T100 motion |
-| Kasa (older, no login) HS1xx/KP1xx/KL1xx… | on/off, brightness, colour |
+| Hub H100 (not the H200) | S200B/S200D buttons (press, double press, dial), T100 motion |
+| Kasa HS1xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
 | Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
-Devices must use local "KLAP" login (all current firmware). Keep **Tapo app → Me → Third-Party
-Services → Third-Party Compatibility** switched on.
+Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
+local logins without it. The settings page says so when a device needs it.
 
 ## Switching from homebridge-kasa-python
 

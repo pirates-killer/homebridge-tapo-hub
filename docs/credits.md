@@ -10,6 +10,8 @@ possible:
   copied, both are GPL).
 - [homebridge-kasa-python](https://github.com/ZeliardM/homebridge-kasa-python): the plugin many of us
   came from.
+- Everyone who reported problems in detail to python-kasa and homebridge-kasa-python. Their reports showed us
+  which logins and answers real devices use, and led to most of version 0.3.3.
 - The [Homebridge](https://homebridge.io) team.
 
 People who made the plugin better with their reports:

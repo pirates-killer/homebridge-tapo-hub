@@ -9,11 +9,40 @@ devices' addresses by hand ([network](advanced/network.md)).
 It belongs to another account, usually someone who shared it with you. Add their account
 ([why](guide/accounts.md)).
 
-**A device logs in but stops working after a Tapo app update.**
-In the Tapo app check **Me → Third-Party Services → Third-Party Compatibility** is on.
+**"Local access is switched off for this device", or a device stopped working after a firmware update.**
+Newer firmware only lets other apps in when the Tapo app allows it:
 
-**"not supported yet: older login method".**
-The device runs older firmware. Update it in the Tapo app (device → Settings → Firmware Update).
+1. In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. If it is on
+   already, switch it **off and on again**. The device must be online while you do this.
+2. Wait a few minutes. Tapo Hub notices by itself, no restart needed.
+3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
+
+Robot vacuums and a few other devices only offer the new login, whatever the switch says. They are not supported.
+
+**"login refused": the device is mine and the password is right.**
+Try these in order:
+
+1. Check the password in the settings, including capital letters. Capitals in the e-mail don't matter.
+2. Switch Third-Party Compatibility off and on again, as above.
+3. Changed your TP-Link password lately? Some devices keep the old one. Remove the device in the Tapo app
+   and add it again.
+
+After a refused login, Tapo Hub tries again every 10 minutes; restart it to try right away. Some firmware refuses
+every local login, whatever you do (reported for a P115 with 1.4.8). Only a newer firmware helps there; please
+[tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues) the model and firmware version.
+
+**"This device uses an older login method".**
+Update its firmware in the Tapo app (device → Settings → Firmware Update), and check that Third-Party
+Compatibility is on.
+
+**"This Kasa device has newer firmware that needs a login".**
+Kasa plugs, bulbs and power strips with newer firmware (seen on the HS300, KP115, KL125 and EP10) speak a mix of the old and
+the new protocol. Tapo Hub finds them but can't control them yet. It is on the
+[roadmap](https://github.com/pirates-killer/homebridge-tapo-hub/blob/main/ROADMAP.md).
+
+**My H200 hub is not supported.**
+It uses another login than the H100, and nobody has found a way to read S200 button presses from it
+locally yet. Use an H100 for buttons and T100 motion sensors.
 
 **A button reacts late.**
 Lower *Buttons: check every* in Advanced (minimum 150 ms). Each check is one short request to the hub.

@@ -4,11 +4,10 @@
 import { HomebridgePluginUiServer } from '@homebridge/plugin-ui-utils';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import crypto from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const { discover } = require('../lib/discovery');
-const { createDevice, kindOf, unsupportedReason } = require('../lib/device');
+const { createDevice, kindOf, ownerIndex, unsupportedReason } = require('../lib/device');
 const { HubWatcher } = require('../lib/hubwatch');
 const { HomeKitRemote } = require('../lib/homekit-remote');
 const { findKasa, migrateConfig } = require('../lib/migrate');
@@ -19,7 +18,6 @@ const { installCommand } = require('../lib/camera/ffmpeg-fix');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const md5Upper = (s) => crypto.createHash('md5').update(String(s)).digest('hex').toUpperCase();
 const cleanCam = (accounts) => (accounts || []).filter((a) => a && a.username && a.password)
   .map((a) => ({ name: a.name || a.username, username: String(a.username).trim(), password: String(a.password) }));
 const clean = (accounts) => (accounts || []).filter((a) => a && a.email && a.password)
@@ -211,7 +209,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
 
   async describe(rec, accounts) {
     const kind = kindOf(rec);
-    const ownerAccount = rec.owner ? accounts.find((a) => md5Upper(a.email) === rec.owner) : null;
+    const ownerAccount = accounts[ownerIndex(rec, accounts)];
     const d = {
       id: rec.id, ip: rec.ip, mac: rec.mac, model: rec.model, family: rec.family, protocol: rec.protocol, kind,
       name: rec.name || null, account: ownerAccount ? ownerAccount.email : null, status: 'ok', children: [],
@@ -239,8 +237,9 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
         }));
       }
     } catch (err) {
-      d.status = err.code === 'NO_ACCOUNT' ? 'no-account' : 'error';
-      d.error = err.message;
+      const why = unsupportedReason(rec);
+      d.status = why ? 'unsupported' : { NO_ACCOUNT: 'no-account', WRONG_LOGIN: 'login', REFUSED: 'login' }[err.code] || 'error';
+      d.error = why || err.message;
     }
     return d;
   }

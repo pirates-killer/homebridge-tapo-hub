@@ -18,6 +18,7 @@
   .th-list th { font-weight: 600; font-size: .8rem; opacity: .7; border-top: 0; text-align: left; }
   .th-list td.th-r { text-align: right; white-space: nowrap; }
   .th-list tr.th-child td:first-child { padding-left: 1.6rem; }
+  .th-list tr.th-why td { border-top: 0; padding-top: 0; font-size: .85rem; }
   .th-badge { display: inline-block; font-size: .75rem; padding: .05rem .45rem; border-radius: 1rem; border: 1px solid rgba(127, 127, 127, .4); margin-left: .25rem; white-space: nowrap; }
   .th-badge.ok { border-color: #28a745; color: #28a745; }
   .th-badge.bad { border-color: #dc3545; color: #dc3545; }
@@ -54,6 +55,7 @@
     .th-list td.th-wide { flex-basis: 100%; }
     .th-list td:empty { display: none; }
     .th-list tr.th-child { padding-left: 1rem; }
+    .th-list tr.th-why { border-top: 0; padding-top: 0; }
     .th-list tr.th-child td:first-child { padding-left: 0; }
     .th-row > .th-grow, .th-row > .th-field { flex: 1 1 100%; }
     .th-row > .th-field input.form-control[type=number] { width: 100% !important; }
@@ -122,7 +124,7 @@
   <div id="th-a-result" class="th-result"></div>
 </div>
 
-<div class="th-card">
+<div class="th-card" id="th-dev-card">
   <h5 id="th-s-devices">2. Devices <span class="th-badge" id="th-dev-count"></span></h5>
   <div class="th-hint">Everything found on your network. Untick a device to keep it out of the Home app.</div>
   <div class="th-row"><button id="th-find" class="btn btn-primary">Find devices on my network</button><span id="th-find-state" class="th-muted"></span></div>
