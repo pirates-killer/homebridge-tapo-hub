@@ -26,6 +26,7 @@ const { version } = require('./package.json');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
+const MAX_ACCESSORIES = 149; // plus the bridge itself: HomeKit's limit
 
 class TapoHubPlatform {
   constructor(log, config, api) {
@@ -348,13 +349,14 @@ class TapoHubPlatform {
       const n = (this.failures.get(dev.id) || 0) + 1;
       this.failures.set(dev.id, n);
       const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || [])].forEach((h) => h && h.setReachable(false));
-      if (['NO_ACCOUNT', 'WRONG_LOGIN'].includes(err.code)) {
+      if (['NO_ACCOUNT', 'WRONG_LOGIN', 'BRIDGE_FULL'].includes(err.code)) {
         // the owner has to do something first: no point in asking every few seconds
         if (!dev.refused) {
           dev.refused = true;
           this.log.warn(`${this.label(dev)}: ${err.message}.`);
           away();
         }
+        if (err.code === 'BRIDGE_FULL') {dev.ready = false;}
         this.schedule(dev, 10 * 60_000);
         return;
       }
@@ -385,6 +387,9 @@ class TapoHubPlatform {
   accessoryFor(deviceId, name, category, parentId) {
     const uuid = this.uuid(deviceId);
     let acc = this.cached.get(uuid);
+    if (!acc && this.cached.size >= MAX_ACCESSORIES) {
+      throw Object.assign(new Error(`no room for "${name}": HomeKit allows ${MAX_ACCESSORIES} accessories on one bridge. Untick some in the plugin settings (In Home)`), { code: 'BRIDGE_FULL' });
+    }
     if (!acc) {
       acc = new this.api.platformAccessory(name, uuid, category);
       acc.context.deviceId = deviceId;
