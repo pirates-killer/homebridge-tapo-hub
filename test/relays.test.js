@@ -1,7 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { TapoDevice, KasaDevice } = require('../lib/device');
+const { TapoDevice, KasaDevice, createDevice } = require('../lib/device');
+const { KasaSim } = require('./sim/kasa-sim');
 const { relayKind, usedRelays, relayNames, mayHaveRelays, Relay } = require('../lib/relays');
 const { sanitize, changes, isBeta } = require('../lib/relay-log');
 const { BlindAccessory } = require('../accessories/relay');
@@ -129,8 +130,29 @@ test('relays: long lists come in pages', async () => {
   }
 });
 
-test('relays: Kasa devices are not touched', () => {
-  assert.strictEqual(typeof new KasaDevice({ id: 'x', ip: '127.0.0.1', family: 'kasa', type: 'IOT.SMARTPLUGSWITCH', model: 'HS300' }).childCall, 'undefined');
+test('Kasa: commands and errors, on old and new firmware', async () => {
+  const strip = new KasaSim({ ...ME, model: 'HS300', alias: 'Desk', watts: 12.5, totalWh: 900, sysinfo: { children: [{ id: '00', alias: 'Lamp', state: 1 }, { id: '01', alias: 'Fan', state: 0 }] } });
+  await strip.start();
+  try {
+    const d = createDevice({ id: 'x', ip: '127.0.0.1', port: strip.port, protocol: 'klap', family: 'tapo', type: 'IOT.SMARTPLUGSWITCH', model: 'HS300' }, { accounts: [ME] });
+    assert.ok(d instanceof KasaDevice, 'Kasa by its type, also when Tapo discovery found it');
+    const kids = await d.getChildren();
+    assert.deepStrictEqual(kids.map((c) => [c.device_id, c.nickname, c.device_on, c.position]), [[`${strip.sys.deviceId}00`, 'Lamp', true, 1], [`${strip.sys.deviceId}01`, 'Fan', false, 2]]);
+    await d.childCall(kids[1].device_id, [{ method: 'set_device_info', params: { device_on: true } }]);
+    assert.deepStrictEqual(strip.commands.at(-1), { context: { child_ids: ['01'] }, system: { set_relay_state: { state: 1 } } });
+    assert.deepStrictEqual(strip.sys.children.map((c) => c.state), [1, 1]);
+    const e = await new Relay(d, kids[0], 'plug').getEnergy();
+    assert.deepStrictEqual(e, { watts: 12.5, todayWh: 900, monthWh: 900 });
+    await assert.rejects(d.childCall('nope', [{ method: 'set_device_info', params: { device_on: true } }]), (x) => x.code === -1);
+    strip.sys.children.pop();
+    await assert.rejects(d.childCall(kids[1].device_id, [{ method: 'set_device_info', params: { device_on: true } }]), (x) => x.code === -14, 'the device\'s own error, not silence');
+    await assert.rejects(d.setInfo({ brightness: 5 }).then(() => d.command({ 'smartlife.iot.dimmer': { set_brightness: { brightness: 5 } } })), /module not support/);
+  } finally {
+    await strip.stop();
+  }
+  const plug = new KasaDevice({ id: 'y', ip: '127.0.0.1', family: 'kasa', type: 'IOT.SMARTPLUGSWITCH', model: 'HS110' });
+  plug.send = async () => ({ emeter: { get_realtime: { power: 0.928511, total: 55.139, err_code: 0 } } });
+  assert.deepStrictEqual(await plug.getEnergy(), { watts: 0.928511, todayWh: 55139, monthWh: 55139 }, 'the first HS110 counts in W and kWh');
 });
 
 // ---- roller shutter: the HomeKit side, with a stand-in for hap

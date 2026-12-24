@@ -132,7 +132,9 @@ test('reasons: each device that can\'t be used gets the advice that helps', () =
   assert.match(why({ device_type: 'SMART.TAPOHUB', device_model: 'H100(EU)', mgt_encrypt_schm: { ...TPAP, is_support_https: true } }), /Third-Party Compatibility on\./);
   assert.match(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: TPAP }), /Third-Party Compatibility on\./);
   assert.match(why({ device_type: 'SMART.KASASWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'AES' } }), /older login method/);
-  assert.match(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS300(US)', mgt_encrypt_schm: { ...KLAP, new_klap: 1 } }), /Kasa device has newer firmware/);
+  assert.equal(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS300(US)', mgt_encrypt_schm: { ...KLAP, new_klap: 1 } }), null);
+  assert.match(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: TPAP }), /Third-Party Compatibility on\./);
+  assert.match(why({ device_type: 'IOT.ROUTER', device_model: 'SR20(US)', mgt_encrypt_schm: KLAP }), /not supported/);
   assert.match(why({ device_type: 'SMART.IPCAMERA', device_model: 'C200', encrypt_type: ['4'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
   assert.equal(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P110(UK)', mgt_encrypt_schm: KLAP }), null);
   assert.equal(why({ device_type: 'SMART.KASASWITCH', device_model: 'KS225(US)', mgt_encrypt_schm: KLAP }), null);
@@ -224,18 +226,5 @@ test('platform: a refused login is said once, shows No Response, and clears when
     assert.deepEqual(seen, [false, true]);
     await p.poll(dev);
     assert.equal(p.lines.length, 2);
-  });
-});
-
-test('platform: a Kasa device with new firmware gets one clear line and no endless searching', async () => {
-  await withSim({ type: 'IOT.SMARTPLUGSWITCH' }, async (sim) => {
-    sim.answer = () => ({ err_code: -1, err_msg: 'module not support' });
-    const p = platform();
-    const dev = createDevice({ id: 'x', ip: '127.0.0.1', port: sim.port, protocol: 'klap', family: 'tapo', model: 'HS300', type: 'IOT.SMARTPLUGSWITCH' }, { accounts: [ME] });
-    for (let i = 0; i < 4; i++) {await p.poll(dev);}
-    assert.equal(p.lines.length, 1);
-    assert.match(p.lines[0], /newer firmware/);
-    assert.equal(p.searches, undefined);
-    assert.equal(p.scheduled.at(-1)[1], 600_000);
   });
 });

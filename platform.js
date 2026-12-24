@@ -5,8 +5,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { discover } = require('./lib/discovery');
-const { createDevice, kindOf, unsupportedReason } = require('./lib/device');
+const { createDevice, kindOf, isKasa, unsupportedReason } = require('./lib/device');
 const { HubWatcher } = require('./lib/hubwatch');
 const { HomeKitRemote } = require('./lib/homekit-remote');
 const { createRotation } = require('./lib/rotation');
@@ -54,6 +55,11 @@ class TapoHubPlatform {
     this.pollMs = Math.max(1, Number(this.config.pollSeconds) || 3) * 1000;
     this.buttonPollMs = Math.max(150, Number(this.config.buttonPollMs) || 400);
     this.overrides = new Map((this.config.devices || []).filter((d) => d && d.id).map((d) => [d.id, d]));
+    // a Kasa device is found by its own id on old firmware, and by the MD5 of it after an update: same settings
+    for (const [id, o] of [...this.overrides]) {
+      const alias = crypto.createHash('md5').update(id).digest('hex');
+      if (/^[0-9A-F]{40}$/i.test(id) && !this.overrides.has(alias)) {this.overrides.set(alias, o);}
+    }
     this.buttonCfg = new Map((this.config.buttons || []).filter((b) => b && b.id).map((b) => [b.id, b]));
     this.cacheFile = path.join(api.user.storagePath(), 'tapo-hub', 'devices.json');
     this.remote = new HomeKitRemote({
@@ -235,6 +241,7 @@ class TapoHubPlatform {
       if (before || !dev.supported) {return dev;}
       this.log.info(`${this.label(dev)} can be used now.`); // its login method changed, see TapoDevice.update
     } else {
+      if (isKasa(rec) && !this.replaceTwin(rec)) {return null;}
       dev = createDevice(rec, { accounts: this.accounts });
       this.devices.set(rec.id, dev);
     }
@@ -251,6 +258,22 @@ class TapoHubPlatform {
     return dev;
   }
 
+  /**
+   * A Kasa device that got newer firmware is found again under another id (and login). The old one is
+   * dropped, unless it still works; the accessory stays the same, it belongs to the device's own id.
+   */
+  replaceTwin(rec) {
+    const twin = rec.mac && [...this.devices.values()].find((d) => d.id !== rec.id && isKasa(d.rec) && d.rec.mac === rec.mac);
+    if (!twin) {return true;}
+    if (twin.ready && !(this.failures.get(twin.id) >= 2)) {return false;}
+    clearTimeout(this.loops.get(twin.id));
+    twin.retired = true;
+    for (const id of [twin.id, ...(twin.relays ? twin.relays.relays.keys() : [])]) {this.handlers.delete(id);}
+    this.devices.delete(twin.id);
+    this.log.info(`${this.label(twin)} has new firmware or a new login method; it keeps its place in Home.`);
+    return true;
+  }
+
   tapoDevice(id) {
     return this.devices.get(id);
   }
@@ -259,7 +282,7 @@ class TapoHubPlatform {
 
   schedule(dev, ms) {
     clearTimeout(this.loops.get(dev.id));
-    if (this.stopped) {return;}
+    if (this.stopped || dev.retired) {return;}
     this.loops.set(dev.id, setTimeout(() => this.poll(dev), ms));
   }
 
@@ -335,15 +358,10 @@ class TapoHubPlatform {
         this.schedule(dev, 10 * 60_000);
         return;
       }
-      const unusable = unsupportedReason(dev.rec);
-      const why = unusable || (err.code === 'REFUSED' ? `${err.message}.` : null);
+      const why = unsupportedReason(dev.rec) || (err.code === 'REFUSED' ? `${err.message}.` : null);
       if (n === 2) {
         this.log.warn(why ? `${this.label(dev)}: ${why}` : `${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
         away();
-      }
-      if (n >= 2 && unusable && !dev.ready && dev.rec.protocol === 'klap') {
-        this.schedule(dev, 10 * 60_000); // found, but not one we can use (yet)
-        return;
       }
       if (n >= 2) {this.requestRediscovery();}
     }
@@ -388,7 +406,7 @@ class TapoHubPlatform {
     const { Categories } = this.api.hap;
     const hkId = info.device_id || dev.id;
     let handler = null;
-    if (['plug', 'switch', 'bulb'].includes(dev.kind) && mayHaveRelays(dev.rec, info)) {
+    if (['plug', 'switch', 'bulb', 'kasa-plug'].includes(dev.kind) && mayHaveRelays(dev.rec, info)) {
       dev.ready = false; // tried again when the relays can't be read
       dev.relayBox = dev.relayBox || new RelayBox(this, dev);
       const isBox = await dev.relayBox.setup(info);
@@ -401,9 +419,9 @@ class TapoHubPlatform {
         return;
       }
     }
-    const dimmer = (dev.kind === 'plug' || dev.kind === 'switch') && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
-    // a switch only when it has a meter (S110E): the power readings are all it gains there
-    if (!dimmer && (dev.kind === 'plug' || (dev.kind === 'switch' && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
+    const dimmer = ['plug', 'switch', 'kasa-plug'].includes(dev.kind) && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
+    // switches and Kasa plugs only when they have a meter: the power readings are all it gains there
+    if (!dimmer && (dev.kind === 'plug' || (['switch', 'kasa-plug'].includes(dev.kind) && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
       const ok = await this.setupMatterPlug(dev, info, { name, hkId });
       if (ok && !o.keepHomeKit) {
         this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');

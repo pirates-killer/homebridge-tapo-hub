@@ -1,5 +1,6 @@
 'use strict';
 const { BaseAccessory, WriteMerger } = require('./base');
+const { isKasa } = require('../lib/device');
 
 const kelvinToMired = (k) => Math.round(1e6 / k);
 const miredToKelvin = (m) => Math.round(1e6 / m);
@@ -15,10 +16,10 @@ class BulbAccessory extends BaseAccessory {
   constructor(platform, accessory, device, info) {
     super(platform, accessory, device);
     const { Service, Characteristic } = this.hap;
-    const kasa = device.rec.family === 'kasa';
+    const kasa = isKasa(device.rec);
     this.hasColor = kasa ? Boolean(info.is_color) : info.hue !== undefined && !/_cct$/.test(info.category || ''); // white half of an L730
     this.hasBrightness = info.brightness !== undefined;
-    const range = Array.isArray(info.color_temp_range) && info.color_temp_range[0] ? info.color_temp_range : (kasa ? [2500, 9000] : [2500, 6500]);
+    const range = Array.isArray(info.color_temp_range) && info.color_temp_range[0] ? info.color_temp_range : [2500, 6500];
     this.kRange = range;
     // some report a "range" of one value: an L510 is always 2700 K, an L900 mixes its white from colours
     this.hasTemp = range[0] < range[1] && (kasa ? Boolean(info.is_variable_color_temp) : info.color_temp !== undefined || Array.isArray(info.color_temp_range));
@@ -77,7 +78,7 @@ class BulbAccessory extends BaseAccessory {
       if (Object.keys(params).length === 1 && !this.state.on) {return;} // off: see update()
     }
     if (this.adapting && params.device_on && this.wantK && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
-    if (this.device.rec.family === 'kasa' && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
+    if (isKasa(this.device.rec) && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
     try {
       await this.device.setInfo(params);
     } catch (err) {

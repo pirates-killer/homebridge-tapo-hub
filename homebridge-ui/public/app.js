@@ -139,7 +139,7 @@
         h('td', { class: 'th-name' }, d.name || d.model),
         h('td', {}, `${KIND[d.kind] || d.kind} · ${d.model}`),
         h('td', { class: 'th-muted' }, d.ip),
-        h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
+        h('td', {}, d.protocol === 'xor' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
         h('td', { class: 'th-wide' }, (STATUS[d.status] || STATUS.error)(d)),
         h('td', { class: 'th-r' }, d.kind === 'hub' ? d.status === 'ok' && h('label', { class: 'th-muted', title: 'Show the hub\'s siren as a switch in the Home app' }, 'Alarm ', h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) })) : inHome(d.id, !usable))));
       if (d.error && ['login', 'unsupported'].includes(d.status)) {
