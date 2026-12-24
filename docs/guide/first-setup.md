@@ -32,6 +32,7 @@ status:
 | **ready** | Works. It will appear in the Home app. |
 | **owner's account missing** | The device belongs to an account that isn't in step 1. Add that account. |
 | **login refused** | The device is yours, but refuses the login. The line below says what to do. |
+| **needs your OK** | Old firmware with a login that is less safe. The line below explains it; tick the box only in a network you trust. |
 | **not supported yet** | The line below says why (for example local access is switched off) and what to do. |
 
 Untick **In Home** for anything you don't want in the Home app.

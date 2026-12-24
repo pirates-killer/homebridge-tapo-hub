@@ -80,4 +80,5 @@ Both with older firmware (no login) and newer firmware (your TP-Link account).
 If a login doesn't work, switch Third-Party Compatibility on: KLAP is the one that is tested.
 
 **Dimmers from an older version:** a dimmer that is already in Apple Home as an outlet stays one, so your automations keep working.
-Remove it from the bridge (Homebridge → *Remove Single Cached Accessory*) and restart to get it as a light.
+To get it as a light: untick *In Home* in the plugin settings, save, restart, then tick it again. Its room and automations have
+to be set again.
