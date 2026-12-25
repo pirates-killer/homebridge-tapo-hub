@@ -40,6 +40,9 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
 
 Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
 
+## 0.5.0-beta.4 (2026-12-25)
+0.5.0-beta.3 with 0.3.6 (below): a mistake in a config edited by hand no longer stops Homebridge. Nothing else changes.
+
 ## 0.5.0-beta.3 (2026-12-25)
 0.5.0-beta.2 with 0.3.5 (below): Adaptive Lighting, lights that answer sooner, and a dial that is turned fast, such as an S200D, no longer
 loses turns.
@@ -70,6 +73,12 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
+
+## 0.3.6 (2026-12-25)
+Checked against [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
+- **A mistake in a config edited by hand no longer stops Homebridge.** Settings that can't be used are left out and named in the log, and the
+  rest works.
+- The required fields in the config schema are marked the way Homebridge asks for.
 
 ## 0.3.5 (2026-12-25)
 - **Adaptive Lighting** for lamps with adjustable white (L530, L535, KL130…): Home makes the light cooler by day and warmer in the evening. Turn it
