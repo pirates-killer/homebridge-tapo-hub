@@ -14,9 +14,6 @@ against recordings of a real one, or built from what TP-Link's app does.
 - **Cameras**: the privacy mode as a switch, if you want it; wired doorbells with a Camera Account.
 - **Logins**: the newer login (TPAP), used while Third-Party Compatibility is off. The older one (AES) only for devices you allow it for,
   because it gives them your password before they have proved that they are real.
-- **Settings page: every device has its own box** that opens and closes, under *Devices*, *Buttons* and *Cameras*. Closed, it shows
-  the status and the settings in one line; open, only the settings of that device. *Cameras* is split into logins, your cameras
-  and settings for all cameras.
 - HomeKit allows 149 accessories on one bridge; the log says so when they are used up.
 - New dependency: `@noble/curves`, for the newer login.
 
@@ -42,6 +39,10 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
 
 Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
 
+## 0.5.0-beta.2 (2026-12-25)
+0.5.0-beta.1 with the clearer settings page of 0.3.4 (below): every device has its own box, and a module or strip lists its relays
+or sockets in it. Nothing else changes: devices, settings and Apple Home stay as they are.
+
 ## 0.5.0-beta.1 (2026-12-25)
 The relays of 0.4.0-beta.1 and the login fixes of 0.3.3 (both below), plus:
 - **Tapo S110E**: a switch, with watts and kWh in Apple Home through Matter like a plug. Not tested on a real one yet.
@@ -64,6 +65,18 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
+
+## 0.3.4 (2026-12-25)
+A clearer settings page, so you can see which setting belongs to which device.
+- **Every device has its own box** that opens and closes, under *Devices*, *Buttons* and *Cameras*. Closed, it shows the status and
+  the settings in one line; open, only the settings of that device.
+- **Links** lead from a device to its settings in other sections (*Button settings*, *Camera settings*, *Power in Apple Home*).
+- **Cameras** is split into logins, your cameras and settings for all cameras. *Show picture* opens in that camera's box, and each option
+  says what it does.
+- **The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)** now says which version supports what, and how each model was
+  tested. It also shows what is coming in 1.0.0, which is not available yet.
+
+Nothing changes in your settings or in Apple Home.
 
 ## 0.3.3 (2026-12-25)
 Logins that failed for no clear reason, and advice that helps. Found by reading the reports people made to python-kasa and
