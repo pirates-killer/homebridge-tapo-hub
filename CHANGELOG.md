@@ -20,7 +20,7 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
 
 Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
 
-## 0.5.0-beta.3 (not released yet)
+## 0.5.0-beta.3 (2026-12-25)
 0.5.0-beta.2 with 0.3.5 (below): Adaptive Lighting, lights that answer sooner, and a dial that is turned fast, such as an S200D, no longer
 loses turns.
 
@@ -51,7 +51,7 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
 
-## 0.3.5 (not released yet)
+## 0.3.5 (2026-12-25)
 - **Adaptive Lighting** for lamps with adjustable white (L530, L535, KL130…): Home makes the light cooler by day and warmer in the evening. Turn it
   on in the Home app: press and hold the lamp → colour. It needs a home hub. It never switches a lamp on, and stops when you
   choose a colour yourself. Tested on an L530E and a KL130.
