@@ -62,7 +62,7 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
 
-## 0.3.3 (not released yet)
+## 0.3.3 (2026-12-25)
 Logins that failed for no clear reason, and advice that helps. Found by reading the reports people made to python-kasa and
 homebridge-kasa-python, and checked against what the Tapo app does.
 - **Switching on Third-Party Compatibility works without a restart.** A device that was found while local
