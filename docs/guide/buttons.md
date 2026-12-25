@@ -35,6 +35,8 @@ Tapo Hub can do that part itself. In the settings page, under **Buttons → Turn
   lights that only have *brighter* and *dimmer* buttons, such as infrared remotes learned with a
   BroadLink plugin.
 
+Every button has its own box in the settings page. Closed, it says what the dial does; click it to change that.
+
 ![Buttons in the settings page](../images/settings-buttons.png)
 
 Dimming **fades smoothly** between steps (turn it off per button with *Smooth* for one jump per

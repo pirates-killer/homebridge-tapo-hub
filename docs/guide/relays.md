@@ -29,7 +29,7 @@ If you have one of the last three, please [tell us how it goes](https://github.c
 | Wall switches with several buttons | One switch per button. |
 
 - **Names** come from the Tapo app. Relays without a name of their own are numbered.
-- A relay you don't need: untick it in the plugin settings (*Devices*).
+- A relay you don't need: untick its *In Home* in the plugin settings (*Devices* → the module or strip).
 - **Power (W) and energy (kWh)** of relays and sockets with a meter can show up in Apple Home, the same way as
   for plugs: [Power in Apple Home](advanced/matter-power.md). The S112 measures only in switch mode.
 - Coming from 0.3 or older? The one tile that did nothing is replaced by one per relay, so give the new

@@ -24,24 +24,25 @@ shares devices with you, add their account too ([why](guide/accounts.md)).
 ## 2. Find devices
 
 Press **Find devices on my network** (this happens by itself when you open the page and an account is
-set). After about five seconds you see every Tapo and Kasa device, the account it belongs to, and its
-status:
+set). After about five seconds every Tapo and Kasa device has its own box with its status. Click a box to open it: inside
+are its address, its account and only its own settings. Links there lead to the settings it has in other steps, such as
+*Button settings* or *Camera settings*.
 
 | Status | Meaning |
 |---|---|
 | **ready** | Works. It will appear in the Home app. |
 | **owner's account missing** | The device belongs to an account that isn't in step 1. Add that account. |
-| **login refused** | The device is yours, but refuses the login. The line below says what to do. |
-| **not supported yet** | The line below says why (for example local access is switched off) and what to do. |
+| **login refused** | The device is yours, but refuses the login. Its box says what to do. |
+| **not supported yet** | Its box says why (for example local access is switched off) and what to do. |
 
-Untick **In Home** for anything you don't want in the Home app.
+Untick **In Home** for anything you don't want in the Home app. A hub's box lists the devices on it.
 
 ![Settings page](../images/settings.png)
 
 When something is wrong, the page says what to do. After changing something in the Tapo app, press **Find
 devices** again. The plugin itself notices the change within a few minutes, without a restart.
 
-![Devices that need something: the reason is below the status](../images/settings-login.png)
+![Devices that need something: the reason is in its box](../images/settings-login.png)
 
 ## 3. Power in Apple Home (optional)
 
@@ -63,7 +64,7 @@ Details: [Power in Apple Home](advanced/matter-power.md).
 
 ## 4. Buttons (optional)
 
-Each S200 button shows up with a **Test** button: press it, then press or turn the real button and
+Each S200 button has its own box; closed, it says what its dial does. Open it and press **Test**, then press or turn the real button and
 watch the events arrive. Choose what turning the dial does here: see
 [S200 buttons and the dial](guide/buttons.md).
 
