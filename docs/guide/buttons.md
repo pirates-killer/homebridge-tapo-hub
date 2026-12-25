@@ -1,6 +1,6 @@
 # S200 buttons and the dial <span class="badge user">everyone</span>
 
-The S200B and S200D buttons connect to a Tapo H100 hub (the H200 is [not supported yet](advanced/devices.md)). Tapo Hub checks the hub for new
+The S200B and S200D buttons connect to a Tapo H100 hub (not an H200: [it keeps the presses to itself](advanced/devices.md)). Tapo Hub checks the hub for new
 presses every 0.4 seconds by default, so a press reaches HomeKit within about half a second.
 
 ## In the Home app
