@@ -18,26 +18,23 @@
 
 Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **local, fast and simple**.
 
-## Highlights
+## Why Tapo Hub?
 
-What we think Tapo Hub does better:
+- **One plugin for all of it.** Tapo plugs, bulbs, light strips, buttons, motion sensors and cameras, plus Kasa plugs, switches and bulbs.
+- **Ready in minutes.** Sign in once with your TP-Link account and your devices are found automatically. No config files to edit.
+- **Settings that make sense.** Every device has its own box with only its own options. When something doesn't work, it says why and what to do.
+- **Local and private.** Your devices are controlled on your own network. Your password isn't sent to TP-Link.
+- **Dependable.** Devices that lose Wi-Fi or get a new address come back by themselves, without a restart.
+- **Buttons that do more.** Press and double press start any Home automation. The dial dims lights smoothly, and can also adjust fans, speakers,
+  thermostats, blinds and more, including accessories from your other Homebridge plugins.
+- **Cameras in Apple Home.** Live view with sound, motion alerts and HomeKit Secure Video, light enough for a Raspberry Pi.
+- **See your energy use.** Live power and consumption in Apple Home, for plugs that measure it (Matter, iOS 27 or newer).
+- **Adaptive Lighting.** Cooler light by day, warmer in the evening, for lamps with adjustable white.
+- **Made for the whole household.** Devices that belong to somebody else's account work too, once that account is added.
+- **Easy to switch.** Coming from homebridge-kasa-python? One button moves your devices, and rooms, scenes and automations can stay as they are.
+- **Open about testing.** The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) shows which models are tested, in which version.
 
-- **One dial for almost anything in your Homebridge.** Turn an S200 button to dim a lamp, change a fan's speed, a volume, a thermostat
-  or a blind, **also from other plugins**. Choose them from a list in the settings, several on one dial if you like. Home automations can't do
-  "a bit brighter"; Tapo Hub does it itself, with smooth fades. ([how](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/buttons))
-- **A dial for infrared remotes too.** Every notch can press a switch, such as *Brighter* and *Dimmer* learned with a BroadLink plugin.
-- **Turns arrive as you turn** *(Matter, S200B)*. The hub can send them straight to the plugin, instead of 1–3 seconds late.
-- **Cameras with HomeKit Secure Video.** Live view with sound, snapshots, motion and recording. The video is passed on as it is, so even a
-  Raspberry Pi barely notices, and the camera password never shows up in a process list.
-- **Live watts and kWh in Apple Home** *(Matter)*, on the tile (iOS 27+) and in the Energy view (iOS 27.3+).
-- **Easy to set up.** Sign in once and everything is found. Every device has its own box with only its own settings, and when one doesn't
-  work, the page says why and what to do.
-- **Shared devices work.** Add your partner's account too: each device is matched to its owner, without trying wrong passwords on it.
-- **It doesn't give up.** Devices that drop off Wi-Fi or get another address are found again, without a restart.
-- **Everything stays at home.** Devices are controlled on your own network, and your password isn't sent to TP-Link.
-- **Honest about what is tested.** The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says it for every model.
-
-The dial needs Homebridge's *insecure mode* for accessories of other plugins ([what that means](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/dial)).
+To adjust accessories of other plugins, Homebridge has to run in *insecure mode* ([what that means](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/dial)).
 
 ## Supported
 
