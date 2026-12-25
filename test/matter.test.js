@@ -96,7 +96,18 @@ test('fast lane starts on the dev Homebridge matter.js and waits for a pairing c
   await lane.start();
   assert.equal(lane.status.state, 'unpaired');
   assert.match(msgs.join('\n'), /not paired/);
-  await lane.stop();
+  try {
+    // a turn of the dial: an event, and no error back to the hub
+    const turns = [];
+    lane.on('event', (e) => turns.push([e.type, e.degrees]));
+    const ep = await lane.receiver('AABBCC');
+    const options = { transitionTime: 0, optionsMask: {}, optionsOverride: {} };
+    await ep.act((agent) => agent.levelControl.step({ stepMode: 1, stepSize: 30, ...options }));
+    await ep.act((agent) => agent.levelControl.stepWithOnOff({ stepMode: 0, stepSize: 90, ...options }));
+    assert.deepEqual(turns, [['rotate', -30], ['rotate', 90]]);
+  } finally {
+    await lane.stop();
+  }
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'fastlane.json'), 'utf8')).status.state, 'stopped');
 });
 
