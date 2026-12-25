@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.5 (not released yet)
+## 0.3.5 (2026-12-25)
 - **Adaptive Lighting** for lamps with adjustable white (L530, L535, KL130…): Home makes the light cooler by day and warmer in the evening. Turn it
   on in the Home app: press and hold the lamp → colour. It needs a home hub. It never switches a lamp on, and stops when you
   choose a colour yourself. Tested on an L530E and a KL130.
