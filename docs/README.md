@@ -44,6 +44,11 @@ TP-Link.
 - **Coming from homebridge-kasa-python?** One button moves your devices, and the Home app keeps
   their rooms, scenes and automations.
 
+What works with your model, in which version, and how well it was tested: [supported devices](advanced/devices.md).
+
+**Coming in 1.0.0** <span class="badge soon">not available yet</span>: more sensors, radiator valves, the H200 hub, dimmers with brightness, Adaptive
+Lighting, newer Kasa firmware, Kasa power strips, robot vacuums, and door locks (state only).
+
 ## Not affiliated with TP-Link
 
 Tapo Hub is an independent project. TP-Link, Tapo and Kasa are trademarks of TP-Link Systems Inc.

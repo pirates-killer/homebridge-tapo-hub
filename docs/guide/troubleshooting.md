@@ -17,7 +17,8 @@ Newer firmware only lets other apps in when the Tapo app allows it:
 2. Wait a few minutes. Tapo Hub notices by itself, no restart needed.
 3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
 
-Robot vacuums and a few other devices only offer the new login, whatever the switch says. They are not supported.
+Robot vacuums and a few other devices only offer the new login, whatever the switch says. They come with 1.0.0
+<span class="badge soon">not available yet</span>.
 
 **"login refused": the device is mine and the password is right.**
 Try these in order:
@@ -37,12 +38,12 @@ Compatibility is on.
 
 **"This Kasa device has newer firmware that needs a login".**
 Kasa plugs, bulbs and power strips with newer firmware (seen on the HS300, KP115, KL125 and EP10) speak a mix of the old and
-the new protocol. Tapo Hub finds them but can't control them yet. It is on the
-[roadmap](https://github.com/pirates-killer/homebridge-tapo-hub/blob/main/ROADMAP.md).
+the new protocol. Tapo Hub finds them but can't control them yet. They come with 1.0.0
+<span class="badge soon">not available yet</span> ([supported devices](advanced/devices.md)).
 
 **My H200 hub is not supported.**
-It uses another login than the H100, and nobody has found a way to read S200 button presses from it
-locally yet. Use an H100 for buttons and T100 motion sensors.
+It uses another login than the H100. The sensors on it come with 1.0.0 <span class="badge soon">not available yet</span>. Button presses
+(S200) stay inside this hub, so nobody can read them locally: use an H100 for buttons.
 
 **A button reacts late.**
 Lower *Buttons: check every* in Advanced (minimum 150 ms). Each check is one short request to the hub.
