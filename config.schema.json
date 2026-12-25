@@ -28,18 +28,20 @@
             "email": {
               "title": "E-mail",
               "type": "string",
-              "format": "email",
-              "required": true
+              "format": "email"
             },
             "password": {
               "title": "Password",
               "type": "string",
-              "required": true,
               "x-schema-form": {
                 "type": "password"
               }
             }
-          }
+          },
+          "required": [
+            "email",
+            "password"
+          ]
         }
       },
       "devices": {
@@ -50,8 +52,7 @@
           "properties": {
             "id": {
               "title": "Device id",
-              "type": "string",
-              "required": true
+              "type": "string"
             },
             "name": {
               "title": "Name in Home",
@@ -81,7 +82,10 @@
               "type": "boolean",
               "default": false
             }
-          }
+          },
+          "required": [
+            "id"
+          ]
         }
       },
       "matterAllPlugs": {
@@ -97,8 +101,7 @@
           "properties": {
             "id": {
               "title": "Button id",
-              "type": "string",
-              "required": true
+              "type": "string"
             },
             "turnButtons": {
               "title": "Show 'Turn right' / 'Turn left' as buttons in Home",
@@ -159,7 +162,10 @@
                 }
               }
             }
-          }
+          },
+          "required": [
+            "id"
+          ]
         }
       },
       "matterFastLane": {
@@ -200,18 +206,20 @@
             },
             "username": {
               "title": "User name",
-              "type": "string",
-              "required": true
+              "type": "string"
             },
             "password": {
               "title": "Password",
               "type": "string",
-              "required": true,
               "x-schema-form": {
                 "type": "password"
               }
             }
-          }
+          },
+          "required": [
+            "username",
+            "password"
+          ]
         }
       },
       "cameras": {
@@ -223,8 +231,7 @@
           "properties": {
             "mac": {
               "title": "MAC address",
-              "type": "string",
-              "required": true
+              "type": "string"
             },
             "name": {
               "title": "Name",
@@ -281,7 +288,10 @@
                 }
               ]
             }
-          }
+          },
+          "required": [
+            "mac"
+          ]
         }
       },
       "cameraDiscovery": {

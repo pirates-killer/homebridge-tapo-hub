@@ -5,6 +5,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { cleanSettings } = require('./lib/settings');
 const crypto = require('node:crypto');
 const { discover } = require('./lib/discovery');
 const { createDevice, kindOf, isKasa, unsupportedReason } = require('./lib/device');
@@ -33,7 +34,9 @@ const MAX_ACCESSORIES = 149; // plus the bridge itself: HomeKit's limit
 class TapoHubPlatform {
   constructor(log, config, api) {
     this.log = log;
-    this.config = config || {};
+    const settings = cleanSettings(config);
+    this.config = settings.config;
+    if (settings.ignored.length) {this.log.warn(`These settings can't be used and are ignored: ${settings.ignored.join(', ')}. Open the plugin settings to correct them.`);}
     this.api = api;
     this.cached = new Map(); // uuid -> PlatformAccessory
     this.handlers = new Map(); // device id (discovery id, or child id) -> accessory handler
