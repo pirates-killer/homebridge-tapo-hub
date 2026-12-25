@@ -24,14 +24,13 @@ TP-Link.
 </a>
 </div>
 
-## Highlights
+## Why Tapo Hub?
 
-- **One dial for almost anything in your Homebridge.** Turn an S200 button to dim a lamp, change a fan's speed, a volume, a thermostat
-  or a blind, **also from other plugins**: [choose them in the settings](guide/buttons.md), several on one dial if you like.
-- **Cameras with HomeKit Secure Video**, light enough for a Raspberry Pi. [Cameras](guide/cameras.md)
-- **Live watts and kWh in Apple Home** through Matter. [Power in Apple Home](advanced/matter-power.md)
-- **Easy**: sign in once, and every device has its own box in the settings, which says what to do when something is wrong.
-- **Local**: your devices are controlled on your own network.
+- **Ready in minutes**: sign in once, and your devices are found automatically. No config files to edit.
+- **Settings that make sense**: every device has its own box, which says what to do when something is wrong.
+- **Local and private**: your devices are controlled on your own network.
+- **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
+- **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
 
 ## What it does
 
