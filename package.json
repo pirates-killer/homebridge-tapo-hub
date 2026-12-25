@@ -1,7 +1,7 @@
 {
   "name": "homebridge-tapo-hub",
   "displayName": "Tapo Hub",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Fast, local Apple Home control for TP-Link Tapo and Kasa: plugs, bulbs, H100 hub buttons (S200B/S200D press, double press, and a dial that also controls accessories of other plugins) and motion sensors, plus Tapo cameras with live view, motion and HomeKit Secure Video. Sign in once in the Homebridge UI, everything is found automatically. Works with devices shared from other Tapo accounts.",
   "license": "Apache-2.0",
   "author": "pirates-killer",

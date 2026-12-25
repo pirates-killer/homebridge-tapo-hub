@@ -170,7 +170,7 @@ class TapoHubPlatform {
     if (this.cameras) {this.cameras.stop();}
     clearInterval(this.discoveryTimer);
     clearInterval(this.energyTimer);
-    this.energy.save(true);
+    this.energy.save();
     for (const t of this.loops.values()) {clearTimeout(t);}
     for (const w of this.watchers.values()) {w.stop();}
   }
