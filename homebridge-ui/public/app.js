@@ -35,11 +35,15 @@
   let found = null; // last discovery result
   let targets = null; // HomeKit targets
 
-  async function load() {
-    blocks = await hb.getPluginConfig();
-    cfg = blocks[0] ? clone(blocks[0]) : clone(DEFAULT);
+  function use(block) {
+    cfg = clone(block);
     cfg.platform = 'TapoHub';
     for (const k of ['accounts', 'devices', 'buttons', 'cameraAccounts', 'cameras']) {if (!Array.isArray(cfg[k])) {cfg[k] = [];}}
+  }
+
+  async function load() {
+    blocks = await hb.getPluginConfig();
+    use(blocks[0] || DEFAULT);
   }
 
   async function commit() {
@@ -606,11 +610,11 @@
     const cur = targetKey(current);
     sel.append(h('option', { value: '' }, placeholder));
     const lights = found.devices.filter((d) => d.status === 'ok' && !override(d.id)?.hidden
-      && ['bulb', 'kasa-bulb', 'plug', 'kasa-plug'].includes(d.kind));
+      && (d.kind.includes('bulb') || (['dimmer', 'plug', 'kasa-plug', 'switch'].includes(d.kind) && !d.relays))); // a box of relays has no on/off of its own
     const g1 = h('optgroup', { label: 'Tapo / Kasa (direct, fastest)' });
     for (const d of lights) {
       const t = { type: 'tapo', id: d.id, label: d.name };
-      const what = only === 'bool' ? 'switch on' : d.kind.includes('bulb') ? 'brightness' : 'on/off';
+      const what = only === 'bool' ? 'switch on' : /bulb|dimmer/.test(d.kind) ? 'brightness' : 'on/off';
       if (exclude && exclude.has(targetKey(t)) && targetKey(t) !== cur) {continue;}
       g1.append(h('option', { value: targetKey(t), selected: targetKey(t) === cur }, `${d.name} — ${what}`));
     }
@@ -801,8 +805,7 @@
       $('th-kasa-move').disabled = true;
       try {
         const r = await hb.request('/kasa/move');
-        cfg = { ...r.block };
-        for (const key of ['accounts', 'devices', 'buttons']) {if (!Array.isArray(cfg[key])) {cfg[key] = [];}}
+        use(r.block);
         await commit();
         renderAccounts();
         result($('th-kasa-result'), 'Done. Press Save, then restart Homebridge. You can uninstall homebridge-kasa-python afterwards. Backup: ' + r.backup, 'ok');

@@ -11,6 +11,9 @@ node test/e2e/lights.js        # dimmers, two-part lamps, fan, Adaptive Lighting
 node test/e2e/kasa.js          # Kasa with old and new firmware, and one that gets its update meanwhile
 node test/e2e/more-devices.js  # vacuums, chime, locks, H200, the older login
 npm run lint
+
+node --expose-gc test/soak.js 600         # does it leak or get slower? 10 minutes = most of a day of normal use
+node --expose-gc test/soak.js 600 camera  # the same for live view, snapshots and recordings
 ```
 
 The e2e tests use addresses such as 127.0.0.11 and the real discovery ports. If a Homebridge runs on the same computer,
@@ -31,7 +34,9 @@ keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` 
   *Power in Apple Home*: the plug is registered on the Matter bridge, power and energy updates run and
   the energy counter is saved.
 - `test/sim/kasa-sim.js`, `test/sim/logins.js` (TPAP and AES) and `test/sim/camera-hub-sim.js` (H200) play the device's side of the other
-  protocols. They are written on their own and share no code with the plugin, so one mistake can't hide in both.
+  protocols. They don't use the plugin's own code, so one mistake can't hide in both.
+- `test/regressions.test.js` plays problems again that were reported here, or for the same devices in python-kasa and Home Assistant. Each test
+  names its report. Reading their new issues now and then is the cheapest way to find our next bug.
 - `test/tpap.test.js` also compares SPAKE2+ with the test numbers in RFC 9383.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.
@@ -47,6 +52,6 @@ devices) and redraws the screenshots in `docs/images/` with headless Chrome (Ima
 Without `--shots` it only writes the preview pages, to open in a browser.
 
 Recordings of real devices (python-kasa has many in `tests/fixtures`) can be played back through the simulator by
-replacing its `answer()`. Don't copy them into this repository: that project is GPL.
+replacing its `answer()`. Keep the recordings outside this repository.
 
 Please add a simulator case for any new device type or protocol detail.

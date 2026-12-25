@@ -15,7 +15,7 @@
 | Temperature sensor T310, T315 | Temperature + humidity | |
 | Presence sensor | Occupancy sensor | |
 | Battery switch S210, S220 | Switch | One per button. |
-| Radiator valve KE100 | Thermostat | *Heat* or *Off* (off: frost protection). |
+| Radiator valve KE100 | Thermostat | *Heat* or *Off* (off: frost protection). In summer mode it shows *Off*; end that mode in the Tapo or Kasa app. |
 | Hub siren *(optional)* | Switch | With the sound, volume and duration from the Tapo app. |
 | Robot vacuum | Switch | On: clean (or go on). Off: back to the dock. Battery level. |
 | Chime D100C | Switch | Rings once, then goes back to off. |

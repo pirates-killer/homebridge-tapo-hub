@@ -37,7 +37,7 @@ when it just works.
 | Radiator valves | KE100, KE110 | Thermostat (heat or off) | Checked |
 | Robot vacuums | RV20, RV30 | Switch (on: clean, off: back to the dock), battery | Checked: what it reports. Its logins inside HTTPS: simulated |
 | Chime | D100C | Switch that rings it once | Built from the app |
-| Door locks | DL100, DL110… | Lock that **only shows** locked, unlocked or jammed, and its battery | Built from the app |
+| Door locks | DL110… | Lock that **only shows** locked, unlocked or jammed, and its battery | Built from the app |
 | Cameras | C100, C110, C200, C210, C220, C310, TC60… | Live view with sound, snapshots, motion, HomeKit Secure Video; [privacy mode](guide/cameras.md) as a switch if you want | **Tested**: C200 (1080p), C110 (up to 2304×1296). Larger pictures (C320WS, C520WS, C530WS…): not confirmed. Privacy: built from the app |
 | Wired doorbells | D130… | Like a camera. The bell button isn't shown | Built from the app |
 
@@ -62,6 +62,7 @@ Both with older firmware (no login) and newer firmware (your TP-Link account).
 |---|---|
 | Buttons (S200B, S200D) on an H200 or H500 | The hub keeps the presses to itself; no program can read them on the home network. Use an H100. |
 | Cameras and battery doorbells on a hub, and battery doorbells such as the TD21 | They have no Camera Account, which is what other programs need for video. |
+| DL100 door lock | It asks TP-Link's cloud for every login; Tapo Hub works on your own network only. |
 | Unlocking a door | Left out on purpose until owners have confirmed the lock on real doors. |
 | Light effects and coloured zones | Apple Home has nothing to show them with. |
 | Kasa cameras and doorbells (EC60, KC410S, KD110…) | Another protocol, and no ONVIF. |
@@ -73,11 +74,11 @@ Both with older firmware (no login) and newer firmware (your TP-Link account).
 |---|---|---|
 | KLAP | Most devices, while **Me → Third-Party Services → Third-Party Compatibility** is on in the Tapo app | **Tested** |
 | None | Kasa with older firmware | **Tested** |
-| TPAP | Newer firmware with that switch off; some robot vacuums | **Tested**: P110 (firmware 1.4.8), L510E (1.4.1), L530E (1.4.4), H100 (1.7.10) |
+| TPAP, the new one | Newer firmware with that switch off; some robot vacuums | **Tested**: P110 (firmware 1.4.8), L510E (1.4.1), L530E (1.4.4), H100 (1.7.10) |
 | Camera login | H200, H500, the privacy switch | Simulated only |
 | Older login (AES) | Old firmware | Simulated only, and **only for devices you allow it for** ([why](developer/protocol.md)) |
 
-If a login doesn't work, switch Third-Party Compatibility on: KLAP is the one most people use.
+If one login doesn't work, change Third-Party Compatibility to the other position: Tapo Hub then uses the other login by itself.
 
 **Dimmers from an older version:** a dimmer that is already in Apple Home as an outlet stays one, so your automations keep working.
 To get it as a light: untick *In Home* in the plugin settings, save, restart, then tick it again. Its room and automations have

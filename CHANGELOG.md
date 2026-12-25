@@ -1,7 +1,7 @@
 # Changelog
 
-## 1.0.0 (not released yet)
-Nearly every Tapo and Kasa device that can be used on the home network. **Most of it was not tested on a real device at home**: the
+## 1.0.0-beta.1 (2026-12-25)
+The first public beta of 1.0.0. Nearly every Tapo and Kasa device that can be used on the home network. **Most of it was not tested on a real device at home**: the
 [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each one whether it is tested, checked
 against recordings of a real one, or built from what TP-Link's app does.
 - **On the hub**: door and window (T110), water leak (T300), temperature and humidity (T310, T315), presence, battery switches (S210,
@@ -10,19 +10,31 @@ against recordings of a real one, or built from what TP-Link's app does.
 - **Lights**: brightness for dimmers and dimmer plugs, both parts of an L730, the fan of a KS240.
 - **Kasa**: newer firmware that needs a login, power strips and double plugs one outlet per socket, dimmers, light strips. A device
   that gets the new firmware keeps its place in Apple Home.
-- **Robot vacuums** (start, back to the dock, battery), the **D100C chime**, and **door locks**, which only show their state.
+- **Robot vacuums** (start, back to the dock, battery), the **D100C chime**, and **door locks**, which only show their state (not the DL100: it needs TP-Link's cloud).
 - **Cameras**: the privacy mode as a switch, if you want it; wired doorbells with a Camera Account.
-- **Logins**: the newer login (TPAP), used while Third-Party Compatibility is off; tested on a P110, L510E, L530E and H100. Switching it in the Tapo app is
-  followed within seconds. The older one (AES) only for devices you allow it for,
+- **TP-Link's new login (TPAP) works**: Third-Party Compatibility in the Tapo app can be on or off, and switching it is followed within
+  seconds. Tested on a P110, L510E, L530E and H100. The older one (AES) only for devices you allow it for,
   because it gives them your password before they have proved that they are real.
 - HomeKit allows 149 accessories on one bridge; the log says so when they are used up.
 - New dependency: `@noble/curves`, for the newer login.
 
+Fixed, most of it found by reading all the code again and by playing reports for python-kasa and Home Assistant with simulated devices:
+- **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. A plug that
+  reports 0 for a moment after a restart is no longer counted twice, and one that is late with its first reading keeps its power readings.
+- **Buttons**: a button that was taken off the hub silenced the ones after it. The dial can control dimmers.
+- **Cameras**: ffmpeg that could not be started for a recording stopped the whole bridge. A live view that Home prepares and never starts
+  gives its ports back.
+- **Moving from homebridge-kasa-python** showed an error although it had worked.
+- **Logins**: a device that has had too many wrong logins is left alone for an hour. An HS200 with firmware 1.4.0 gets advice that helps.
+- **ES20M**: asked once a minute, because it can hang when it is asked every few seconds.
+- A connection the device closes at the wrong moment is tried again at once. On a full bridge, one device without room no longer keeps the
+  others out. Less writing to the SD card.
+
 Nothing changes for devices that are in Apple Home already: they keep their rooms and automations, and a dimmer that was an outlet stays one.
 
-## 0.5.0 (not released yet)
-Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and tested the beta on a real one. There was no
-0.4.0: its beta grew into this version.
+### From the 0.5.0 betas
+There is no normal 0.5.0 (or 0.4.0): their betas grew into this version. Thanks to [@vitva](https://github.com/vitva), who asked for the S112
+(#10) and tested it on a real one.
 - **Tapo S112**: its two relays are two switches in Apple Home, confirmed on a real S112 (firmware 1.4.1). In roller
   mode it is a window covering with open, close and position, after the calibration in the Tapo app.
 - **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Wall switches with several
@@ -38,7 +50,7 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
 - **Relay log**: `"relayLog": true` writes what these devices report and answer to the log, without names, ids or
   addresses, so you can post it. Off in normal versions, on in betas.
 
-Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
+Coming from a 0.5.0 beta: nothing to change.
 
 ## 0.5.0-beta.4 (2026-12-25)
 0.5.0-beta.3 with 0.3.6 (below): a mistake in a config edited by hand no longer stops Homebridge. Nothing else changes.

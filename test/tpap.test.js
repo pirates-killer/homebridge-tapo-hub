@@ -138,7 +138,7 @@ test('locked, not offered, and firmware that takes no login: each says what it i
   });
   await why({ tpap: { lockAfter: 1 }, failed: 1 }, 'tpap', /locked its login for 30 more minute/, 'WRONG_LOGIN');
   await why({ tpap: { pake: [3] } }, 'tpap', /doesn't accept a password login.*Third-Party Compatibility/, 'WRONG_LOGIN');
-  await why({ aes: { broken: true } }, 'aes', /refuses every local login/, 'REFUSED');
+  await why({ aes: { broken: true } }, 'aes', /Switch Third-Party Compatibility off/, 'REFUSED');
 });
 
 test('the login method changes while running: the new one is used', async () => {

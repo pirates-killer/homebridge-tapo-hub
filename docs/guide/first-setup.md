@@ -34,7 +34,7 @@ are its address, its account and only its own settings. Links there lead to the 
 | **owner's account missing** | The device belongs to an account that isn't in step 1. Add that account. |
 | **login refused** | The device is yours, but refuses the login. Its box says what to do. |
 | **needs your OK** | Old firmware with a login that is less safe. Its box explains it; allow the older login only in a network you trust. |
-| **not supported yet** | Its box says why (for example local access is switched off) and what to do. |
+| **not supported yet** | Its box says why and what to do. |
 
 Untick **In Home** for anything you don't want in the Home app. A hub's box lists the devices on it, and has a switch for its
 siren (*Siren as a switch in Home*, off by default).

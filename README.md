@@ -24,6 +24,7 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - **Ready in minutes.** Sign in once with your TP-Link account and your devices are found automatically. No config files to edit.
 - **Settings that make sense.** Every device has its own box with only its own options. When something doesn't work, it says why and what to do.
 - **Local and private.** Your devices are controlled on your own network. Your password isn't sent to TP-Link.
+- **Ready for new firmware.** TP-Link's new local login (TPAP) works, with Third-Party Compatibility on or off.
 - **Dependable.** Devices that lose Wi-Fi or get a new address come back by themselves, without a restart.
 - **Buttons that do more.** Press and double press start any Home automation. The dial dims lights smoothly, and can also adjust fans, speakers,
   thermostats, blinds and more, including accessories from your other Homebridge plugins.
@@ -68,8 +69,9 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 **Not everything was tested on a real device.** The [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)
 says for each one whether it is *tested*, *checked* against recordings of a real one, or *built from the app*.
 
-Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
-local logins without it. The settings page says so when a device needs it.
+**TP-Link's new login (TPAP) works.** Newer firmware uses it while *Tapo app → Me → Third-Party Services → Third-Party Compatibility* is
+off. Tapo Hub signs in either way and follows by itself when you change the switch. It is tested on a P110, L510E, L530E and H100. Only the
+H200 and H500 hubs and the privacy switch of cameras still need Third-Party Compatibility on.
 
 ## Switching from homebridge-kasa-python
 

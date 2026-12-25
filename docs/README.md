@@ -29,6 +29,7 @@ TP-Link.
 - **Ready in minutes**: sign in once, and your devices are found automatically. No config files to edit.
 - **Settings that make sense**: every device has its own box, which says what to do when something is wrong.
 - **Local and private**: your devices are controlled on your own network.
+- **Ready for new firmware**: TP-Link's [new local login](advanced/devices.md?id=which-logins-work) (TPAP) works, with Third-Party Compatibility on or off.
 - **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
 - **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
 

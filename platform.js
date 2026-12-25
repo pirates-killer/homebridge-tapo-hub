@@ -29,6 +29,7 @@ const { version } = require('./package.json');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
+const INTERNAL_ERROR = -100001; // comes and goes on some firmware (L530 without internet)
 const MAX_ACCESSORIES = 149; // plus the bridge itself: HomeKit's limit
 
 class TapoHubPlatform {
@@ -52,6 +53,7 @@ class TapoHubPlatform {
     this.PLATFORM = PLATFORM;
     this.matterCached = new Map(); // UUID -> cached Matter accessory (plugs shown over Matter)
     this.matterPlugs = new Map(); // device id -> MatterPlug
+    this.matterTwins = new Map(); // the same, of a device that was found again under a new id
     this.energy = new EnergyStore(path.join(api.user.storagePath(), 'tapo-hub', 'energy.json'));
 
     this.accounts = (this.config.accounts || []).filter((a) => a && a.email && a.password)
@@ -110,6 +112,7 @@ class TapoHubPlatform {
     if (known.length) {this.log.info(`Starting with ${known.length} known device(s) while looking for changes on the network.`);}
     this.startFastLane();
     await this.discoverNow(true);
+    if (this.stopped) {return;}
     this.discoveryTimer = setInterval(() => this.discoverNow(false), Math.max(30, Number(this.config.discoverySeconds) || 120) * 1000);
     this.energyTimer = setInterval(() => this.energy.save(), 5 * 60_000);
     this.removeHidden();
@@ -185,7 +188,7 @@ class TapoHubPlatform {
     if (this.cameras) {this.cameras.stop();}
     clearInterval(this.discoveryTimer);
     clearInterval(this.energyTimer);
-    this.energy.save(true);
+    this.energy.save();
     for (const t of this.loops.values()) {clearTimeout(t);}
     for (const w of this.watchers.values()) {w.stop();}
   }
@@ -202,6 +205,9 @@ class TapoHubPlatform {
     try {
       fs.mkdirSync(path.dirname(this.cacheFile), { recursive: true });
       const devices = [...this.devices.values()].map((d) => ({ ...d.rec, sysinfo: undefined }));
+      const now = JSON.stringify(devices);
+      if (now === this.savedDevices) {return;} // SD cards wear out
+      this.savedDevices = now;
       fs.writeFileSync(this.cacheFile, JSON.stringify({ savedAt: new Date().toISOString(), devices }, null, 2));
     } catch (err) {
       this.log.debug(`could not save device cache: ${err.message}`);
@@ -278,6 +284,8 @@ class TapoHubPlatform {
     twin.retired = true;
     for (const id of [twin.id, ...(twin.relays ? twin.relays.relays.keys() : [])]) {this.handlers.delete(id);}
     this.devices.delete(twin.id);
+    this.matterTwins.set(rec.id, this.matterPlugs.get(twin.id));
+    this.matterPlugs.delete(twin.id);
     this.log.info(`${this.label(twin)} has new firmware or a new login method; it keeps its place in Home.`);
     return true;
   }
@@ -339,8 +347,9 @@ class TapoHubPlatform {
           if (h && h.updateEnergy) {h.updateEnergy(e);}
           if (mp) {mp.updateEnergy(e);}
           dev.energyCapable = true;
-        } catch {
-          if (dev.energyCapable === undefined) {dev.energyCapable = false;}
+        } catch (err) {
+          // only a clear no: after a network problem, or a hiccup inside the device, it is asked again
+          if (dev.energyCapable === undefined && typeof err.code === 'number' && err.code !== INTERNAL_ERROR) {dev.energyCapable = false;}
         }
       }
       // doors, leaks, temperatures…: their state is in the list; otherwise it only has the batteries
@@ -384,7 +393,8 @@ class TapoHubPlatform {
     }
     // never stop polling: back off to at most 30 s while a device is away
     const n = this.failures.get(dev.id) || 0;
-    const slowest = { lock: 60_000, vacuum: 5000, chime: 30_000 }[dev.kind] || 0; // locks run on batteries
+    // locks run on batteries; an ES20M can hang when it is asked every few seconds (home-assistant/core#150044)
+    const slowest = /^ES20M/i.test(dev.rec.model) ? 60_000 : { lock: 60_000, vacuum: 5000, chime: 30_000 }[dev.kind] || 0;
     const pollMs = slowest ? Math.max(slowest, this.pollMs) : dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : dev.hasStates ? Math.min(1500, this.pollMs) : this.pollMs;
     this.schedule(dev, ok || dev.kind === 'lock' ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
   }
@@ -518,7 +528,14 @@ class TapoHubPlatform {
       }
       return false;
     }
-    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial, firmware: info.fw_ver, counter: this.energy.counter(dev.id) });
+    const before = this.matterTwins.get(dev.id);
+    if (before) { // already there: only what it talks to is new
+      before.device = dev;
+      this.matterPlugs.set(dev.id, before);
+      this.matterTwins.delete(dev.id);
+      return true;
+    }
+    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial, firmware: info.fw_ver, counter: this.energy.counter(dev.id, hkId) });
     try {
       await mp.register(info);
     } catch (err) {
@@ -575,9 +592,14 @@ class TapoHubPlatform {
     this.addChildren(hub, children);
     if (this.overrides.get(hub.id)?.alarm) {
       const id = `${hub.info?.device_id || hub.id}:alarm`;
-      hub.alarm = new HubAlarmAccessory(this, this.accessoryFor(id, `${this.label(hub)} Alarm`, this.api.hap.Categories.SWITCH, hub.id), hub);
-      hub.alarm.setInfo({ model: hub.rec.model, serial: hub.rec.mac, firmware: hub.info?.fw_ver });
-      hub.childHandlers.push(hub.alarm);
+      try {
+        hub.alarm = new HubAlarmAccessory(this, this.accessoryFor(id, `${this.label(hub)} Alarm`, this.api.hap.Categories.SWITCH, hub.id), hub);
+        hub.alarm.setInfo({ model: hub.rec.model, serial: hub.rec.mac, firmware: hub.info?.fw_ver });
+        hub.childHandlers.push(hub.alarm);
+      } catch (err) {
+        if (err.code !== 'BRIDGE_FULL') {throw err;}
+        this.log.warn(`${this.label(hub)}: ${err.message}.`);
+      }
     } else {
       this.unregister(this.uuid(`${hub.info?.device_id || hub.id}:alarm`), 'is switched off in the settings: removed from HomeKit');
     }
@@ -586,54 +608,63 @@ class TapoHubPlatform {
 
   /** Accessories for hub children that don't have one yet: at the start, and when one is added to the hub later. */
   addChildren(hub, children) {
-    const { Categories } = this.api.hap;
     const twins = (c) => children.filter((x) => x.nickname === c.nickname && x.slot_number > 1).length > 1;
     for (const child of children) {
       if (hub.known.has(child.device_id)) {continue;}
       hub.known.add(child.device_id);
-      const kind = kindOf({ model: child.model, category: child.category, type: child.type, family: 'tapo' });
-      const o = this.overrides.get(child.device_id) || {};
-      if (o.hidden) {continue;}
-      // the two halves of an S220 can have one name
-      const name = o.name || `${child.nickname || child.model}${twins(child) ? ` ${child.position}` : ''}`;
-      let h = null;
-      if (kind === 'button' && !hub.hasLogs) {
-        this.log.info(`${name} (${child.model}): the ${hub.rec.model} doesn't tell other programs about button presses. Buttons work with an H100.`);
-        continue;
+      try {
+        this.addChild(hub, child, twins(child));
+      } catch (err) {
+        if (err.code !== 'BRIDGE_FULL') {throw err;}
+        this.log.warn(`${this.label(hub)}: ${err.message}.`); // the others go on
       }
-      if (kind === 'camera') {
-        this.log.info(`${name} (${child.model}): cameras on a hub can't be used without the Tapo app.`);
-        continue;
-      }
-      if (kind === 'button') {
-        const bc = this.buttonCfg.get(child.device_id) || {};
-        const rot = createRotation(bc.rotate, this);
-        h = new ButtonAccessory(this, this.accessoryFor(child.device_id, name, Categories.PROGRAMMABLE_SWITCH), hub, child, {
-          turnButtons: bc.turnButtons !== false,
-          rotation: rot,
-          nameFor: (c) => (this.overrides.get(c.device_id) || {}).name || c.nickname || c.model,
-        });
-        if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
-      } else if (kind === 'motion') {
-        h = new MotionAccessory(this, this.accessoryFor(child.device_id, name, Categories.SENSOR), hub, child);
-        if (!hub.hasLogs) {hub.hasStates = true;} // its state in the list is all there is
-      } else if (HUB_DEVICES[kind]) {
-        const [Type, category] = HUB_DEVICES[kind];
-        h = new Type(this, this.accessoryFor(child.device_id, name, Categories[category]), new Relay(hub, child, kind), child);
-        hub.hasStates = true;
-      } else {
-        this.log.info(`${name} (${child.model}) on the hub is not supported yet.`);
-        continue;
-      }
-      h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
-      h.serial = normSerial(child.mac);
-      if (h.serial) {this.childBySerial.set(h.serial, child.device_id);}
-      h.setReachable(child.status !== 'offline');
-      h.updateChild(child);
-      this.handlers.set(child.device_id, h);
-      hub.childHandlers.push(h);
-      if (hub.hasLogs && (kind === 'button' || kind === 'motion')) {this.watchHub(hub).watch(child.device_id, kind);}
     }
+  }
+
+  addChild(hub, child, twin) {
+    const { Categories } = this.api.hap;
+    const kind = kindOf({ model: child.model, category: child.category, type: child.type, family: 'tapo' });
+    const o = this.overrides.get(child.device_id) || {};
+    if (o.hidden) {return;}
+    // the two halves of an S220 can have one name
+    const name = o.name || `${child.nickname || child.model}${twin ? ` ${child.position}` : ''}`;
+    let h = null;
+    if (kind === 'button' && !hub.hasLogs) {
+      this.log.info(`${name} (${child.model}): the ${hub.rec.model} doesn't tell other programs about button presses. Buttons work with an H100.`);
+      return;
+    }
+    if (kind === 'camera') {
+      this.log.info(`${name} (${child.model}): cameras on a hub can't be used without the Tapo app.`);
+      return;
+    }
+    if (kind === 'button') {
+      const bc = this.buttonCfg.get(child.device_id) || {};
+      const rot = createRotation(bc.rotate, this);
+      h = new ButtonAccessory(this, this.accessoryFor(child.device_id, name, Categories.PROGRAMMABLE_SWITCH), hub, child, {
+        turnButtons: bc.turnButtons !== false,
+        rotation: rot,
+        nameFor: (c) => (this.overrides.get(c.device_id) || {}).name || c.nickname || c.model,
+      });
+      if (rot) {this.log.info(`${name}: turning the dial controls ${rot.describe()}.`);}
+    } else if (kind === 'motion') {
+      h = new MotionAccessory(this, this.accessoryFor(child.device_id, name, Categories.SENSOR), hub, child);
+      if (!hub.hasLogs) {hub.hasStates = true;} // its state in the list is all there is
+    } else if (HUB_DEVICES[kind]) {
+      const [Type, category] = HUB_DEVICES[kind];
+      h = new Type(this, this.accessoryFor(child.device_id, name, Categories[category]), new Relay(hub, child, kind), child);
+      hub.hasStates = true;
+    } else {
+      this.log.info(`${name} (${child.model}) on the hub is not supported yet.`);
+      return;
+    }
+    h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
+    h.serial = normSerial(child.mac);
+    if (h.serial) {this.childBySerial.set(h.serial, child.device_id);}
+    h.setReachable(child.status !== 'offline');
+    h.updateChild(child);
+    this.handlers.set(child.device_id, h);
+    hub.childHandlers.push(h);
+    if (hub.hasLogs && (kind === 'button' || kind === 'motion')) {this.watchHub(hub).watch(child.device_id, kind);}
   }
 
   /** The hub's event watcher (buttons and motion), started when the first of them shows up. */
