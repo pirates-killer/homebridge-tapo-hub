@@ -22,7 +22,7 @@ The settings page tells you when a device uses another method, and what to do.
 | Kasa with newer firmware | any that needs a login | — | planned |
 | Kasa power strips and light strips | HS300, KP303, KL400, KL430… | — | planned |
 | Kasa cameras and doorbells | EC60, KC410S, KD110… | — | no |
-| Cameras | C100, C110, C200, C210, C220, C310, TC60… | ONVIF + RTSP (Camera Account) | live view with sound, snapshots, motion, HomeKit Secure Video. Tested: C200, C110 (1080p). 2K and 3K cameras (C320WS, C520WS, C530WS…) untested |
+| Cameras | C100, C110, C200, C210, C220, C310, TC60… | ONVIF + RTSP (Camera Account) | live view with sound, snapshots, motion, HomeKit Secure Video. Tested: C200 (1080p) and C110 (up to 2304×1296). Cameras with a larger picture (C320WS, C520WS, C530WS…) untested |
 
 "Untested" means it should work from what the Tapo app and the protocol say, but nobody has confirmed it on a real device yet. If you
 have one, please [report how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).

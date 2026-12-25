@@ -101,7 +101,8 @@ const TROUBLE = [
   { id: 't3', name: null, model: 'H200', kind: 'hub', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', https: true, family: 'tapo', model: 'H200', type: 'SMART.TAPOHUB' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
 ];
 
-function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, css = '' } = {}) {
+// open: names of device boxes to open
+function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, css = '', open = [] } = {}) {
   const stub = `
     window.homebridge = {
       getPluginConfig: async () => [${JSON.stringify(CONFIG)}],
@@ -121,13 +122,16 @@ function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, 
   const body = fs.readFileSync(path.join(ui, 'index.html'), 'utf8').replace('<script src="app.js"></script>', '');
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${css}</style><script>${stub}</script>${hide}</head><body>${body}
 <script>${fs.readFileSync(path.join(ui, 'app.js'), 'utf8')}</script>
-<script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);</script></body></html>`;
+<script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);
+setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th-box').forEach((b) => {
+  if (${JSON.stringify(open)}.includes(b.querySelector('.th-box-title').textContent)) {b.querySelector('.th-box-btn').click();}
+}), 300);</script></body></html>`;
 }
 
 // card element id -> screenshot name
-const CARDS = { 'th-steps': 'settings-checklist', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
+const CARDS = { 'th-steps': 'settings-checklist', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
-for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id));}
+for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam'] }));}
 // the ffmpeg help: only the top of the Cameras card
 fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
 fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));

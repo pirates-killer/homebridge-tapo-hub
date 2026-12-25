@@ -7,12 +7,12 @@ So if your partner set up the bedroom lamp and shared it with you, add **both ac
 the settings. Tapo Hub works out which device belongs to which account by itself, **without trying
 wrong passwords** on your devices (a device can lock you out after several failed logins).
 
-- The settings page shows the owning account of every device in the **Account** column.
+- The settings page shows the owning account of every device: click the device to see it.
 - **owner's account missing** means a device belongs to an account that isn't in the list.
 - **login refused** means the device is yours, but doesn't take your password
   ([what to do](guide/troubleshooting.md)).
-- Capital letters in the **e-mail** don't matter: Tapo Hub also tries the other usual spellings. In the
-  **password** they do.
+- Capital letters count, in the **password** and in the **e-mail**: a device compares the address as it was typed when the
+  account was made (often with a capital first letter, from a phone). Tapo Hub tries the usual spellings of the e-mail by itself.
 - Passwords are stored in Homebridge's config, like every other plugin's settings, and are only used
   to log in to your devices on your own network.
 

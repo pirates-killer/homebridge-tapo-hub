@@ -21,15 +21,16 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
 1. Enter the Camera Account user name and password, press **Add Camera Account**.
    Several cameras with different Camera Accounts? Add each one; every camera is matched to the
    account it accepts.
-2. Press **Find cameras**. Your camera appears with *ready*. **Show picture** fetches a picture right away
-   to prove it works.
+2. Press **Find cameras**. Every camera gets its own box; yours says *ready*. Click it to see its settings.
+   **Show picture** fetches a picture right away to prove it works.
 3. Optionally give it a name and choose its options:
    - **Motion**: a motion sensor from the camera's own motion detection. Apple Home uses it for camera
      notifications ("Nursery Cam detected motion") and automations.
    - **Sound**: the camera's microphone in live view.
-   - **Picture**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
+   - **Recording**: HomeKit Secure Video, once it is on in the Home app too.
+   - **Picture quality**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
      SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
-4. **ffmpeg path**: leave it empty. Only fill it in when the log says ffmpeg was not found or can't be used:
+4. **ffmpeg path** (under *For all cameras*): leave it empty. Only fill it in when the log says ffmpeg was not found or can't be used:
    the full path (`/usr/local/bin/ffmpeg`) or the folder it is in. If that one doesn't work, the log says why
    and the plugin looks in the usual places.
 5. Restart the bridge. The camera appears in Apple Home as a new accessory in the default room.
