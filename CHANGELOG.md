@@ -14,6 +14,9 @@ against recordings of a real one, or built from what TP-Link's app does.
 - **Cameras**: the privacy mode as a switch, if you want it; wired doorbells with a Camera Account.
 - **Logins**: the newer login (TPAP), used while Third-Party Compatibility is off. The older one (AES) only for devices you allow it for,
   because it gives them your password before they have proved that they are real.
+- **Settings page: every device has its own box** that opens and closes, under *Devices*, *Buttons* and *Cameras*. Closed, it shows
+  the status and the settings in one line; open, only the settings of that device. *Cameras* is split into logins, your cameras
+  and settings for all cameras.
 - HomeKit allows 149 accessories on one bridge; the log says so when they are used up.
 - New dependency: `@noble/curves`, for the newer login.
 

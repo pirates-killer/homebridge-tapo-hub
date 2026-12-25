@@ -73,7 +73,7 @@ The device doesn't answer. Tapo Hub retries for ever, and looks for a new addres
 moved. Check the log for `is not answering` and `is reachable again`.
 
 **"Its firmware uses an older login".**
-Look for a firmware update in the Tapo or Kasa app first. If there is none, tick *Allow the older login* below the device in the
+Look for a firmware update in the Tapo or Kasa app first. If there is none, tick *Allow the older login* in the device's box in the
 settings page. It is off because this login gives your TP-Link password to the device before the device has proved that it is
 real: something else on your network could pretend to be it. Use it only in a network you trust.
 

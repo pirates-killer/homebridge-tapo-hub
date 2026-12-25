@@ -17,9 +17,6 @@
   .th-list td, .th-list th { padding: .4rem .35rem; border-top: 1px solid rgba(127, 127, 127, .2); vertical-align: middle; }
   .th-list th { font-weight: 600; font-size: .8rem; opacity: .7; border-top: 0; text-align: left; }
   .th-list td.th-r { text-align: right; white-space: nowrap; }
-  .th-list tr.th-child td:first-child { padding-left: 1.6rem; }
-  .th-list tr.th-why td { border-top: 0; padding-top: 0; font-size: .85rem; }
-  .th-allow { display: block; margin: .4rem 0 0; }
   .th-badge { display: inline-block; font-size: .75rem; padding: .05rem .45rem; border-radius: 1rem; border: 1px solid rgba(127, 127, 127, .4); margin-left: .25rem; white-space: nowrap; }
   .th-badge.ok { border-color: #28a745; color: #28a745; }
   .th-badge.bad { border-color: #dc3545; color: #dc3545; }
@@ -28,8 +25,37 @@
   .th-result.ok { color: #28a745; }
   .th-result.bad { color: #dc3545; }
   .th-hidden { display: none !important; }
-  .th-btncard { border-top: 1px solid rgba(127, 127, 127, .2); padding: .75rem 0; }
-  .th-btncard:first-of-type { border-top: 0; }
+  /* one box per device: the open one has a blue edge, so it is clear whose settings these are */
+  .th-box { border: 1px solid rgba(127, 127, 127, .3); border-left-width: 4px; border-radius: .4rem; margin-top: .5rem; scroll-margin-top: .5rem; }
+  .th-box.open { border-left-color: #1d7af3; }
+  .th-box.open > .th-box-head { background: rgba(29, 122, 243, .08); border-bottom: 1px solid rgba(127, 127, 127, .2); }
+  .th-box-head { display: flex; align-items: center; gap: .5rem; padding-right: .7rem; }
+  .th-box-btn { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; padding: .55rem 0 .55rem .7rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .th-box-btn:focus-visible { outline: 2px solid #1d7af3; outline-offset: -2px; border-radius: .3rem; }
+  .th-chev { flex: 0 0 auto; width: .5rem; height: .5rem; margin: 0 .1rem; border: solid currentColor; border-width: 0 2px 2px 0; opacity: .6; transform: rotate(-45deg); transition: transform .15s; }
+  .th-box.open > .th-box-head .th-chev { transform: rotate(45deg); }
+  .th-box-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+  .th-box-title { font-weight: 600; }
+  .th-box-sub { font-size: .85rem; opacity: .65; }
+  .th-box-note { display: block; font-size: .85rem; opacity: .65; }
+  .th-box-note:empty { display: none; }
+  .th-box-body { padding: .7rem .9rem .8rem; }
+  .th-inhome { font-size: .85rem; white-space: nowrap; margin: 0; }
+  .th-child { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .7rem; padding: .4rem 0; border-bottom: 1px solid rgba(127, 127, 127, .2); }
+  .th-child-text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+  .th-child .th-inhome { margin-left: auto; }
+  .th-why { font-size: .9rem; margin-bottom: .4rem; }
+  .th-facts { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; font-size: .85rem; margin-top: .5rem; }
+  .th-facts:first-child { margin-top: 0; }
+  .th-facts b { font-weight: 500; }
+  .th-opts { margin-top: .5rem; }
+  .th-opt { display: flex; gap: .5rem; align-items: baseline; margin: .35rem 0 0; }
+  .th-opt input { flex: 0 0 auto; }
+  .th-opt .th-muted { display: block; }
+  .th-link { border: 0; padding: 0; background: transparent; color: #1d7af3; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
+  .th-part + .th-part { margin-top: .9rem; }
+  .th-card h6 { font-size: .95rem; font-weight: 600; margin: 0 0 .3rem; }
+  .th-group { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid rgba(127, 127, 127, .3); }
   .th-events { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; max-height: 8rem; overflow: auto; margin-top: .4rem; }
   .th-note { font-size: .85rem; padding: .5rem .75rem; border-radius: .4rem; background: rgba(29, 122, 243, .1); margin-bottom: 1rem; }
   .th-alert { font-size: .9rem; padding: .7rem .85rem; border-radius: .4rem; margin: .5rem 0 1rem; border-left: 4px solid #dc3545; background: rgba(220, 53, 69, .1); overflow-wrap: anywhere; }
@@ -55,9 +81,10 @@
     .th-list td.th-r { order: -1; margin-left: auto; }
     .th-list td.th-wide { flex-basis: 100%; }
     .th-list td:empty { display: none; }
-    .th-list tr.th-child { padding-left: 1rem; }
-    .th-list tr.th-why { border-top: 0; padding-top: 0; }
-    .th-list tr.th-child td:first-child { padding-left: 0; }
+    .th-box-badges { flex-basis: 100%; padding-left: 1.3rem; }
+    .th-box-badges:empty { display: none; }
+    .th-box-body { padding: .7rem; }
+    .th-child-text { flex-basis: 100%; }
     .th-row > .th-grow, .th-row > .th-field { flex: 1 1 100%; }
     .th-row > .th-field input.form-control[type=number] { width: 100% !important; }
   }
@@ -127,10 +154,10 @@
 
 <div class="th-card" id="th-dev-card">
   <h5 id="th-s-devices">2. Devices <span class="th-badge" id="th-dev-count"></span></h5>
-  <div class="th-hint">Everything found on your network. Untick a device to keep it out of the Home app.</div>
+  <div class="th-hint">Everything found on your network. Untick <i>In Home</i> to keep a device out of the Home app. Click a device to see more.</div>
   <div class="th-row"><button id="th-find" class="btn btn-primary">Find devices on my network</button><span id="th-find-state" class="th-muted"></span></div>
   <div id="th-find-result" class="th-result"></div>
-  <table class="th-list" id="th-devices"></table>
+  <div id="th-devices"></div>
 </div>
 
 <div class="th-card th-hidden" id="th-mp-card">
@@ -147,7 +174,8 @@
 <div class="th-card th-hidden" id="th-buttons-card">
   <h5 id="th-s-buttons">4. Buttons</h5>
   <div class="th-hint">Single and double press always appear in the Home app (set what they do in Home → the button → Add Automation).
-    Turning the dial can show up as two extra buttons (<i>Turn right</i>, <i>Turn left</i>). It can also dim a light step by step, or press a switch on every notch, even one from another plugin. HomeKit automations can't do either, so the plugin does it itself.</div>
+    Turning the dial can show up as two extra buttons (<i>Turn right</i>, <i>Turn left</i>). It can also dim a light step by step, or press a switch on every notch, even one from another plugin. HomeKit automations can't do either, so the plugin does it itself.
+    Click a button to see its settings.</div>
   <div id="th-buttons"></div>
 </div>
 
@@ -172,6 +200,8 @@
   <div class="th-hint">Live view, snapshots, motion and HomeKit Secure Video recording in Apple Home, all on your network. Tapo cameras need a <b>Camera Account</b> for this:
     in the Tapo app open the camera → <i>Settings</i> → <i>Advanced Settings</i> → <i>Camera Account</i> and choose a user name and password.
     Only the camera's <b>owner</b> can create it; if the camera is shared with you, ask the owner. It is a login for the camera only, not the TP-Link password.</div>
+  <div class="th-group">
+  <h6>Camera Accounts (the logins)</h6>
   <table class="th-list" id="th-cam-accounts"></table>
   <div class="th-row" style="margin-top:.75rem">
     <div class="th-field" style="flex:0 1 8rem"><label for="th-c-name">Label</label><input id="th-c-name" class="form-control" placeholder="Nursery" autocomplete="off"></div>
@@ -180,14 +210,21 @@
     <button id="th-c-add" class="btn btn-primary">Add Camera Account</button>
   </div>
   <div id="th-c-result" class="th-result"></div>
-  <div class="th-row" style="margin-top:.75rem"><button id="th-cam-find" class="btn btn-primary">Find cameras</button><span id="th-cam-state" class="th-muted"></span></div>
+  </div>
+  <div class="th-group">
+  <h6>Your cameras</h6>
+  <div class="th-hint">Click a camera to see its settings.</div>
+  <div class="th-row"><button id="th-cam-find" class="btn btn-primary">Find cameras</button><span id="th-cam-state" class="th-muted"></span></div>
   <div id="th-cam-find-result" class="th-result"></div>
-  <table class="th-list" id="th-cameras"></table>
-  <div id="th-cam-shot" style="margin-top:.75rem"></div>
-  <div class="th-row" style="margin-top:.75rem">
+  <div id="th-cameras"></div>
+  </div>
+  <div class="th-group">
+  <h6>For all cameras</h6>
+  <div class="th-row">
     <div class="th-field th-grow"><label for="th-ffmpeg">ffmpeg path (leave empty: found automatically)</label><input id="th-ffmpeg" class="form-control" placeholder="/usr/local/bin/ffmpeg" autocomplete="off" spellcheck="false"></div>
   </div>
   <div class="th-hint">Changes apply after a restart of this bridge. Live view and pictures need ffmpeg (included in the Homebridge Raspberry Pi and Docker images).</div>
+  </div>
 </div>
 
 <div class="th-card">
