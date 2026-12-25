@@ -9,21 +9,20 @@ devices' addresses by hand ([network](advanced/network.md)).
 It belongs to another account, usually someone who shared it with you. Add their account
 ([why](guide/accounts.md)).
 
-**"Local access is switched off for this device" (the normal version says "newer login method"), or a device stopped working after a firmware update.**
+**"Local access is switched off for this device", or a device stopped working after a firmware update.**
 Newer firmware only lets other apps in when the Tapo app allows it:
 
 1. In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. If it is on
    already, switch it **off and on again**. The device must be online while you do this.
-2. Restart Homebridge; if it doesn't help, once more. <span class="badge beta">beta 0.5.0</span> notices by itself within a few minutes, no restart needed.
+2. Wait a few minutes. Tapo Hub notices by itself, no restart needed.
 3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
 
 Robot vacuums and a few other devices only offer the new login, whatever the switch says. They are not supported.
 
-**"login refused" <span class="badge beta">beta 0.5.0</span>, or "owner's account missing" although the device is mine and the password is right.**
+**"login refused": the device is mine and the password is right.**
 Try these in order:
 
-1. Check the password in the settings, including capital letters. In the normal version the e-mail
-   counts letter by letter too: try it with a capital first letter (`Me@example.com`). <span class="badge beta">beta 0.5.0</span> does that by itself.
+1. Check the password in the settings, including capital letters. Capitals in the e-mail don't matter.
 2. Switch Third-Party Compatibility off and on again, as above.
 3. Changed your TP-Link password lately? Some devices keep the old one. Remove the device in the Tapo app
    and add it again.
@@ -36,7 +35,7 @@ every local login, whatever you do (reported for a P115 with 1.4.8). Only a newe
 Update its firmware in the Tapo app (device → Settings → Firmware Update), and check that Third-Party
 Compatibility is on.
 
-**"This Kasa device has newer firmware that needs a login" (the normal version: "device error undefined").**
+**"This Kasa device has newer firmware that needs a login".**
 Kasa plugs, bulbs and power strips with newer firmware (seen on the HS300, KP115, KL125 and EP10) speak a mix of the old and
 the new protocol. Tapo Hub finds them but can't control them yet. It is on the
 [roadmap](https://github.com/pirates-killer/homebridge-tapo-hub/blob/main/ROADMAP.md).

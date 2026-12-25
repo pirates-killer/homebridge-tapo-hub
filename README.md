@@ -52,7 +52,7 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 | Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
 Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
-local logins without it. From 0.5.0 (beta) the settings page says so when a device needs it.
+local logins without it. The settings page says so when a device needs it.
 
 ## Switching from homebridge-kasa-python
 

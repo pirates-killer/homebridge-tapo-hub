@@ -3,6 +3,7 @@
 ```bash
 npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
+node test/e2e/login.js        # real Homebridge + devices with login troubles
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
 npm run lint
 ```
@@ -14,6 +15,10 @@ npm run lint
   devices, then checks through HomeKit: accessories appear, an outlet switches, On + Brightness become
   one device request, the dial dims a bulb, motion is reported, and no warnings are logged.
 
+- `test/login.test.js` and `test/e2e/login.js` cover logins: other spellings of the e-mail, the passwords
+  TP-Link's app uses, a refused password, the "200 OK" page, a device whose login method changes while
+  Homebridge runs, an H200's real discovery answer and Kasa cameras. The simulator plays these with `login`,
+  `encrypt`, `pages` and `refuse`.
 - `test/e2e/matter-plug.js` starts Homebridge with Matter on for the bridge and a simulated P110 set to
   *Power in Apple Home*: the plug is registered on the Matter bridge, power and energy updates run and
   the energy counter is saved.

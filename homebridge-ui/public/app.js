@@ -28,6 +28,8 @@
   const result = (el, text, kind) => {el.textContent = text || ''; el.className = `th-result ${kind || ''}`;};
   const badge = (text, kind) => h('span', { class: `th-badge ${kind || ''}` }, text);
 
+  const GUIDE_HELP = 'https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/troubleshooting';
+
   let blocks = [];
   let cfg = clone(DEFAULT);
   let found = null; // last discovery result
@@ -108,11 +110,12 @@
   const STATUS = {
     ok: () => badge('ready', 'ok'),
     'no-account': () => badge('owner\'s account missing', 'bad'),
+    login: () => badge('login refused', 'bad'),
     camera: () => badge('camera: see Cameras below', 'warn'),
-    unsupported: (d) => h('span', { title: d.error || '' }, badge('not supported yet', 'warn'), d.error ? h('div', { class: 'th-muted' }, d.error) : null),
+    unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
 
   function inHome(id, disabled) {
     return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });
@@ -131,7 +134,13 @@
         h('td', { class: 'th-muted' }, d.ip),
         h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
         h('td', { class: 'th-wide' }, (STATUS[d.status] || STATUS.error)(d)),
-        h('td', { class: 'th-r' }, d.kind === 'hub' ? h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
+        h('td', { class: 'th-r' }, d.kind === 'hub' ? (d.children || []).length > 0 && h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
+      if (d.error && ['login', 'unsupported'].includes(d.status)) {
+        // why, and what to do: a line of its own, so the columns above keep their width
+        const why = d.error.charAt(0).toUpperCase() + d.error.slice(1);
+        t.append(h('tr', { class: 'th-why' }, h('td', { colspan: 6 }, h('span', { class: 'th-muted' }, /\.$/.test(why) ? why : `${why}.`), ' ',
+          h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help'))));
+      }
       for (const c of d.children || []) {
         t.append(h('tr', { class: 'th-child' },
           h('td', { class: 'th-name' }, c.name),
@@ -303,7 +312,6 @@
   });
 
   // ffmpeg: tested when the page opens (only with a Camera Account: nothing else needs it)
-  const GUIDE_FFMPEG = 'https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/troubleshooting';
   let ff = null; // last /cameras/ffmpeg: { ok, restart } or { ok: false, problem, command }
   let ffRun = 0;
   async function checkFfmpeg() {
@@ -335,7 +343,7 @@
         h('div', {}, 'To fix it, run this in the Homebridge terminal (Homebridge menu → Terminal), then press ', h('b', {}, 'Check again'), ':'),
         h('div', { class: 'th-cmd', id: 'th-ff-cmd' }, ff.command),
         h('button', { class: 'btn btn-sm btn-primary', style: 'margin-right:.5rem', onclick: copyCommand }, 'Copy command'),
-      ] : h('p', {}, 'How to fix it: see the ', h('a', { href: GUIDE_FFMPEG, target: '_blank', rel: 'noopener' }, 'guide'), '.'),
+      ] : h('p', {}, 'How to fix it: see the ', h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'guide'), '.'),
       again));
   }
 

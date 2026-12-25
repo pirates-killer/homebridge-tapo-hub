@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.3 (2026-12-25)
+Logins that failed for no clear reason, and advice that helps. Found by reading the reports people made to python-kasa and
+homebridge-kasa-python, and checked against what the Tapo app does.
+- **Switching on Third-Party Compatibility works without a restart.** A device that was found while local
+  access was switched off stayed *not supported*, even after the switch was on, until Homebridge was restarted,
+  sometimes twice. It is now picked up within a few minutes.
+- **The reason and what to do**, in the settings page and the log: local access switched off in the Tapo app, a password the
+  device refuses, a Kasa device with newer firmware. Until now these said "newer login method", "owner's account missing" or
+  "device error undefined".
+- **Capital letters in the e-mail don't matter any more.** Devices compare the address letter by letter, as it was
+  typed when the account was made. The usual spellings are now tried too, and so are the other logins TP-Link's own app uses. No
+  wrong password is ever sent to a device.
+- **Commands that failed now and then**: some firmware answers with a web page right after a command. The
+  request is now sent once more.
+- A device whose login is refused shows *No Response* in the Home app instead of its last state.
+- **The H200 hub is not supported**, although the documentation said so: it uses another login. Buttons and sensors work with an
+  H100. Sorry for the mix-up.
+- Kasa cameras and doorbells are listed as not supported, and can't show up as an outlet.
+
 ## 0.3.2 (2026-12-25)
 Thanks to [@mishakim](https://github.com/mishakim), who reported #6 and tested the fixes on a C110 and a
 Raspberry Pi 5.

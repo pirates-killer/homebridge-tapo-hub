@@ -19,7 +19,7 @@ What the answer says about the login:
 | hub with only `is_support_https: true` (H200, H500) | HTTPS + AES, like cameras | no |
 
 The method of a device can change at any time (that switch, a firmware update). Discovery repeats every two
-minutes, and a device that turns to KLAP is used from then on <span class="badge beta">beta 0.5.0</span>.
+minutes, and a device that turns to KLAP is used from then on.
 
 ## KLAP
 
@@ -27,7 +27,7 @@ minutes, and a device that turns to KLAP is used from then on <span class="badge
 2. The client checks `server hash = SHA256(local seed + remote seed + auth hash)` for each account it
    knows. This identifies the owning account without a failed login.
    Auth hash v2 = `SHA256(SHA1(email) + SHA1(password))`; v1 = `MD5(MD5(email) + MD5(password))`.
-   <span class="badge beta">beta 0.5.0</span>: the e-mail counts letter by letter, as typed when the account was made, so the usual spellings are compared
+   The e-mail counts letter by letter, as typed when the account was made, so the usual spellings are compared
    too (`me@…`, `Me@…`, `Me@Example.com`). So are the other logins the Tapo app knows: the password `kasaSetup`,
    the "default password" `MD5hex(MD5hex(email) + "_" + MAC)`, and the ones for devices without an account.
    All of this happens in the plugin. Step 3 is only sent after a match, so nothing counts as a failed login.
@@ -41,7 +41,7 @@ Sessions last about 24 hours; Tapo Hub renews after 20 hours and on any session 
 much earlier (L530 1.4.x: about every 22 seconds) with HTTP 403: a new login follows by itself, without a log line.
 
 Some firmware answers with the page `<html><body><center>200 OK</center></body></html>`, with or without an HTTP
-header. Right after a command it means *busy* (<span class="badge beta">beta 0.5.0</span>: the request is sent once more after half a second). As the answer to
+header. Right after a command it means *busy*: the request is sent once more after half a second. As the answer to
 handshake1 (which must be exactly 48 bytes; the page has 49) it means the device wants no local login.
 
 ## Devices with several relays <span class="badge beta">beta 0.5.0</span>

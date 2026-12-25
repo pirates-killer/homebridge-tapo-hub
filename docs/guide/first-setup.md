@@ -31,14 +31,14 @@ status:
 |---|---|
 | **ready** | Works. It will appear in the Home app. |
 | **owner's account missing** | The device belongs to an account that isn't in step 1. Add that account. |
-| **login refused** <span class="badge beta">beta 0.5.0</span> | The device is yours, but refuses the login. The line below says what to do. |
+| **login refused** | The device is yours, but refuses the login. The line below says what to do. |
 | **not supported yet** | The line below says why (for example local access is switched off) and what to do. |
 
 Untick **In Home** for anything you don't want in the Home app.
 
 ![Settings page](../images/settings.png)
 
-<span class="badge beta">beta 0.5.0</span> When something is wrong, the page says what to do. After changing something in the Tapo app, press **Find
+When something is wrong, the page says what to do. After changing something in the Tapo app, press **Find
 devices** again. The plugin itself notices the change within a few minutes, without a restart.
 
 ![Devices that need something: the reason is below the status](../images/settings-login.png)
