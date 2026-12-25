@@ -20,6 +20,9 @@ Thanks to [@vitva](https://github.com/vitva), who asked for the S112 (#10) and t
 
 Coming from a beta: nothing to change; the relay log is now off unless you turn it on.
 
+## 0.5.0-beta.3 (not released yet)
+0.5.0-beta.2 with the fix of 0.3.5 (below): a dial that is turned fast, such as an S200D, no longer loses turns. Nothing else changes.
+
 ## 0.5.0-beta.2 (2026-12-25)
 0.5.0-beta.1 with the clearer settings page of 0.3.4 (below): every device has its own box, and a module or strip lists its relays
 or sockets in it. Nothing else changes: devices, settings and Apple Home stay as they are.
@@ -46,6 +49,13 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
+
+## 0.3.5 (not released yet)
+- **A dial that is turned fast no longer loses turns.** The hub hands them over in bursts, and only the newest ten events were read each
+  time: the oldest turns of a burst were dropped, and a press among them could be too. It mattered most without the
+  *Faster dial* (Matter), for example for an S200D.
+- The README and the guide start with what Tapo Hub does best, such as one dial for almost anything in your Homebridge.
+- The *Faster dial* answered every turn with an error ("CurrentLevel is null") in the Matter log. It had no effect, and is gone.
 
 ## 0.3.4 (2026-12-25)
 A clearer settings page, so you can see which setting belongs to which device.

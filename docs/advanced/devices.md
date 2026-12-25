@@ -85,7 +85,8 @@ tried on a real one at home. There is no date: it comes when we trust it. If you
 | Wired doorbells | D130… | Like a camera, without the bell button | Built from the app |
 | Privacy mode of cameras | | Switch, if you want it | Built from the app |
 
-It also brings the newer login, for devices with Third-Party Compatibility switched off.
+It also brings the newer login (TPAP), for devices with Third-Party Compatibility switched off. That one is **tested** on real
+devices: P110, L510E, L530E and an H100.
 
 ## Not supported
 
