@@ -65,23 +65,25 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 | Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 | Kasa plugs, switches and bulbs HS1xx/HS2xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
 
-**In the beta** (0.5.0, choose it under *Manage Version* in the Homebridge UI)
+**In the beta** (1.0.0, choose the newest version with *beta* under *Manage Version* in the Homebridge UI). **We are looking for testers!**
 
 | Device | In Apple Home |
 |---|---|
+| **TP-Link's new login (TPAP)** | works with Third-Party Compatibility on or off; tested on a P110, L510E, L530E and H100 |
 | S112 module, S110E | two switches or a roller shutter (S112), one outlet (S110E); watts and kWh through Matter |
-| Power strips P210M/P300/P304M/P306/P316M/TP25… | an outlet per socket; watts and kWh through Matter (models with a meter) |
-
-**Coming in 1.0.0: not available yet.** It is built, and we are still testing it: door, leak, temperature and presence sensors, battery
-switches and radiator valves, the H200 hub (without buttons), dimmers with brightness, Kasa with newer firmware, Kasa power
-strips and light strips, robot vacuums, the D100C chime, and door locks (they only show their state).
+| Power strips, Tapo and Kasa | an outlet per socket; watts and kWh through Matter (models with a meter) |
+| On an H100 hub | also doors, water leaks, temperature and humidity (T310, T315), presence, battery switches, radiator valves |
+| Hubs H200 and H500 | the same, without buttons |
+| Dimmers, fan switch, L730, Kasa light strips | brightness, speed, both lamps, colour |
+| Kasa with newer firmware | as with the older one, with your TP-Link account |
+| Robot vacuums, chime, door locks | start and dock, ring, locked or not (read only) |
 
 Not every model was tested on a real one. The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each model and version
 whether it is *tested*, *checked* against recordings of a real one, or *built from the app*. Something missing, or do you want to help test?
 [Tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
 
-Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
-local logins without it. The settings page says so when a device needs it.
+With the normal version, keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses it
+otherwise. The beta works either way (only H200 and H500 hubs and the privacy switch of cameras need it on).
 
 ## Switching from homebridge-kasa-python
 

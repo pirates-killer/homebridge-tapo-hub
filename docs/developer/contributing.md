@@ -3,14 +3,7 @@
 - Issues: include **model, firmware version** and a debug log without e-mail addresses.
 - Pull requests: one topic each, with tests; `npm test` and `npm run lint` must pass. CI runs on
   Node 20, 22, 24 and 26.
-- No code copied from GPL projects (python-kasa, plugp100): this project is Apache-2.0. Protocol facts
-  are fine; please say where they come from.
-
-## Homebridge's rules
-
-Every version follows [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins). `test/guidelines.test.js`
-checks what a test can see. The rest is for reviewers:
-
+- This project is Apache-2.0: write your own code, and name the projects you learned from in the [credits](credits.md).
 - **Never take Homebridge down.** Catch and log every error, also in timers and event handlers. Settings go through `lib/settings.js`,
   so a mistake in a config edited by hand is ignored and named in the log.
 - **Do nothing until configured**, and work without special startup parameters. Only the dial for accessories of other plugins needs

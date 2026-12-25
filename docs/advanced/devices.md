@@ -5,8 +5,7 @@ What works depends on the version of Tapo Hub:
 | Version | | How to get it |
 |---|---|---|
 | **0.3** | [Works now](advanced/devices.md?id=works-now) | The normal version |
-| **0.5.0** <span class="badge beta">beta</span> | Everything above, plus [relays and power strips](advanced/devices.md?id=in-the-beta-050) | [Trying a beta version](guide/relays.md?id=trying-a-beta-version) |
-| **1.0.0** <span class="badge soon">not available yet</span> | Everything above, plus [nearly every other Tapo and Kasa device](advanced/devices.md?id=coming-in-100) | Not yet: it is built, and we are still testing it |
+| **1.0.0** <span class="badge beta">beta</span> | [Nearly every Tapo and Kasa device](advanced/devices.md?id=in-the-beta-100), and TP-Link's new login | [Trying a beta version](guide/relays.md?id=trying-a-beta-version) |
 
 And how sure we are of each device:
 
@@ -39,13 +38,15 @@ The normal version, 0.3.
 | Kasa dimmers | HS220, KP405, KS220, KS225, KS230, ES20M | Outlet: on and off, no brightness yet | Checked |
 | Kasa models with the Tapo protocol | KP125M, KS205, and newer versions of the EP25 and HS200 | Outlet | Checked |
 
-**Which login a device uses matters too.** Tapo devices must offer the local login called KLAP. Newer firmware only does while
-**Me → Third-Party Services → Third-Party Compatibility** is on in the Tapo app. The Kasa devices above work with older firmware that needs no login. The settings
-page tells you when a device uses another method, and what to do.
+**Logins:** this version needs **Me → Third-Party Services → Third-Party Compatibility** switched **on** in the Tapo app; newer firmware refuses it
+otherwise. The [beta](advanced/devices.md?id=which-logins-work) also works with it off. The Kasa devices above work with older firmware that needs no login.
+The settings page tells you when a device uses another method, and what to do.
 
-## In the beta (0.5.0)
+## In the beta (1.0.0)
 
-<span class="badge beta">beta 0.5.0</span> Everything above, plus:
+<span class="badge beta">beta 1.0.0</span> Everything above, plus the devices below. **Most of them have not been tried on a real one at home yet, so we are looking for testers.** Do you
+have one? Please [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also when it just works. You can go back to the normal version at any
+time, and the devices you have now keep their place in Apple Home.
 
 | Type | Models | In Apple Home | Status |
 |---|---|---|---|
@@ -53,17 +54,6 @@ page tells you when a device uses another method, and what to do.
 | Relay module | S110E | Outlet; watts and kWh through [Matter](advanced/matter-power.md) | Built from the app |
 | Power strips | P210M, P300, P304M, P306, P316M, TP25, EP40M; P400M | One outlet per socket ([more](guide/relays.md)) | Checked; P400M: built from the app |
 | Wall switches with several buttons | | One switch per button | Built from the app |
-
-In 0.3 these show up as one tile that does nothing.
-
-## Coming in 1.0.0
-
-<span class="badge soon">not available yet</span> **You can't install 1.0.0 yet.** It is built and passes our own tests, but none of the devices below has been
-tried on a real one at home. There is no date: it comes when we trust it. If you have one of these and want to help test, please
-[tell us which](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
-
-| Type | Models | In Apple Home | Status |
-|---|---|---|---|
 | Door and window | T110 | Contact sensor, battery | Checked |
 | Water leak | T300 | Leak sensor, battery | Checked |
 | Temperature and humidity | T310, T315 | Two sensors, battery | Checked |
@@ -80,21 +70,32 @@ tried on a real one at home. There is no date: it comes when we trust it. If you
 | Kasa with newer firmware | any that needs a login | As above | Checked |
 | Robot vacuums | RV20, RV30 | Switch (on: clean, off: back to the dock), battery | What it reports: checked. Commands: simulated |
 | Chime | D100C | Switch that rings it once | Built from the app |
-| Door locks | DL100, DL110… | Lock that **only shows** locked, unlocked or jammed, and its battery | Built from the app |
+| Door locks | DL110… | Lock that **only shows** locked, unlocked or jammed, and its battery | Built from the app |
 | Wired doorbells | D130… | Like a camera, without the bell button | Built from the app |
 | Privacy mode of cameras | | Switch, if you want it | Built from the app |
 
-It also brings the newer login (TPAP), for devices with Third-Party Compatibility switched off. That one is **tested** on real
-devices: P110, L510E, L530E and an H100.
+## Which logins work
+
+TP-Link has been changing the local login of its devices with firmware updates. The beta knows the new one, and changes over by itself.
+
+| Login | Used by | Normal version (0.3) | <span class="badge beta">beta 1.0.0</span> |
+|---|---|---|---|
+| None | Kasa with older firmware | **Tested** | **Tested** |
+| KLAP, the usual one | Most devices, while Third-Party Compatibility is on | **Tested** | **Tested** |
+| TPAP, the new one | Newer firmware, while Third-Party Compatibility is off; some robot vacuums | No | **Tested**: P110 (firmware 1.4.8), L510E (1.4.1), L530E (1.4.4), H100 (1.7.10) |
+| KLAP around the Kasa commands | Kasa with newer firmware | No | Checked |
+| Camera login | H200, H500, the privacy switch of cameras; needs Third-Party Compatibility on | No | Simulated only |
+| Older login (AES) | Old firmware | No | Simulated only, and only for devices you allow it for |
 
 ## Not supported
 
-Not in 1.0.0 either:
+Not in the beta either:
 
 | Device | Why |
 |---|---|
 | Buttons (S200B, S200D) on an H200 or H500 | The hub keeps the presses to itself; no program can read them on the home network. Use an H100. |
 | Cameras and battery doorbells on a hub, and battery doorbells such as the TD21 | They have no Camera Account, which is what other programs need for video. |
+| DL100 door lock | It asks TP-Link's cloud for every login; Tapo Hub works on your own network only. |
 | Unlocking a door | Left out on purpose until owners have confirmed the lock on real doors. |
 | Light effects and coloured zones | Apple Home has nothing to show them with. |
 | Kasa cameras and doorbells (EC60, KC410S, KD110…) | Another protocol, and no ONVIF. |

@@ -8,7 +8,7 @@ side, as outlets with power and energy readings.
 ## What you need
 
 - Homebridge 2.x with Matter switched on for the bridge Tapo Hub runs on (a child bridge is easiest).
-- A plug with an energy meter (P110, P115, P110M…), or a relay or socket with one <span class="badge beta">beta 0.5.0</span>: S110E, S112 in switch mode,
+- A plug with an energy meter (P110, P115, P110M…), or a relay or socket with one <span class="badge beta">beta 1.0.0</span>: S110E, S112 in switch mode,
   P304M, P316M ([more](guide/relays.md)).
 - iOS 27+ for watts on the tile, 27.3+ for the Energy view.
 
