@@ -111,6 +111,44 @@ test('hub watcher: emits each new event once', async () => {
   assert.deepEqual(got.map((e) => e.type), ['rotate', 'double']);
 });
 
+test('hub watcher: more than ten new events at once (fast dial): none is lost', async () => {
+  const all = [{ id: 100, event: 'singleClick' }];
+  const asked = [];
+  const hub = { triggerLogs: async (id, size) => {asked.push(size); return [...all].reverse().slice(0, size);} };
+  const w = new HubWatcher(hub, { intervalMs: 150 });
+  w.watch('c1', 'button');
+  const got = [];
+  w.on('event', (e) => got.push(e.id));
+  await w.pollOnce();
+  const add = (n) => {for (let i = 0; i < n; i++) {all.push({ id: all.at(-1).id + 1, event: 'rotation', params: { rotate_deg: 30 } });}};
+  add(12);
+  await w.pollOnce();
+  assert.deepEqual(got, Array.from({ length: 12 }, (_, i) => 101 + i), 'all of them, in order');
+  assert.deepEqual(asked, [10, 10, 50]);
+  add(70);
+  await w.pollOnce();
+  assert.equal(got.length, 82);
+  add(10); // exactly a page, nothing lost and nothing twice
+  await w.pollOnce();
+  await w.pollOnce();
+  assert.equal(got.length, 92);
+  assert.equal(new Set(got).size, 92);
+});
+
+test('hub watcher: a hub that was away for a while does not replay a long list of old turns', async () => {
+  const all = [{ id: 1, event: 'singleClick' }];
+  const hub = { triggerLogs: async (id, size) => [...all].reverse().slice(0, size) };
+  const w = new HubWatcher(hub, { intervalMs: 150 });
+  w.watch('c1', 'button');
+  let n = 0;
+  w.on('event', () => n++);
+  await w.pollOnce();
+  for (let i = 2; i <= 60; i++) {all.push({ id: i, event: 'rotation', params: { rotate_deg: 30 } });}
+  w.children.get('c1').at -= 60_000; // last answer a minute ago
+  await w.pollOnce();
+  assert.equal(n, 10, 'no more than before');
+});
+
 test('HAP helpers', () => {
   assert.equal(shortType('00000025-0000-1000-8000-0026BB765291'), '25');
   assert.equal(shortType('0000007C-0000-1000-8000-0026BB765291'), '7C');

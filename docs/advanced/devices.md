@@ -73,11 +73,11 @@ Both with older firmware (no login) and newer firmware (your TP-Link account).
 |---|---|---|
 | KLAP | Most devices, while **Me → Third-Party Services → Third-Party Compatibility** is on in the Tapo app | **Tested** |
 | None | Kasa with older firmware | **Tested** |
-| TPAP | Newer firmware with that switch off; some robot vacuums | Simulated only. Checked against the official test numbers of the standard behind it (RFC 9383) |
+| TPAP | Newer firmware with that switch off; some robot vacuums | **Tested**: P110 (firmware 1.4.8), L510E (1.4.1), L530E (1.4.4), H100 (1.7.10) |
 | Camera login | H200, H500, the privacy switch | Simulated only |
 | Older login (AES) | Old firmware | Simulated only, and **only for devices you allow it for** ([why](developer/protocol.md)) |
 
-If a login doesn't work, switch Third-Party Compatibility on: KLAP is the one that is tested.
+If a login doesn't work, switch Third-Party Compatibility on: KLAP is the one most people use.
 
 **Dimmers from an older version:** a dimmer that is already in Apple Home as an outlet stays one, so your automations keep working.
 To get it as a light: untick *In Home* in the plugin settings, save, restart, then tick it again. Its room and automations have
