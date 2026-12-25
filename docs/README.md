@@ -24,6 +24,15 @@ TP-Link.
 </a>
 </div>
 
+## Highlights
+
+- **One dial for almost anything in your Homebridge.** Turn an S200 button to dim a lamp, change a fan's speed, a volume, a thermostat
+  or a blind, **also from other plugins**: [choose them in the settings](guide/buttons.md), several on one dial if you like.
+- **Cameras with HomeKit Secure Video**, light enough for a Raspberry Pi. [Cameras](guide/cameras.md)
+- **Live watts and kWh in Apple Home** through Matter. [Power in Apple Home](advanced/matter-power.md)
+- **Easy**: sign in once, and every device has its own box in the settings, which says what to do when something is wrong.
+- **Local**: your devices are controlled on your own network.
+
 ## What it does
 
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.

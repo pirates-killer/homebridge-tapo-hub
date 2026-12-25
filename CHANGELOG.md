@@ -4,6 +4,7 @@
 - **A dial that is turned fast no longer loses turns.** The hub hands them over in bursts, and only the newest ten events were read each
   time: the oldest turns of a burst were dropped, and a press among them could be too. It mattered most without the
   *Faster dial* (Matter), for example for an S200D.
+- The README and the guide start with what Tapo Hub does best, such as one dial for almost anything in your Homebridge.
 - The *Faster dial* answered every turn with an error ("CurrentLevel is null") in the Matter log. It had no effect, and is gone.
 
 ## 0.3.4 (2026-12-25)
