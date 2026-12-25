@@ -32,15 +32,24 @@ TP-Link.
 - **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
 - **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
 
-**For example:**
+**For example, with your Tapo and Kasa devices:**
 
 - *"Turn the dial to dim the living room lights."*
-- *"Use a dial for the fan speed, the thermostat or the blinds."*
-- *"Double press the bedside button and everything goes off."*
 - *"Switch on the hallway light when somebody walks by."*
 - *"Tell me when the camera sees something, and let me watch the recording."*
 - *"How much power is the washing machine using right now?"*
 - *"Make the lights warmer in the evening."*
+
+**And with your other Homebridge plugins:**
+
+- *"Turn the dial to dim my Hue or Govee lights."*
+- *"Turn the dial to set the Nest thermostat."*
+- *"Use a dial for the fan speed or the blinds."*
+- *"Press the button at the door and the car starts cooling."*
+- *"Double press and the robot vacuum starts."*
+
+The brands are only examples, and not all of them have been tried. The dial can adjust whatever your plugins show as adjustable: choose it from a list
+in the settings. For that, Homebridge has to run in *insecure mode* ([what that means](advanced/dial.md)). A press can start anything that a Home automation can.
 
 ## What it does
 
