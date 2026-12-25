@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.7 (not released yet)
+Four fixes, found while testing 1.0.0:
+- **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. It is now saved
+  every few minutes.
+- **Buttons**: a button that was taken off the hub silenced the ones after it.
+- **Cameras**: ffmpeg that could not be started for a recording stopped the whole bridge. Now only that recording fails.
+- **Moving from homebridge-kasa-python** showed an error although it had worked.
+
+Nothing changes in your settings or in Apple Home.
+
 ## 0.3.6 (2026-12-25)
 Checked against [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
 - **A mistake in a config edited by hand no longer stops Homebridge.** Settings that can't be used are left out and named in the log, and the

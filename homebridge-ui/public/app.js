@@ -35,11 +35,15 @@
   let found = null; // last discovery result
   let targets = null; // HomeKit targets
 
-  async function load() {
-    blocks = await hb.getPluginConfig();
-    cfg = blocks[0] ? clone(blocks[0]) : clone(DEFAULT);
+  function use(block) {
+    cfg = clone(block);
     cfg.platform = 'TapoHub';
     for (const k of ['accounts', 'devices', 'buttons', 'cameraAccounts', 'cameras']) {if (!Array.isArray(cfg[k])) {cfg[k] = [];}}
+  }
+
+  async function load() {
+    blocks = await hb.getPluginConfig();
+    use(blocks[0] || DEFAULT);
   }
 
   async function commit() {
@@ -785,8 +789,7 @@
       $('th-kasa-move').disabled = true;
       try {
         const r = await hb.request('/kasa/move');
-        cfg = { ...r.block };
-        for (const key of ['accounts', 'devices', 'buttons']) {if (!Array.isArray(cfg[key])) {cfg[key] = [];}}
+        use(r.block);
         await commit();
         renderAccounts();
         result($('th-kasa-result'), 'Done. Press Save, then restart Homebridge. You can uninstall homebridge-kasa-python afterwards. Backup: ' + r.backup, 'ok');
