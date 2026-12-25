@@ -86,6 +86,45 @@ test('Adaptive Lighting: a lamp that can\'t do the white it is asked for is not 
   assert.deepEqual(l.sent.at(-1), { color_temp: 2720 });
 });
 
+test('Home gets its answer quickly, also when the lamp confirms late; a late failure is shown', async () => {
+  const l = lamp();
+  let finish;
+  const polled = [];
+  l.bulb.platform.devicePolled = () => polled.push(1);
+  l.bulb.device.setInfo = () => new Promise((ok, no) => {finish = { ok, no };});
+  let t0 = Date.now();
+  await l.bulb.apply({ device_on: true });
+  assert.ok(Date.now() - t0 < 200, 'did not wait for the lamp');
+  assert.equal(l.bulb.state.on, true);
+  l.reading({ device_id: 'X', device_on: false }); // read before the command had its effect
+  assert.equal(l.bulb.state.on, true, 'the tile does not jump back');
+  finish.no(new Error('no answer'));
+  await tick();
+  assert.match(l.lines.join(), /could not set/);
+  assert.equal(polled.length, 1, 'looks again');
+  l.reading({ device_id: 'X', device_on: false });
+  assert.equal(l.bulb.state.on, false, 'and shows the real state');
+  // a quick refusal is still an error in Home, and so is a lamp that is known to be away
+  l.bulb.device.setInfo = async () => {throw new Error('refused');};
+  await assert.rejects(l.bulb.apply({ device_on: true }));
+  l.bulb.setReachable(false);
+  l.bulb.device.setInfo = () => new Promise((ok, no) => {setTimeout(no, 150, new Error('no answer'));});
+  await assert.rejects(l.bulb.apply({ device_on: true }));
+});
+
+test('Adaptive Lighting: a lamp that already has the right white is only switched on', async () => {
+  const l = lamp({ color_temp: 3020 });
+  l.reading({ device_on: false, color_temp: 3020 });
+  l.start();
+  await l.bulb.apply({ color_temp: 3000 });
+  await l.bulb.apply({ device_on: true });
+  assert.deepEqual(l.sent, [{ device_on: true }]);
+  l.reading({ device_on: false, color_temp: 0, hue: 200, saturation: 90 }); // blue before it was switched off
+  await l.bulb.apply({ color_temp: 3000 });
+  await l.bulb.apply({ device_on: true });
+  assert.deepEqual(l.sent.at(-1), { device_on: true, color_temp: 3000 });
+});
+
 test('kinds: what each model and category becomes', () => {
   const k = (model, category, type) => kindOf({ family: 'tapo', model, category, type });
   assert.deepEqual([k('T110', 'subg.trigger.contact-sensor'), k('T300', 'subg.trigger.water-leak-sensor'), k('T315', 'subg.trigger.temp-hmdt-sensor'), k('X', 'subg.trigger.presence-sensor'),
