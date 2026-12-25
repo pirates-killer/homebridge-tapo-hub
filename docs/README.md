@@ -56,7 +56,9 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
 - **Plug power in Apple Home** *(Matter)*: live watts on the tile (iOS 27+) and the Energy view
   (iOS 27.3+), one tick per plug or for all of them.
-- **S112 relays, roller shutters and power strips** <span class="badge beta">beta 0.5.0</span> (P304M, P316M…): every relay or socket on its own
+- **TP-Link's new login (TPAP)** <span class="badge beta">beta 1.0.0</span>: works with Third-Party Compatibility on or off
+  ([which logins work](advanced/devices.md?id=which-logins-work)).
+- **S112 relays, roller shutters and power strips** <span class="badge beta">beta 1.0.0</span> (P304M, P316M…): every relay or socket on its own
   ([more, and what is tested](guide/relays.md)).
 - **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour, white temperature and Adaptive Lighting.
 - **Hub H100**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
@@ -73,8 +75,9 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 
 What works with your model, in which version, and how well it was tested: [supported devices](advanced/devices.md).
 
-**Coming in 1.0.0** <span class="badge soon">not available yet</span>: more sensors, radiator valves, the H200 hub, dimmers with brightness, newer
-Kasa firmware, Kasa power strips, robot vacuums, and door locks (state only).
+**In the** <span class="badge beta">beta 1.0.0</span>: nearly every other Tapo and Kasa device. Door, leak, temperature and presence sensors, radiator valves, the H200
+hub, dimmers with brightness, newer Kasa firmware, power strips, robot vacuums, and door locks (state only).
+**We are looking for testers**: [how to try it](guide/relays.md?id=trying-a-beta-version), and [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
 
 ## Not affiliated with TP-Link
 

@@ -1,13 +1,16 @@
 # Special thanks & credits
 
-Tapo Hub is written from scratch. These projects documented how Tapo devices talk, and made it
-possible:
+Many people worked out how Tapo and Kasa devices talk, and shared it. Thank you! Tapo Hub builds on what these projects taught us:
 
-- [mihai-dinculescu/tapo](https://github.com/mihai-dinculescu/tapo) (MIT): the KLAP protocol.
-- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo) (MIT): hub and camera requests.
+- [mihai-dinculescu/tapo](https://github.com/mihai-dinculescu/tapo): the KLAP protocol.
+- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo): hub and camera requests.
 - [petretiandrea/plugp100](https://github.com/petretiandrea/plugp100) and
-  [python-kasa](https://github.com/python-kasa/python-kasa): device behaviour (read only; no code
-  copied, both are GPL).
+  [home-assistant-tapo-p100](https://github.com/petretiandrea/home-assistant-tapo-p100): hubs and what is on them.
+- [python-kasa](https://github.com/python-kasa/python-kasa): how the devices behave, and the recordings of real ones that let us check most
+  models.
+- [homebridge-kasa](https://www.npmjs.com/package/homebridge-kasa) and
+  [homebridge-tapo-dl100](https://github.com/tedholtz/homebridge-tapo-dl100): the newest logins.
+- [noble-curves](https://github.com/paulmillr/noble-curves): the elliptic curve arithmetic of the new login.
 - [homebridge-kasa-python](https://github.com/ZeliardM/homebridge-kasa-python): the plugin many of us
   came from.
 - Everyone who reported problems in detail to python-kasa and homebridge-kasa-python. Their reports showed us
@@ -21,7 +24,8 @@ People who made the plugin better with their reports:
   and led us to the 32-bit ffmpeg on the Raspberry Pi 5, now explained in the settings page.
 - [@vitva](https://github.com/vitva): asked for the S112
   ([#10](https://github.com/pirates-killer/homebridge-tapo-hub/issues/10)) and tested the beta on a real one, so we
-  know the two switches and the energy readings work there.
+  know the two switches and the energy readings work there. Also asked for the T310 and T315
+  ([#21](https://github.com/pirates-killer/homebridge-tapo-hub/issues/21)).
 
 TP-Link, Tapo and Kasa are trademarks of TP-Link Systems Inc. This project is not affiliated with,
 endorsed by or supported by TP-Link.

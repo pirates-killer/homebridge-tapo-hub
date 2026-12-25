@@ -43,7 +43,7 @@ hand.
 | `discoverySeconds` | `120` | How often the network is searched for new or moved devices (min. 30). |
 | `sweep` | `true` | Also ask every address of the local network directly (mesh Wi-Fi). |
 | `powerThreshold` | `2` | Watts above which a plug shows *In Use*. |
-| `relayLog` <span class="badge beta">beta 0.5.0</span> | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
+| `relayLog` <span class="badge beta">beta 1.0.0</span> | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
 | `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears. |
 | `homebridgeConfigPath` | Homebridge's own | Where to find the bridges for [dial targets](advanced/dial.md). |
 

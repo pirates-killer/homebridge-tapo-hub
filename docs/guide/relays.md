@@ -1,6 +1,6 @@
-# Relays, roller shutters and power strips <span class="badge user">everyone</span> <span class="badge beta">beta 0.5.0</span>
+# Relays, roller shutters and power strips <span class="badge user">everyone</span> <span class="badge beta">beta 1.0.0</span>
 
-?> This page is about the **beta 0.5.0**. The normal version (0.3) shows these devices as one tile that does nothing.
+?> This page is about the **beta 1.0.0**. The normal version (0.3) shows these devices as one tile that does nothing.
 How to install the beta: [Trying a beta version](guide/relays.md?id=trying-a-beta-version).
 
 Some Tapo devices hold more than one switch: the **S112** module, power strips such as the **P304M**,
@@ -14,7 +14,7 @@ Tapo app sends and tested with simulated devices, then owners tell us how it goe
 |---|---|
 | S112 in switch mode | **works**: two switches and their on/off, and the device answers the energy requests. Confirmed by an owner (hardware 1.0, firmware 1.4.1, [#10](https://github.com/pirates-killer/homebridge-tapo-hub/issues/10)) |
 | S112 in roller mode | not tested yet |
-| Power strips | not tested yet; checked against recordings of a real P300, P304M and P316M |
+| Power strips | not tested yet; checked against recordings of a real P210M, P300, P304M, P306, P316M, TP25 and the Kasa strips |
 | Wall switches with several buttons | not tested yet |
 
 If you have one of the last three, please [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also when it just works.
@@ -25,7 +25,7 @@ If you have one of the last three, please [tell us how it goes](https://github.c
 |---|---|
 | S112 in **switch** mode | Two switches. Lights behind it? In the Home app: the tile → settings → *Show As* → Light. |
 | S112 in **roller** mode | One window covering: open, close and position in %. |
-| Power strips (P300, P304M, P306, P316M, P210M, P400M, TP25…) | One outlet per socket, *In Use* from its power (models with a meter). |
+| Power strips (P300, P304M, P306, P316M, P210M, P400M, TP25, Kasa HS300, KP303…) | One outlet per socket, *In Use* from its power (models with a meter). |
 | Wall switches with several buttons | One switch per button. |
 
 - **Names** come from the Tapo app. Relays without a name of their own are numbered.
