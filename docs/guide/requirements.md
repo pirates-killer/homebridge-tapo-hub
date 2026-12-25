@@ -10,7 +10,8 @@
 - In the Tapo app: **Me → Third-Party Services → Third-Party Compatibility** switched **on**.
   Without it, newer firmware refuses local logins. Already on, and a device is still refused? Switch it off and
   on again while the device is online.
-- For buttons and sensors: a **Tapo H100 hub**. The H200 and H500 use another login and are not supported yet.
+- For buttons and sensors: a **Tapo H100 hub**. The H200 and H500 use another login: sensors on them come with 1.0.0
+  <span class="badge soon">not available yet</span>, but their buttons can't work ([why](advanced/devices.md)).
 - For cameras: **ffmpeg** (included in the Homebridge Raspberry Pi and Docker images) and a
   **Camera Account** made by the camera's owner in the Tapo app; HomeKit Secure Video also needs a
   home hub (Apple TV or HomePod) and iCloud+. See [Cameras](guide/cameras.md).

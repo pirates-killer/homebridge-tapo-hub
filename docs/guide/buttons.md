@@ -1,6 +1,6 @@
 # S200 buttons and the dial <span class="badge user">everyone</span>
 
-The S200B and S200D buttons connect to a Tapo H100 hub (the H200 is [not supported yet](advanced/devices.md)). Tapo Hub checks the hub for new
+The S200B and S200D buttons connect to a Tapo H100 hub (not an H200: [it keeps the presses to itself](advanced/devices.md)). Tapo Hub checks the hub for new
 presses every 0.4 seconds by default, so a press reaches HomeKit within about half a second.
 
 ## In the Home app
@@ -34,6 +34,8 @@ Tapo Hub can do that part itself. In the settings page, under **Buttons → Turn
 : Choose a switch for turning right and one for turning left. Each notch "presses" it once. Made for
   lights that only have *brighter* and *dimmer* buttons, such as infrared remotes learned with a
   BroadLink plugin.
+
+Every button has its own box in the settings page. Closed, it says what the dial does; click it to change that.
 
 ![Buttons in the settings page](../images/settings-buttons.png)
 

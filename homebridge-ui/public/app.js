@@ -18,7 +18,7 @@
       else if (k === 'selected') {el.selected = Boolean(v);}
       else {el.setAttribute(k, v === true ? '' : v);}
     }
-    for (const kid of kids.flat()) {
+    for (const kid of kids.flat(Infinity)) {
       if (kid === undefined || kid === null || kid === false) {continue;}
       el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
     }
@@ -66,6 +66,45 @@
     return b;
   };
 
+  // ------------------------------------------------------------ one box per device
+  // Closed: name, status and its settings in one line. Open: only the settings of this device.
+
+  const boxOpen = new Map(); // key -> opened or closed by the user, kept when a list is drawn again
+  const boxes = new Map(); // key -> { root, setOpen }
+
+  /** o: key, title, sub (small text), badges, note (its settings in one line), side (always visible, right), body, open (at the start). */
+  function deviceBox(o) {
+    const id = `th-box-${o.key.replace(/[^\w-]/g, '_')}`;
+    const title = h('span', { class: 'th-box-title' }, o.title);
+    const note = h('span', { class: 'th-box-note' }, o.note);
+    const btn = h('button', { type: 'button', class: 'th-box-btn', 'aria-controls': id, onclick: () => setOpen(!root.classList.contains('open')) },
+      h('span', { class: 'th-chev', 'aria-hidden': 'true' }),
+      h('span', { class: 'th-box-text' }, title, ' ', h('span', { class: 'th-box-sub' }, o.sub), note),
+      h('span', { class: 'th-box-badges' }, o.badges));
+    const body = h('div', { class: 'th-box-body', id }, o.body);
+    const root = h('div', { class: 'th-box' }, h('div', { class: 'th-box-head' }, btn, o.side && h('div', { class: 'th-box-side' }, o.side)), body);
+    const show = (on) => {
+      root.classList.toggle('open', on);
+      body.classList.toggle('th-hidden', !on);
+      btn.setAttribute('aria-expanded', String(on));
+    };
+    const setOpen = (on) => {boxOpen.set(o.key, on); show(on);};
+    show(boxOpen.has(o.key) ? boxOpen.get(o.key) : Boolean(o.open));
+    boxes.set(o.key, { root, setOpen });
+    return { root, setTitle: (t) => {title.textContent = t;}, setNote: (t) => {note.textContent = t;} };
+  }
+
+  const flash = (el) => {el.classList.remove('th-flash'); void el.offsetWidth; el.classList.add('th-flash');};
+
+  /** A link to the settings of one device in another section. */
+  const goTo = (label, key, section) => h('button', { type: 'button', class: 'th-link', onclick: () => {
+    const b = boxes.get(key);
+    const there = b && b.root.isConnected;
+    if (there) {b.setOpen(true); flash(b.root);}
+    (there ? b.root : $(section)).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } }, label);
+  const option = (input, label, hint) => h('label', { class: 'th-opt' }, input, h('span', {}, label, hint && h('span', { class: 'th-muted' }, hint)));
+
   // ------------------------------------------------------------ accounts
 
   function renderAccounts() {
@@ -111,45 +150,56 @@
     ok: () => badge('ready', 'ok'),
     'no-account': () => badge('owner\'s account missing', 'bad'),
     login: () => badge('login refused', 'bad'),
-    camera: () => badge('camera: see Cameras below', 'warn'),
+    camera: () => badge('camera'),
     unsupported: () => badge('not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
   const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
+  const CHILD_OK = ['button', 'motion'];
 
-  function inHome(id, disabled) {
-    return h('input', { type: 'checkbox', checked: !disabled && !override(id)?.hidden, disabled, title: 'Show in the Home app', onchange: (e) => setHidden(id, !e.target.checked) });
+  function inHome(id, name, disabled) {
+    return h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${name} in Home`, checked: !disabled && !override(id)?.hidden, disabled, onchange: (e) => setHidden(id, !e.target.checked) }));
+  }
+
+  /** Links to the other sections that have settings for this device. */
+  function settingsOf(d) {
+    if (d.kind === 'camera') {return goTo('Camera settings', `cam:${d.ip}`, 'th-cam-card');}
+    if (d.kind === 'button') {return goTo('Button settings', `btn:${d.id}`, 'th-buttons-card');}
+    return energyPlugs().some((x) => x.id === d.id) && goTo('Power in Apple Home', `power:${d.id}`, 'th-mp-card');
+  }
+
+  function childRow(d, c) {
+    const known = CHILD_OK.includes(c.kind);
+    return h('div', { class: 'th-child' },
+      h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)]),
+      h('div', {}, known ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
+      inHome(c.id, c.name, !known));
   }
 
   function renderDevices() {
     const t = clear($('th-devices'));
     if (!found) {return;}
     $('th-dev-count').textContent = String(found.devices.length);
-    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Name'), h('th', {}, 'Type'), h('th', {}, 'Address'), h('th', {}, 'Account'), h('th', {}, 'Status'), h('th', { class: 'th-r' }, 'In Home')));
     for (const d of found.devices) {
-      const usable = d.status === 'ok' && d.kind !== 'hub';
-      t.append(h('tr', {},
-        h('td', { class: 'th-name' }, d.name || d.model),
-        h('td', {}, `${KIND[d.kind] || d.kind} · ${d.model}`),
-        h('td', { class: 'th-muted' }, d.ip),
-        h('td', {}, d.family === 'kasa' ? h('span', { class: 'th-muted' }, 'no login') : accountLabel(d.account) || h('span', { class: 'th-muted' }, d.kind === 'camera' ? 'shared?' : '—')),
-        h('td', { class: 'th-wide' }, (STATUS[d.status] || STATUS.error)(d)),
-        h('td', { class: 'th-r' }, d.kind === 'hub' ? (d.children || []).length > 0 && h('span', { class: 'th-muted' }, 'see below') : inHome(d.id, !usable))));
-      if (d.error && ['login', 'unsupported'].includes(d.status)) {
-        // why, and what to do: a line of its own, so the columns above keep their width
-        const why = d.error.charAt(0).toUpperCase() + d.error.slice(1);
-        t.append(h('tr', { class: 'th-why' }, h('td', { colspan: 6 }, h('span', { class: 'th-muted' }, /\.$/.test(why) ? why : `${why}.`), ' ',
-          h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help'))));
-      }
-      for (const c of d.children || []) {
-        t.append(h('tr', { class: 'th-child' },
-          h('td', { class: 'th-name' }, c.name),
-          h('td', {}, `${KIND[c.kind] || c.kind} · ${c.model}`),
-          h('td', { class: 'th-muted' }, 'via hub'),
-          h('td', {}),
-          h('td', {}, ['button', 'motion'].includes(c.kind) ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
-          h('td', { class: 'th-r' }, inHome(c.id, !['button', 'motion'].includes(c.kind)))));
-      }
+      const ok = d.status === 'ok';
+      const name = d.name || d.model;
+      const children = d.children || [];
+      const why = d.error && ['login', 'unsupported'].includes(d.status) ? d.error.charAt(0).toUpperCase() + d.error.slice(1) : '';
+      const account = d.protocol === 'xor' ? 'no login needed' : accountLabel(d.account) || (d.kind === 'camera' ? 'maybe shared with you' : 'not in the list');
+      t.append(deviceBox({
+        key: `dev:${d.id}`,
+        title: name,
+        sub: `${KIND[d.kind] || d.kind} · ${d.model}`,
+        note: children.length ? `${children.length} device${children.length > 1 ? 's' : ''} on it` : null,
+        badges: (STATUS[d.status] || STATUS.error)(d),
+        side: d.kind !== 'hub' && d.kind !== 'camera' && inHome(d.id, name, !ok),
+        open: Boolean(why) || children.length > 0,
+        body: [
+          why && h('div', { class: 'th-why' }, /\.$/.test(why) ? why : `${why}.`, ' ', h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help')),
+          children.map((c) => childRow(d, c)),
+          h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, d.ip)), h('span', {}, 'Account ', h('b', {}, account)), (ok || d.kind === 'camera') && settingsOf(d)),
+        ],
+      }).root);
     }
     const missing = found.devices.filter((d) => d.status === 'no-account').length;
     if (missing) {
@@ -195,14 +245,16 @@
     $('th-mp-all').checked = Boolean(cfg.matterAllPlugs);
     const t = clear($('th-mp-list'));
     for (const d of plugs) {
-      t.append(h('tr', {},
+      const row = h('tr', {},
         h('td', { class: 'th-name' }, d.name || d.model),
         h('td', { class: 'th-muted' }, d.model),
         h('td', { class: 'th-r' }, h('label', { style: 'margin:0' }, h('input', { type: 'checkbox', checked: wantsMatter(d.id), onchange: (e) => {
           setMatter(d.id, e.target.checked);
           commit();
           renderMatterPlugs();
-        } }), ' show power'))));
+        } }), ' show power')));
+      boxes.set(`power:${d.id}`, { root: row, setOpen() {} });
+      t.append(row);
     }
     renderBridge();
     renderSteps();
@@ -379,51 +431,70 @@
     error: (c) => badge(c.error || 'error', 'bad'),
   };
 
+  const STREAMS = { auto: 'HD or SD: automatic', hd: 'Always HD (1080p)', sd: 'Always SD (720p, less data)' };
+  // key, label, on without a choice, explanation
+  const CAM_OPTIONS = [
+    ['motion', 'Motion', true, 'A motion sensor in Home, for notifications and automations.'],
+    ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
+    ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
+  ];
+
+  function cameraBox(c) {
+    const own = () => (c.mac && camOverride(c.mac)) || {};
+    const o = own();
+    const running = (camFound.running.cameras || []).find((r) => r.mac === c.mac);
+    const ok = c.status === 'ok';
+    const plain = (running && running.name) || `Tapo ${c.model}`;
+    const value = (key, def) => (own()[key] === undefined ? def : own()[key]);
+    const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
+    const set = (patch) => {setCam(c.mac, patch); box.setNote(note()); box.setTitle(own().name || plain);};
+    const picture = h('div', {});
+    const acc = cfg.cameraAccounts.find((a) => a.username === c.account);
+    const stream = h('select', { class: 'form-control', onchange: (e) => set({ stream: e.target.value === 'auto' ? undefined : e.target.value }) },
+      Object.entries(STREAMS).map(([v, label]) => h('option', { value: v, selected: v === value('stream', 'auto') }, label)));
+    const box = deviceBox({
+      key: `cam:${c.ip}`,
+      title: o.name || plain,
+      sub: c.model,
+      note: note(),
+      badges: [(CAM_STATUS[c.status] || CAM_STATUS.error)(c),
+        running && running.motion ? badge('motion now', 'warn') : null,
+        running && running.recording === 'on' ? badge('recording on', 'ok') : null],
+      side: ok && h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${o.name || plain} in Home`, checked: !o.hidden, onchange: (e) => set({ hidden: e.target.checked ? undefined : true }) })),
+      open: camFound.cameras.length === 1,
+      body: [
+        !ok && h('div', { class: 'th-why' }, c.status === 'error' ? 'This camera answered with an error. Its settings appear here once it works.' : 'Its settings appear here once a Camera Account for it is in the list above.'),
+        ok && [
+          h('div', { class: 'th-row' },
+            field('Name', h('input', { class: 'form-control', placeholder: plain, value: o.name || '', onchange: (e) => set({ name: e.target.value.trim() || undefined }) }), true),
+            field('Picture quality', stream, true)),
+          h('div', { class: 'th-opts' }, CAM_OPTIONS.map(([key, label, def, hint]) => option(
+            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, hint))),
+          running && running.recording === 'off' && h('div', { class: 'th-why' }, 'Recording is off in the Home app: camera → Recording Options. Option missing there? Restart the iPhone.'),
+          acc && h('div', { style: 'margin-top:.5rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, picture, c.ip, acc) }, 'Show picture'), picture),
+        ],
+        h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, c.ip)), c.firmware && h('span', {}, 'Firmware ', h('b', {}, c.firmware.split(' ')[0])), ok && acc && h('span', {}, 'Camera Account ', h('b', {}, acc.name || acc.username))),
+      ],
+    });
+    return box.root;
+  }
+
   function renderCameras() {
     const t = clear($('th-cameras'));
     if (!camFound) {return;}
     if (!camFound.cameras.length) {
-      t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No Tapo camera answered. Cameras show up once they are on the same network (ONVIF is on by default).')));
+      t.append(h('div', { class: 'th-muted' }, 'No Tapo camera answered. Cameras show up once they are on the same network (ONVIF is on by default).'));
       return;
     }
-    t.append(h('tr', { class: 'th-head' }, h('th', {}, 'In Home'), h('th', {}, 'Camera'), h('th', {}, 'Options'), h('th', {}, 'Status')));
-    for (const c of camFound.cameras) {
-      const o = (c.mac && camOverride(c.mac)) || {};
-      const running = (camFound.running.cameras || []).find((r) => r.mac === c.mac);
-      const ok = c.status === 'ok';
-      const inHome = h('input', { type: 'checkbox', disabled: !ok, onchange: (e) => setCam(c.mac, { hidden: e.target.checked ? undefined : true }) });
-      inHome.checked = ok && !o.hidden;
-      const name = h('input', { class: 'form-control form-control-sm', style: 'min-width:10rem', placeholder: (running && running.name) || `Tapo ${c.model}`, value: o.name || '', disabled: !ok,
-        onchange: (e) => setCam(c.mac, { name: e.target.value.trim() || undefined }) });
-      const opt = (label, key, def) => {
-        const box = h('input', { type: 'checkbox', disabled: !ok, onchange: (e) => setCam(c.mac, { [key]: e.target.checked === def ? undefined : e.target.checked }) });
-        box.checked = o[key] === undefined ? def : o[key];
-        return h('label', { style: 'margin-right:.75rem;white-space:nowrap' }, box, ` ${label}`);
-      };
-      const stream = h('select', { class: 'form-control form-control-sm', style: 'width:auto', disabled: !ok,
-        onchange: (e) => setCam(c.mac, { stream: e.target.value === 'auto' ? undefined : e.target.value }) },
-      h('option', { value: 'auto' }, 'HD or SD: automatic'), h('option', { value: 'hd' }, 'Always HD (1080p)'), h('option', { value: 'sd' }, 'Always SD (720p, less data)'));
-      stream.value = o.stream || 'auto';
-      const acc = cfg.cameraAccounts.find((a) => a.username === c.account);
-      t.append(h('tr', {},
-        h('td', {}, inHome),
-        h('td', { class: 'th-wide' }, name,
-          h('div', { class: 'th-muted' }, `${c.model} · ${c.ip}${c.firmware ? ` · firmware ${c.firmware.split(' ')[0]}` : ''}`)),
-        h('td', {}, h('div', {}, opt('Motion', 'motion', true), opt('Sound', 'audio', true), opt('Recording', 'recording', true)), stream),
-        h('td', {}, (CAM_STATUS[c.status] || CAM_STATUS.error)(c), running && running.motion ? [' ', badge('motion now', 'warn')] : null,
-          running && running.recording === 'on' ? [' ', badge('recording on', 'ok')] : null,
-          running && running.recording === 'off' ? h('div', { class: 'th-muted', style: 'font-size:.8rem' }, 'Recording: turn on in the Home app (camera → Recording Options)') : null,
-          ok && acc ? h('div', { style: 'margin-top:.4rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, c.ip, acc) }, 'Show picture')) : null)));
-    }
+    for (const c of camFound.cameras) {t.append(cameraBox(c));}
   }
 
-  async function showPicture(btn, ip, account) {
+  async function showPicture(btn, box, ip, account) {
     btn.disabled = true;
-    const box = clear($('th-cam-shot'));
-    box.append(h('span', { class: 'th-muted' }, 'Getting a picture…'));
+    clear(box).append(h('span', { class: 'th-muted' }, 'Getting a picture…'));
     try {
       const r = await hb.request('/cameras/snapshot', { ip, account });
-      clear(box).append(h('img', { src: `data:image/jpeg;base64,${r.jpeg}`, alt: 'camera picture', style: 'max-width:100%;border-radius:.5rem' }));
+      clear(box).append(h('img', { src: `data:image/jpeg;base64,${r.jpeg}`, alt: 'camera picture', style: 'max-width:100%;border-radius:.5rem;margin-top:.5rem' }));
     } catch (err) {
       clear(box).append(h('span', { class: 'th-result bad' }, err.message || String(err)));
     } finally {
@@ -460,7 +531,7 @@
       { id: 'th-s-accounts', label: 'Account', done: cfg.accounts.length > 0 },
       { id: 'th-s-devices', label: 'Devices', done: Boolean(found && found.devices.some((d) => d.status === 'ok')) },
       { id: 'th-s-power', label: 'Power in Apple Home', optional: true, skip: !plugs.length, done: powerWanted && bridgeInfo && bridgeInfo.commissioned },
-      { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).length)), done: cfg.buttons.length > 0 },
+      { id: 'th-s-buttons', label: 'Buttons', optional: true, skip: !(found && found.devices.some((d) => (d.children || []).some((c) => c.kind === 'button'))), done: cfg.buttons.length > 0 },
       { id: 'th-s-lane', label: 'Faster dial', optional: true, skip: !hasDial, done: laneState === 'running' },
       { id: 'th-s-cameras', label: 'Cameras', optional: true, skip: !(cfg.cameraAccounts.length || (camFound && camFound.cameras.length)), done: Boolean(camFound && camFound.cameras.some((c) => c.status === 'ok') && !(ff && (!ff.ok || ff.restart))) },
     ];
@@ -579,7 +650,22 @@
 
   const field = (label, el, grow) => h('div', { class: `th-field${grow ? ' th-grow' : ''}` }, h('label', {}, label), el);
 
-  function dialEditor(b) {
+  /** What the dial does, in one line. */
+  function dialNote(b) {
+    const r = b.rotate || {};
+    const names = (...lists) => [...new Set(lists.flatMap(asList).map((t) => (t.type === 'tapo' && found.devices.find((d) => d.id === t.id)?.name) || t.label || 'an accessory'))].join(' + ');
+    if (r.mode === 'press') {
+      const n = names(r.right, r.left);
+      return n ? `Dial: presses ${n}` : 'Dial: nothing chosen yet';
+    }
+    if (r.mode === 'level' || r.target || asList(r.targets).length) {
+      const n = names(r.targets, r.target);
+      return n ? `Dial: dims or adjusts ${n}` : 'Dial: nothing chosen yet';
+    }
+    return b.turnButtons === false ? 'Dial: not used' : 'Dial: Turn right / Turn left in Home';
+  }
+
+  function dialEditor(b, changed) {
     const box = h('div', {});
     const r = () => (b.rotate = b.rotate || {});
     const setList = (key) => (list) => {
@@ -590,6 +676,7 @@
     };
     function draw() {
       clear(box);
+      changed();
       const mode = !b.rotate ? '' : b.rotate.mode === 'press' ? 'press' : (b.rotate.target || asList(b.rotate.targets).length || b.rotate.mode === 'level') ? 'level' : '';
       const modeSel = h('select', { class: 'form-control', onchange: (e) => {
         const m = e.target.value;
@@ -635,32 +722,37 @@
     $('th-buttons-card').classList.toggle('th-hidden', !buttons.length);
     if (!buttons.length) {return;}
     await loadTargets();
+    clear(box); // a second search can end while the first one waits
     for (const { hub, c } of buttons) {
       const b = buttonCfg(c.id);
       const events = h('div', { class: 'th-events th-muted' }, 'Press "Test" and use the button.');
-      const card = h('div', { class: 'th-btncard', 'data-child': c.id },
-        h('div', { class: 'th-row' },
-          h('div', { class: 'th-grow' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, c.model)),
-          h('button', { class: 'btn btn-sm btn-secondary th-test', onclick: async (e) => {
-            if (watching === hub.id) {
-              await hb.request('/watch/stop');
-              watching = null;
-              document.querySelectorAll('.th-test').forEach((x) => (x.textContent = 'Test'));
-              return;
-            }
-            await hb.request('/watch/start', { hubId: hub.id, accounts: cfg.accounts });
-            watching = hub.id;
-            e.target.textContent = 'Stop test';
-            events.textContent = 'Listening… press, double-press or turn the button.';
-          } }, 'Test')),
-        h('div', { class: 'th-row', style: 'margin-top:.5rem' },
-          h('label', {}, h('input', { type: 'checkbox', checked: b.turnButtons !== false, onchange: (e) => {
-            if (e.target.checked) {delete b.turnButtons;} else {b.turnButtons = false;}
-            commit();
-          } }), ' Show "Turn right" / "Turn left" as buttons in Home')),
-        dialEditor(b),
-        events);
-      box.append(card);
+      const test = h('button', { class: 'btn btn-sm btn-secondary th-test', 'data-hub': hub.id, onclick: async () => {
+        const label = (id) => document.querySelectorAll('.th-test').forEach((x) => {x.textContent = x.dataset.hub === id ? 'Stop test' : 'Test';});
+        if (watching === hub.id) {
+          await hb.request('/watch/stop');
+          watching = null;
+          label(null);
+          return;
+        }
+        await hb.request('/watch/start', { hubId: hub.id, accounts: cfg.accounts });
+        watching = hub.id;
+        label(hub.id);
+        events.textContent = 'Listening… press, double-press or turn the button.';
+      } }, watching === hub.id ? 'Stop test' : 'Test');
+      const part = (title, ...kids) => h('div', { class: 'th-part' }, h('h6', {}, title), kids);
+      const body = h('div', {});
+      const item = deviceBox({ key: `btn:${c.id}`, title: c.name, sub: c.model, note: dialNote(b), badges: c.online ? null : badge('offline', 'warn'), open: buttons.length === 1, body });
+      item.root.dataset.child = c.id;
+      const changed = () => item.setNote(dialNote(b));
+      body.append(
+        part('In the Home app', option(h('input', { type: 'checkbox', checked: b.turnButtons !== false, onchange: (e) => {
+          if (e.target.checked) {delete b.turnButtons;} else {b.turnButtons = false;}
+          commit();
+          changed();
+        } }), 'Show "Turn right" / "Turn left" as buttons', 'Single and double press are always there.')),
+        part('Done by the plugin', dialEditor(b, changed)),
+        part('Try it', test, events));
+      box.append(item.root);
     }
   }
 
@@ -672,7 +764,7 @@
       : ev.data.type === 'rotate' ? `turned ${ev.data.degrees > 0 ? 'right' : 'left'} ${Math.abs(ev.data.degrees)}°` : ev.data.type;
     if (box.classList.contains('th-muted')) {box.textContent = ''; box.classList.remove('th-muted');}
     box.prepend(h('div', {}, `${new Date(ev.data.at).toLocaleTimeString()}  ${text}`));
-    card.classList.remove('th-flash'); void card.offsetWidth; card.classList.add('th-flash');
+    flash(card);
   });
 
   // ------------------------------------------------------------ kasa-python move

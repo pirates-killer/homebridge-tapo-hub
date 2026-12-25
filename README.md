@@ -41,15 +41,30 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 
 ## Supported
 
-| Device | |
+**Works now** (the normal version, 0.3)
+
+| Device | In Apple Home |
 |---|---|
-| Plugs P100/P105/P110/P115/P125… | on/off, In Use from power (energy models); watts and kWh in Apple Home through Matter |
-| S112 module *(beta 0.5.0; roller mode not tested on a real one yet)* | two switches, or a roller shutter with position; watts and kWh through Matter in switch mode |
-| Power strips P300/P304M/P306/P316M… *(beta 0.5.0; not tested on a real one yet)* | on/off and In Use per socket; watts and kWh through Matter (models with a meter) |
-| Bulbs and light strips L510/L530/L535/L900/L920… | on/off, brightness, colour, white temperature |
+| Plugs P100/P105/P110/P115/P125M…, wall switches S500/S505 | on/off, In Use from power; watts and kWh through Matter (models with a meter) |
+| Bulbs and light strips L510/L530/L535/L630/L900/L920… | on/off, brightness, colour, white temperature |
 | Hub H100 (not the H200) | S200B/S200D buttons (press, double press, dial), T100 motion |
-| Kasa HS1xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
 | Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
+| Kasa plugs, switches and bulbs HS1xx/HS2xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
+
+**In the beta** (0.5.0, choose it under *Manage Version* in the Homebridge UI)
+
+| Device | In Apple Home |
+|---|---|
+| S112 module, S110E | two switches or a roller shutter (S112), one outlet (S110E); watts and kWh through Matter |
+| Power strips P210M/P300/P304M/P306/P316M/TP25… | an outlet per socket; watts and kWh through Matter (models with a meter) |
+
+**Coming in 1.0.0: not available yet.** It is built, and we are still testing it: door, leak, temperature and presence sensors, battery
+switches and radiator valves, the H200 hub (without buttons), dimmers with brightness, Adaptive Lighting, Kasa with newer firmware, Kasa power
+strips and light strips, robot vacuums, the D100C chime, and door locks (they only show their state).
+
+Not every model was tested on a real one. The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each model and version
+whether it is *tested*, *checked* against recordings of a real one, or *built from the app*. Something missing, or do you want to help test?
+[Tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
 
 Keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses
 local logins without it. The settings page says so when a device needs it.

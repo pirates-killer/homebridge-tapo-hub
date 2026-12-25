@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.4 (2026-12-25)
+A clearer settings page, so you can see which setting belongs to which device.
+- **Every device has its own box** that opens and closes, under *Devices*, *Buttons* and *Cameras*. Closed, it shows the status and
+  the settings in one line; open, only the settings of that device.
+- **Links** lead from a device to its settings in other sections (*Button settings*, *Camera settings*, *Power in Apple Home*).
+- **Cameras** is split into logins, your cameras and settings for all cameras. *Show picture* opens in that camera's box, and each option
+  says what it does.
+- **The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)** now says which version supports what, and how each model was
+  tested. It also shows what is coming in 1.0.0, which is not available yet.
+
+Nothing changes in your settings or in Apple Home.
+
 ## 0.3.3 (2026-12-25)
 Logins that failed for no clear reason, and advice that helps. Found by reading the reports people made to python-kasa and
 homebridge-kasa-python, and checked against what the Tapo app does.
