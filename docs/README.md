@@ -40,7 +40,7 @@ TP-Link.
   (iOS 27.3+), one tick per plug or for all of them.
 - **S112 relays, roller shutters and power strips** (P304M, P316M…): every relay or socket on its own
   ([more, and what is tested](guide/relays.md)).
-- **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
+- **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour, white temperature and Adaptive Lighting.
 - **Hub H100**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
   The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.
 - **Cameras** (C100, C200, C210, C310, TC60…): live view with sound, snapshots, motion and
@@ -55,8 +55,8 @@ TP-Link.
 
 What works with your model, in which version, and how well it was tested: [supported devices](advanced/devices.md).
 
-**Coming in 1.0.0** <span class="badge soon">not available yet</span>: more sensors, radiator valves, the H200 hub, dimmers with brightness, Adaptive
-Lighting, newer Kasa firmware, Kasa power strips, robot vacuums, and door locks (state only).
+**Coming in 1.0.0** <span class="badge soon">not available yet</span>: more sensors, radiator valves, the H200 hub, dimmers with brightness, newer
+Kasa firmware, Kasa power strips, robot vacuums, and door locks (state only).
 
 ## Not affiliated with TP-Link
 

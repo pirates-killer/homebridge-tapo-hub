@@ -7,7 +7,7 @@
 | S112 relay, wall switch with several buttons | Switch | One per relay ([more](guide/relays.md)). |
 | S112 in roller mode | Window covering | Position in % after calibrating in the Tapo app. |
 | Power strip | One outlet per socket | *In Use* as for plugs. |
-| Bulb / light strip | Light | Brightness; colour and white temperature when the bulb has them. |
+| Bulb / light strip | Light | Brightness; colour and white temperature when the bulb has them. Lamps with adjustable white offer *Adaptive Lighting* from 0.3.5 (press and hold the tile → colour); needs a home hub. |
 | S200 button | Programmable switch | Single and double press; optional *Turn right* / *Turn left* buttons. Battery level and low-battery warning. |
 | T100 motion | Motion sensor | Clears after 30 seconds without motion. Battery level. |
 
