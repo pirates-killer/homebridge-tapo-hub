@@ -28,7 +28,7 @@ The normal version, 0.3.
 | Plugs | P100, P105, P110, P110M, P115, P116M, P125M, TP10, TP15 | Outlet, *In Use* from power; watts and kWh through [Matter](advanced/matter-power.md) (models with a meter) | **Tested**: P110. Checked: the others |
 | Wall switches | S500, S505, TS15 | Outlet | Checked |
 | Dimmers | P135, S500D, S505D, S515D | Outlet: on and off, no brightness yet | Checked |
-| Bulbs | L510, L530, L535, L630, L430 | Light: brightness, colour, white (when the bulb has them), [Adaptive Lighting](guide/home-app.md) from 0.3.5 (only simulated so far) | **Tested**: L510E, L530E. Checked: the others |
+| Bulbs | L510, L530, L535, L630, L430 | Light: brightness, colour, white (when the bulb has them), [Adaptive Lighting](guide/home-app.md) from 0.3.5 (tested: L530E, KL130) | **Tested**: L510E, L530E. Checked: the others |
 | Light strips | L900, L920, L930 | Light, one colour for the whole strip (no effects) | Checked |
 | Hub | H100 | Hosts the buttons and motion sensors | **Tested** |
 | Buttons on an H100 | S200B, S200D | Programmable switch, battery; the dial can [dim lights](guide/buttons.md) | **Tested** |

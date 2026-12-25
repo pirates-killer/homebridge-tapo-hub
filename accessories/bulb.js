@@ -5,6 +5,7 @@ const kelvinToMired = (k) => Math.round(1e6 / k);
 const miredToKelvin = (m) => Math.round(1e6 / m);
 
 const OFF_BY = 100; // K: how far a bulb may be from what Home asked before it counts as changed elsewhere
+const ANSWER_MS = 100; // Home gets its answer after this, also when the lamp takes longer
 const TRIES = 3; // a lamp that can't do the white it is asked for is left alone until Home asks for another
 
 /**
@@ -78,17 +79,36 @@ class BulbAccessory extends BaseAccessory {
       this.tries = 0;
       if (Object.keys(params).length === 1 && !this.state.on) {return;} // off: see update()
     }
-    if (this.adapting && params.device_on && this.wantK && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
+    // switched on: with the right white at once, unless the lamp already has it (it answers a lot sooner then)
+    const has = this.state.white && Math.abs(miredToKelvin(this.state.mired) - this.wantK) <= OFF_BY;
+    if (this.adapting && params.device_on && this.wantK && !has && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
     if (this.device.rec.family === 'kasa' && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
+    this.writing = (this.writing || 0) + 1;
+    const t0 = Date.now();
+    const sent = this.device.setInfo(params).finally(() => {this.writing--;}).then(() => {
+      this.log.debug(`${this.name}: ${JSON.stringify(params)} confirmed in ${Date.now() - t0} ms`);
+      this.merge(params);
+      if (this.device.info) {Object.assign(this.device.info, params);}
+      this.platform.devicePolled(this.device, 'soon');
+    });
+    const failed = (err) => this.log.warn(`[${this.name}] could not set ${JSON.stringify(params)}: ${err.message}`);
+    // Home shows "loading" until it has an answer, and some lamps confirm long after they have switched
+    let timer;
+    const enough = new Promise((resolve) => {if (this.reachable) {timer = setTimeout(resolve, ANSWER_MS, 'enough');}});
     try {
-      await this.device.setInfo(params);
+      if (await Promise.race([sent, enough]) === 'enough') {
+        this.merge(params);
+        sent.catch((err) => {
+          failed(err);
+          this.platform.devicePolled(this.device, 'soon'); // shows the real state again
+        });
+      }
     } catch (err) {
-      this.log.warn(`[${this.name}] could not set ${JSON.stringify(params)}: ${err.message}`);
+      failed(err);
       throw this.commFailure();
+    } finally {
+      clearTimeout(timer);
     }
-    this.merge(params);
-    if (this.device.info) {Object.assign(this.device.info, params);}
-    this.platform.devicePolled(this.device, 'soon');
   }
 
   merge(p) {
@@ -97,10 +117,12 @@ class BulbAccessory extends BaseAccessory {
     if (p.hue !== undefined) {this.state.hue = p.hue;}
     if (p.saturation !== undefined) {this.state.saturation = p.saturation;}
     if (p.color_temp) {this.state.mired = kelvinToMired(p.color_temp);}
+    if (p.color_temp !== undefined) {this.state.white = p.color_temp > 0;} else if (p.hue !== undefined) {this.state.white = false;}
   }
 
   /** From a poll, or from the rotation engine (partial). */
   update(info) {
+    if (this.writing && info.device_id) {return;} // read before the command had its effect
     const { Characteristic } = this.hap;
     const wasOn = this.state.on;
     this.merge(info);
