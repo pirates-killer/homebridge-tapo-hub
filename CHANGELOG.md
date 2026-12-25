@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.5 (2026-12-25)
+- **Adaptive Lighting** for lamps with adjustable white (L530, L535, KL130…): Home makes the light cooler by day and warmer in the evening. Turn it
+  on in the Home app: press and hold the lamp → colour. It needs a home hub. It never switches a lamp on, and stops when you
+  choose a colour yourself. Tested on an L530E and a KL130.
+- Lights answer the Home app sooner: some lamps switch at once but confirm late, and the tile showed *loading* until then.
+- Lamps with one fixed white, such as the L510, no longer show a white slider that did nothing. Kasa lamps offer the white they can really do.
+- **A dial that is turned fast no longer loses turns.** The hub hands them over in bursts, and only the newest ten events were read each
+  time: the oldest turns of a burst were dropped, and a press among them could be too. It mattered most without the
+  *Faster dial* (Matter), for example for an S200D.
+- The README and the guide start with what Tapo Hub does best, such as one dial for almost anything in your Homebridge.
+- The *Faster dial* answered every turn with an error ("CurrentLevel is null") in the Matter log. It had no effect, and is gone.
+
 ## 0.3.4 (2026-12-25)
 A clearer settings page, so you can see which setting belongs to which device.
 - **Every device has its own box** that opens and closes, under *Devices*, *Buttons* and *Cameras*. Closed, it shows the status and

@@ -28,7 +28,7 @@ The normal version, 0.3.
 | Plugs | P100, P105, P110, P110M, P115, P116M, P125M, TP10, TP15 | Outlet, *In Use* from power; watts and kWh through [Matter](advanced/matter-power.md) (models with a meter) | **Tested**: P110. Checked: the others |
 | Wall switches | S500, S505, TS15 | Outlet | Checked |
 | Dimmers | P135, S500D, S505D, S515D | Outlet: on and off, no brightness yet | Checked |
-| Bulbs | L510, L530, L535, L630, L430 | Light: brightness, colour, white (when the bulb has them) | **Tested**: L510E, L530E. Checked: the others |
+| Bulbs | L510, L530, L535, L630, L430 | Light: brightness, colour, white (when the bulb has them), [Adaptive Lighting](guide/home-app.md) from 0.3.5 (tested: L530E, KL130) | **Tested**: L510E, L530E. Checked: the others |
 | Light strips | L900, L920, L930 | Light, one colour for the whole strip (no effects) | Checked |
 | Hub | H100 | Hosts the buttons and motion sensors | **Tested** |
 | Buttons on an H100 | S200B, S200D | Programmable switch, battery; the dial can [dim lights](guide/buttons.md) | **Tested** |
@@ -73,7 +73,6 @@ tried on a real one at home. There is no date: it comes when we trust it. If you
 | Siren of the H100 | | Switch, if you want it | Built from the app |
 | Hubs with cameras | H200, H500 | Hosts the same sensors and valves, **without buttons** | Checked: H200. H500: built from the app |
 | Dimmers | P135, S500D, S505D, S515D, TS25; Kasa HS220, KP405, KS220, KS225, KS230, ES20M | Light with brightness | Checked; TS25: built from the app |
-| Bulbs | with adjustable white | Adaptive Lighting | Simulated |
 | Two-part lamp | L730 | Two lights: the white one and the coloured one | Checked |
 | Fan switch | KS240 | A light and a fan with four speeds | Checked |
 | Kasa power strips and double plugs | HS107, HS300, KP200, KP303, KP400, EP40 | One outlet per socket | Checked |
@@ -85,7 +84,8 @@ tried on a real one at home. There is no date: it comes when we trust it. If you
 | Wired doorbells | D130… | Like a camera, without the bell button | Built from the app |
 | Privacy mode of cameras | | Switch, if you want it | Built from the app |
 
-It also brings the newer login, for devices with Third-Party Compatibility switched off.
+It also brings the newer login (TPAP), for devices with Third-Party Compatibility switched off. That one is **tested** on real
+devices: P110, L510E, L530E and an H100.
 
 ## Not supported
 
