@@ -27,6 +27,9 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
    - **Motion**: a motion sensor from the camera's own motion detection. Apple Home uses it for camera
      notifications ("Nursery Cam detected motion") and automations.
    - **Sound**: the camera's microphone in live view.
+   - **Privacy switch** *(off by default)*: a switch that covers the lens, the *Privacy Mode* of the Tapo app. The Camera Account
+     can't do that, so it needs the TP-Link account that **owns** the camera (step 1 of the settings) and Third-Party
+     Compatibility on. Built from the Tapo app, not confirmed on a real camera yet.
    - **Recording**: HomeKit Secure Video, once it is on in the Home app too.
    - **Picture quality**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
      SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
@@ -98,7 +101,7 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 | *not answering (socket hang up)* again and again, but the camera works in the Tapo app | Update to 0.3.1 or newer: some cameras (reported for a C110) close the connection when there is no motion to report, and older versions took that for a failure. |
 | Live view stutters or freezes for a moment | Usually Wi-Fi between the router and the **phone**. Put the phone on 5 GHz: if it is on a 2.4 GHz (IoT) network, the video crosses the same crowded 2.4 GHz channel twice (camera → router → phone). With debug logging on, the log shows what the phone reports every 10 s: packets lost, jitter and "picture-lost requests". |
 | *Recording Options* is missing in the Home app, or recordings don't show on one phone | Restart that iPhone. It solved both cases we know of. |
-| <span class="badge beta">beta 1.0.0</span> *the camera sends H.265 video* in the log, or *no video: H.265* in the settings. In the normal version: *no video from the camera*, again and again | Apple Home needs H.264. Choose a lower video quality for the camera in the Tapo app (for example 1080p instead of 2K or 4K). The plugin tries again every 10 minutes, or restart it. |
+| *the camera sends H.265 video* in the log, or *no video: H.265* in the settings. | Apple Home needs H.264. Choose a lower video quality for the camera in the Tapo app (for example 1080p instead of 2K or 4K). The plugin tries again every 10 minutes, or restart it. |
 | A 2K or 3K camera shows no picture in the Home app, although the log has no error | Choose 1080p for it in the Tapo app and [tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues) the model: these haven't been confirmed yet. |
 | Nothing works on a camera with new firmware, although the Camera Account is right | In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. Some firmware closes the camera's video port; look for an update of the camera too. |
 | No motion in Apple Home | Motion detection must be on for the camera in the Tapo app (camera → *Detection & Alerts* → *Motion Detection*); the camera only reports motion when it is. |

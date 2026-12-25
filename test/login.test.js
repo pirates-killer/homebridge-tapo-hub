@@ -26,6 +26,7 @@ async function withSim(options, fn) {
 const tapo = (result) => parseTapo(Buffer.concat([Buffer.alloc(16), Buffer.from(JSON.stringify({ result: { device_id: 'D1', ip: '127.0.0.1', mac: MAC.replaceAll(':', '-'), ...result }, error_code: 0 }))]), '127.0.0.1');
 const kasa = (sysinfo) => parseKasa(encrypt(JSON.stringify({ system: { get_sysinfo: sysinfo } })), '127.0.0.1');
 const KLAP = { encrypt_type: 'KLAP', http_port: 80, is_support_https: false, lv: 2 };
+const NEW = { encrypt_type: 'NEW', http_port: 80, is_support_https: false };
 const TPAP = { encrypt_type: 'TPAP', http_port: 80, is_support_https: false, lv: 2 };
 
 test('login: the forms of an e-mail address', () => {
@@ -107,18 +108,18 @@ test('answers: that page at the login means refused, not a wrong account', async
   }
 });
 
-test('login method: a device becomes usable when Third-Party Compatibility is switched on', async () => {
+test('login method: a device found with a login we don\'t know becomes usable when that changes', async () => {
   await withSim({}, async (sim) => {
-    const dev = createDevice(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', tpap: { pake: [2] }, mgt_encrypt_schm: TPAP }), { accounts: [ME] });
+    const strange = { ...KLAP, encrypt_type: 'NEW' };
+    const dev = createDevice(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: strange }), { accounts: [ME] });
     assert.equal(dev.supported, false);
     await assert.rejects(dev.getInfo(), (e) => e.code === 'UNSUPPORTED');
     dev.update(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: { ...KLAP, http_port: sim.port } }));
     assert.equal(dev.supported, true);
     assert.equal((await dev.getInfo()).nickname, 'Sim');
-    // switched off again: the connection stays, so it comes back by itself
-    dev.update(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: { ...TPAP, http_port: 4433 } }));
+    // the unknown one again: the connection stays, so it comes back by itself
+    dev.update(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: { ...strange, http_port: 4433 } }));
     assert.equal(dev.supported, true);
-    assert.match(unsupportedReason(dev.rec), /Local access is switched off/);
     assert.equal((await dev.getInfo()).nickname, 'Sim');
   });
 });
@@ -127,12 +128,20 @@ test('reasons: each device that can\'t be used gets the advice that helps', () =
   const why = (r) => unsupportedReason(tapo(r));
   // as an H200 really answers (python-kasa issues 1410, 1647)
   const h200 = { device_type: 'SMART.TAPOHUB', device_model: 'H200', encrypt_type: ['3'], encrypt_info: { sym_schm: 'AES', key: '', data: '' }, mgt_encrypt_schm: { is_support_https: true } };
-  assert.equal(createDevice(tapo(h200), { accounts: [ME] }).supported, false);
-  assert.match(why(h200), /H200 hub uses a login .* H100/);
-  assert.match(why({ device_type: 'SMART.TAPOHUB', device_model: 'H100(EU)', mgt_encrypt_schm: { ...TPAP, is_support_https: true } }), /Third-Party Compatibility on\./);
-  assert.match(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: TPAP }), /Third-Party Compatibility on\./);
-  assert.match(why({ device_type: 'SMART.KASASWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'AES' } }), /older login method/);
-  assert.match(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS300(US)', mgt_encrypt_schm: { ...KLAP, new_klap: 1 } }), /Kasa device has newer firmware/);
+  assert.equal(createDevice(tapo(h200), { accounts: [ME] }).supported, true);
+  assert.equal(why(h200), null);
+  assert.match(why({ ...h200, encrypt_type: ['4'] }), /H200 can be used while Third-Party Compatibility is on/);
+  assert.match(why({ device_type: 'SMART.TAPODOORBELL', device_model: 'D130(US)', encrypt_type: ['3'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
+  assert.equal(why({ device_type: 'SMART.TAPOHUB', device_model: 'H100(EU)', mgt_encrypt_schm: { ...TPAP, is_support_https: true } }), null);
+  assert.equal(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: TPAP }), null);
+  const own = tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', tpap: { tls: 1, pake: [2], port: 4433 }, mgt_encrypt_schm: TPAP });
+  assert.deepEqual([own.protocol, own.port, own.https], ['tpap', 4433, true]);
+  assert.match(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P999', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'NEW' } }), /Unknown login method/);
+  const old = { device_type: 'SMART.KASASWITCH', device_model: 'HS200(US)', mgt_encrypt_schm: { ...KLAP, encrypt_type: 'AES' } };
+  assert.match(why(old), /older login.*allow the older login/);
+  assert.equal(unsupportedReason(tapo(old), { olderLogin: true }), null);
+  assert.equal(why({ device_type: 'IOT.SMARTPLUGSWITCH', device_model: 'HS300(US)', mgt_encrypt_schm: { ...KLAP, new_klap: 1 } }), null);
+  assert.match(why({ device_type: 'IOT.ROUTER', device_model: 'SR20(US)', mgt_encrypt_schm: KLAP }), /not supported/);
   assert.match(why({ device_type: 'SMART.IPCAMERA', device_model: 'C200', encrypt_type: ['4'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
   assert.equal(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P110(UK)', mgt_encrypt_schm: KLAP }), null);
   assert.equal(why({ device_type: 'SMART.KASASWITCH', device_model: 'KS225(US)', mgt_encrypt_schm: KLAP }), null);
@@ -167,13 +176,13 @@ function platform(accounts = [ME]) {
   return p;
 }
 
-test('platform: switching Third-Party Compatibility on starts the device without a restart', () => {
+test('platform: a login method we know at last starts the device without a restart', () => {
   const p = platform();
   const rec = (m) => tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: m });
-  p.upsertDevice(rec(TPAP));
-  p.upsertDevice(rec(TPAP));
+  p.upsertDevice(rec(NEW));
+  p.upsertDevice(rec(NEW));
   assert.equal(p.lines.length, 1, 'said once, not at every search');
-  assert.match(p.lines[0], /Third-Party Compatibility/);
+  assert.match(p.lines[0], /Unknown login method/);
   assert.deepEqual(p.scheduled, []);
   p.upsertDevice(rec(KLAP));
   assert.match(p.lines[1], /can be used now/);
@@ -188,7 +197,7 @@ test('platform: a hidden device stays hidden when it becomes usable', () => {
   p.overrides.set('D1', { hidden: true });
   let purged = 0;
   p.purgeHidden = () => {purged++;};
-  p.upsertDevice(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115', mgt_encrypt_schm: TPAP }));
+  p.upsertDevice(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115', mgt_encrypt_schm: NEW }));
   p.upsertDevice(tapo({ device_type: 'SMART.TAPOPLUG', device_model: 'P115', mgt_encrypt_schm: KLAP }));
   assert.deepEqual(p.scheduled, []);
   assert.equal(purged, 2);
@@ -224,18 +233,5 @@ test('platform: a refused login is said once, shows No Response, and clears when
     assert.deepEqual(seen, [false, true]);
     await p.poll(dev);
     assert.equal(p.lines.length, 2);
-  });
-});
-
-test('platform: a Kasa device with new firmware gets one clear line and no endless searching', async () => {
-  await withSim({ type: 'IOT.SMARTPLUGSWITCH' }, async (sim) => {
-    sim.answer = () => ({ err_code: -1, err_msg: 'module not support' });
-    const p = platform();
-    const dev = createDevice({ id: 'x', ip: '127.0.0.1', port: sim.port, protocol: 'klap', family: 'tapo', model: 'HS300', type: 'IOT.SMARTPLUGSWITCH' }, { accounts: [ME] });
-    for (let i = 0; i < 4; i++) {await p.poll(dev);}
-    assert.equal(p.lines.length, 1);
-    assert.match(p.lines[0], /newer firmware/);
-    assert.equal(p.searches, undefined);
-    assert.equal(p.scheduled.at(-1)[1], 600_000);
   });
 });

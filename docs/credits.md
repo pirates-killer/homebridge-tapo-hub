@@ -3,7 +3,7 @@
 Many people worked out how Tapo and Kasa devices talk, and shared it. Thank you! Tapo Hub builds on what these projects taught us:
 
 - [mihai-dinculescu/tapo](https://github.com/mihai-dinculescu/tapo): the KLAP protocol.
-- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo): hub and camera requests.
+- [JurajNyiri/pytapo](https://github.com/JurajNyiri/pytapo): hub and camera requests, the TPAP login.
 - [petretiandrea/plugp100](https://github.com/petretiandrea/plugp100) and
   [home-assistant-tapo-p100](https://github.com/petretiandrea/home-assistant-tapo-p100): hubs and what is on them.
 - [python-kasa](https://github.com/python-kasa/python-kasa): how the devices behave, and the recordings of real ones that let us check most
@@ -14,7 +14,8 @@ Many people worked out how Tapo and Kasa devices talk, and shared it. Thank you!
 - [homebridge-kasa-python](https://github.com/ZeliardM/homebridge-kasa-python): the plugin many of us
   came from.
 - Everyone who reported problems in detail to python-kasa and homebridge-kasa-python. Their reports showed us
-  which logins and answers real devices use, and led to most of version 0.3.3.
+  which logins and answers real devices use, and led to most of version 0.3.3 and to many fixes in 1.0.0. The same goes for the people who
+  report problems with these devices to Home Assistant.
 - The [Homebridge](https://homebridge.io) team.
 
 People who made the plugin better with their reports:

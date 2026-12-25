@@ -24,6 +24,7 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - **Ready in minutes.** Sign in once with your TP-Link account and your devices are found automatically. No config files to edit.
 - **Settings that make sense.** Every device has its own box with only its own options. When something doesn't work, it says why and what to do.
 - **Local and private.** Your devices are controlled on your own network. Your password isn't sent to TP-Link.
+- **Ready for new firmware.** TP-Link's new local login (TPAP) works, with Third-Party Compatibility on or off.
 - **Dependable.** Devices that lose Wi-Fi or get a new address come back by themselves, without a restart.
 - **Buttons that do more.** Press and double press start any Home automation. The dial dims lights smoothly, and can also adjust fans, speakers,
   thermostats, blinds and more, including accessories from your other Homebridge plugins.
@@ -55,35 +56,22 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 
 ## Supported
 
-**Works now** (the normal version, 0.3)
-
 | Device | In Apple Home |
 |---|---|
-| Plugs P100/P105/P110/P115/P125M…, wall switches S500/S505 | on/off, In Use from power; watts and kWh through Matter (models with a meter) |
-| Bulbs and light strips L510/L530/L535/L630/L900/L920… | on/off, brightness, colour, white temperature; Adaptive Lighting where the white can be adjusted |
-| Hub H100 (not the H200) | S200B/S200D buttons (press, double press, dial), T100 motion |
-| Cameras C1xx/C2xx/C3xx, TC | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
-| Kasa plugs, switches and bulbs HS1xx/HS2xx/KP1xx/KL1xx… (older firmware, no login) | on/off, brightness, colour |
-
-**In the beta** (1.0.0, choose the newest version with *beta* under *Manage Version* in the Homebridge UI). **We are looking for testers!**
-
-| Device | In Apple Home |
-|---|---|
-| **TP-Link's new login (TPAP)** | works with Third-Party Compatibility on or off; tested on a P110, L510E, L530E and H100 |
-| S112 module, S110E | two switches or a roller shutter (S112), one outlet (S110E); watts and kWh through Matter |
-| Power strips, Tapo and Kasa | an outlet per socket; watts and kWh through Matter (models with a meter) |
-| On an H100 hub | also doors, water leaks, temperature and humidity (T310, T315), presence, battery switches, radiator valves |
-| Hubs H200 and H500 | the same, without buttons |
-| Dimmers, fan switch, L730, Kasa light strips | brightness, speed, both lamps, colour |
-| Kasa with newer firmware | as with the older one, with your TP-Link account |
+| Plugs, power strips, wall switches (Tapo and Kasa) | an outlet or switch for every socket or button; watts and kWh through Matter where measured |
+| Bulbs, light strips, dimmers, fan switch | brightness, colour, white, Adaptive Lighting |
+| S112 module | two switches, or a roller shutter with position |
+| On an H100 hub | buttons (press, double press, dial), motion, doors, water leaks, temperature, presence, battery switches, radiator valves |
+| On an H200 hub | the same, without buttons |
 | Robot vacuums, chime, door locks | start and dock, ring, locked or not (read only) |
+| Cameras C1xx/C2xx/C3xx, TC, wired doorbells | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
-Not every model was tested on a real one. The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each model and version
-whether it is *tested*, *checked* against recordings of a real one, or *built from the app*. Something missing, or do you want to help test?
-[Tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
+**Not everything was tested on a real device.** The [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)
+says for each one whether it is *tested*, *checked* against recordings of a real one, or *built from the app*.
 
-With the normal version, keep **Tapo app → Me → Third-Party Services → Third-Party Compatibility** switched on: newer firmware refuses it
-otherwise. The beta works either way (only H200 and H500 hubs and the privacy switch of cameras need it on).
+**TP-Link's new login (TPAP) works.** Newer firmware uses it while *Tapo app → Me → Third-Party Services → Third-Party Compatibility* is
+off. Tapo Hub signs in either way and follows by itself when you change the switch. It is tested on a P110, L510E, L530E and H100. Only the
+H200 and H500 hubs and the privacy switch of cameras still need Third-Party Compatibility on.
 
 ## Switching from homebridge-kasa-python
 

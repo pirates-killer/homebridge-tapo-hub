@@ -38,11 +38,14 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
 
 (async () => {
   const sims = [
-    new TapoSim({ ...ME, nickname: 'Locked Plug', host: '127.0.0.2', encrypt: 'TPAP' }),
+    // Third-Party Compatibility is off, and the device was shared by somebody else: no password login at all
+    new TapoSim({ ...ME, nickname: 'Locked Plug', host: '127.0.0.2', encrypt: 'TPAP', tpap: { pake: [3] } }),
+    new TapoSim({ ...ME, nickname: 'New Login Plug', host: '127.0.0.6', encrypt: 'TPAP', tpap: { shadow: 2 } }),
+    new TapoSim({ ...ME, nickname: 'Old Login Plug', host: '127.0.0.7', encrypt: 'AES', aes: { version: 2 } }),
     new TapoSim({ ...ME, nickname: 'Capital Plug', host: '127.0.0.3', login: { email: 'Me@Example.com' } }),
     new TapoSim({ ...ME, nickname: 'Old Password Plug', model: 'P115', host: '127.0.0.4', login: { password: 'before' } }),
   ];
-  const [locked, capital] = sims;
+  const [locked, , , capital] = sims;
   for (const s of sims) {await s.start(); await s.startDiscovery();}
   const camera = dgram.createSocket('udp4');
   camera.on('message', (m, r) => camera.send(encrypt(JSON.stringify({ system: { get_sysinfo: { system: { deviceId: 'CAM', alias: 'Porch', type: 'IOT.IPCAMERA', model: 'EC60(US)' }, err_code: 0 } } })), r.port, r.address));
@@ -51,7 +54,7 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-login-'));
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
     bridge: { name: 'TapoHub Login', username: '0E:AA:BB:CC:EE:04', port: PORT, pin: PIN },
-    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 30, pollSeconds: 1, hosts: ['127.0.0.2', '127.0.0.3', '127.0.0.4', '127.0.0.5'] }],
+    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 30, pollSeconds: 1, devices: [{ id: sims[2].discoveryId, olderLogin: true }], hosts: ['127.0.0.2', '127.0.0.3', '127.0.0.4', '127.0.0.5', '127.0.0.6', '127.0.0.7'] }],
   }));
   const plugins = path.join(dir, 'plugins');
   fs.mkdirSync(plugins);
@@ -63,9 +66,11 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
   let code = 0;
   try {
     const plug = await until('the plug with the capital letter', async () => (await names()).find((a) => a.name === 'Capital Plug'));
-    await until('the reason for the locked plug', () => /P110 at 127\.0\.0\.2: Local access is switched off.*Third-Party Compatibility on/.test(log));
+    await until('the reason for the locked plug', () => /P110 127\.0\.0\.2: it doesn't accept a password login.*Third-Party Compatibility off and on/.test(log));
     await until('the refused password', () => /P115 127\.0\.0\.4: it belongs to your account but refuses its password/.test(log));
     assert.match(log, /Found EC60 at 127\.0\.0\.5: Kasa cameras and doorbells are not supported/);
+
+    for (const n of ['New Login Plug', 'Old Login Plug']) {await until(n, async () => (await names()).some((a) => a.name === n));}
 
     // a web page instead of the answer to a switch command: Home must not show an error
     capital.pages = 1;
@@ -77,7 +82,25 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
     // the user switches Third-Party Compatibility on: no restart needed
     locked.encrypt = 'KLAP';
     await until('the locked plug, without a restart', async () => (await names()).some((a) => a.name === 'Locked Plug'), 45_000);
-    assert.match(log, /can be used now/);
+    assert.match(log, /Locked Plug is reachable again|P110 127\.0\.0\.2 is reachable again/);
+
+    // switched off and on while running: the plug is back within seconds each time, without blaming the password
+    const [, moved] = sims;
+    const read = async () => {
+      const a = (await names()).find((x) => x.name === 'New Login Plug');
+      const c = a.chars.find((x) => x.type === '25');
+      const w = await hap('PUT', '/characteristics', { characteristics: [{ aid: a.aid, iid: c.iid, value: !moved.state.device_on }] });
+      return w.status === 204;
+    };
+    for (const on of [true, false]) {
+      const before = moved.state.device_on, t0 = Date.now();
+      moved.thirdParty(on);
+      await until(`the plug after switching ${on ? 'on' : 'off'}`, async () => (await read()) && moved.state.device_on !== before, 28_000);
+      console.log(`Third-Party Compatibility ${on ? 'on' : 'off'}: back after ${Math.round((Date.now() - t0) / 1000)} s`);
+      await sleep(21_000); // searches are at least 20 s apart
+    }
+    assert.match(log, /New Login Plug: its login has changed/);
+    assert.ok(!/New Login Plug[^\n]*(password|not answering)/.test(log), 'nothing about a password');
 
     const all = (await names()).map((a) => a.name);
     console.log('accessories:', all.join(', '));

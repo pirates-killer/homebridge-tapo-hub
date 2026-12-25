@@ -1,5 +1,91 @@
 # Changelog
 
+## 1.0.0-beta.1 (2026-12-25)
+The first public beta of 1.0.0. Nearly every Tapo and Kasa device that can be used on the home network. **Most of it was not tested on a real device at home**: the
+[device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each one whether it is tested, checked
+against recordings of a real one, or built from what TP-Link's app does.
+- **On the hub**: door and window (T110), water leak (T300), temperature and humidity (T310, T315), presence, battery switches (S210,
+  S220) and radiator valves (KE100). A device added to the hub later appears without a restart. The hub's siren can be a switch.
+- **Hubs H200 and H500**: the same devices, without buttons (this hub doesn't hand out presses).
+- **Lights**: brightness for dimmers and dimmer plugs, both parts of an L730, the fan of a KS240.
+- **Kasa**: newer firmware that needs a login, power strips and double plugs one outlet per socket, dimmers, light strips. A device
+  that gets the new firmware keeps its place in Apple Home.
+- **Robot vacuums** (start, back to the dock, battery), the **D100C chime**, and **door locks**, which only show their state (not the DL100: it needs TP-Link's cloud).
+- **Cameras**: the privacy mode as a switch, if you want it; wired doorbells with a Camera Account.
+- **TP-Link's new login (TPAP) works**: Third-Party Compatibility in the Tapo app can be on or off, and switching it is followed within
+  seconds. Tested on a P110, L510E, L530E and H100. The older one (AES) only for devices you allow it for,
+  because it gives them your password before they have proved that they are real.
+- HomeKit allows 149 accessories on one bridge; the log says so when they are used up.
+- New dependency: `@noble/curves`, for the newer login.
+
+Fixed, most of it found by reading all the code again and by playing reports for python-kasa and Home Assistant with simulated devices:
+- **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. A plug that
+  reports 0 for a moment after a restart is no longer counted twice, and one that is late with its first reading keeps its power readings.
+- **Buttons**: a button that was taken off the hub silenced the ones after it. The dial can control dimmers.
+- **Cameras**: ffmpeg that could not be started for a recording stopped the whole bridge. A live view that Home prepares and never starts
+  gives its ports back.
+- **Moving from homebridge-kasa-python** showed an error although it had worked.
+- **Logins**: a device that has had too many wrong logins is left alone for an hour. An HS200 with firmware 1.4.0 gets advice that helps.
+- **ES20M**: asked once a minute, because it can hang when it is asked every few seconds.
+- A connection the device closes at the wrong moment is tried again at once. On a full bridge, one device without room no longer keeps the
+  others out. Less writing to the SD card.
+
+Nothing changes for devices that are in Apple Home already: they keep their rooms and automations, and a dimmer that was an outlet stays one.
+
+### From the 0.5.0 betas
+There is no normal 0.5.0 (or 0.4.0): their betas grew into this version. Thanks to [@vitva](https://github.com/vitva), who asked for the S112
+(#10) and tested it on a real one.
+- **Tapo S112**: its two relays are two switches in Apple Home, confirmed on a real S112 (firmware 1.4.1). In roller
+  mode it is a window covering with open, close and position, after the calibration in the Tapo app.
+- **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Wall switches with several
+  buttons: one switch per button. Until now these were a single tile that did nothing.
+- **Power and energy per relay** in Apple Home through Matter, for relays and sockets with a meter (S112 in switch
+  mode, P304M, P316M), chosen in *Power in Apple Home* like plugs.
+- **Not tested on a real device yet**: roller mode, power strips and wall switches with several buttons. They are built
+  from what the Tapo app does and tested with simulated devices. If you have one, please tell us how it goes.
+- **Tapo S110E**: a switch, with watts and kWh through Matter (not tested on a real one yet).
+- **Cameras that send H.265**: the log and the settings page say why there is no video, and what to do.
+- The guide says what to do when *Recording Options* is missing in the Home app (thanks to [@mishakim](https://github.com/mishakim), #6).
+- The old single tile of such a device is replaced, so the new ones need their room and automations.
+- **Relay log**: `"relayLog": true` writes what these devices report and answer to the log, without names, ids or
+  addresses, so you can post it. Off in normal versions, on in betas.
+
+Coming from a 0.5.0 beta: nothing to change.
+
+## 0.5.0-beta.4 (2026-12-25)
+0.5.0-beta.3 with 0.3.6 (below): a mistake in a config edited by hand no longer stops Homebridge. Nothing else changes.
+
+## 0.5.0-beta.3 (2026-12-25)
+0.5.0-beta.2 with 0.3.5 (below): Adaptive Lighting, lights that answer sooner, and a dial that is turned fast, such as an S200D, no longer
+loses turns.
+
+## 0.5.0-beta.2 (2026-12-25)
+0.5.0-beta.1 with the clearer settings page of 0.3.4 (below): every device has its own box, and a module or strip lists its relays
+or sockets in it. Nothing else changes: devices, settings and Apple Home stay as they are.
+
+## 0.5.0-beta.1 (2026-12-25)
+The relays of 0.4.0-beta.1 and the login fixes of 0.3.3 (both below), plus:
+- **Tapo S110E**: a switch, with watts and kWh in Apple Home through Matter like a plug. Not tested on a real one yet.
+- **Cameras that send H.265** (possible on 2K and 4K models): Apple Home can't show it. The log and the settings page now say
+  so and what to do. Until now the plugin restarted the camera stream every 15 seconds without a reason.
+- Power sent back by solar panels: *In Use* counts it, and unreadable values some meters send with it no longer
+  spoil the whole reading.
+- The guide and the settings page say what to do when *Recording Options* is missing in the Home app: restart the iPhone
+  (thanks to [@mishakim](https://github.com/mishakim), #6).
+
+## 0.4.0-beta.1 (2026-12-25)
+**Beta. Nobody on the project owns these devices: built from what the Tapo app does and tested with simulated
+ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://github.com/vitva) in #10.
+- **Tapo S112**: its two relays are two switches in Apple Home. In roller mode it is a window covering with open,
+  close and position (after the calibration in the Tapo app). Changing the work mode is noticed by itself.
+- **Power strips** (P300, P304M, P306, P316M, P210M, P400M, TP25…): one outlet per socket. Until now a strip was a
+  single outlet that did nothing; the same goes for wall switches with several buttons.
+- **Power and energy per relay** in Apple Home through Matter, for relays and sockets with a meter (S112 in switch
+  mode, P304M, P316M), chosen in *Power in Apple Home* like plugs.
+- The old single tile of such a device is replaced, so the new ones need their room and automations.
+- **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
+  so you can post it. `relayLog` turns it on or off.
+
 ## 0.3.7 (2026-12-25)
 Four fixes, found while testing 1.0.0:
 - **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. It is now saved

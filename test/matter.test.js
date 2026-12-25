@@ -113,10 +113,11 @@ test('fast lane starts on the dev Homebridge matter.js and waits for a pairing c
 
 test('energy counter: lifetime total from "today" readings, survives day change and restarts', () => {
   const { EnergyCounter } = require('../lib/matter/energy');
+  const HOUR = 3600e3;
   const c = new EnergyCounter(null);
-  assert.equal(c.update({ todayWh: 100, monthWh: 5000 }), 5000); // starts from this month
-  assert.equal(c.update({ todayWh: 160, monthWh: 5060 }), 5060);
-  assert.equal(c.update({ todayWh: 20, monthWh: 5080 }), 5080); // new day
+  assert.equal(c.update({ todayWh: 100, monthWh: 5000 }, 0), 5000); // starts from this month
+  assert.equal(c.update({ todayWh: 160, monthWh: 5060 }, HOUR), 5060);
+  assert.equal(c.update({ todayWh: 20, monthWh: 5080 }, 9 * HOUR), 5080); // new day
   assert.equal(c.update({ todayWh: null }), 5080);
   const again = new EnergyCounter(JSON.parse(JSON.stringify(c)));
   assert.equal(again.update({ todayWh: 50 }), 5110);
@@ -166,7 +167,7 @@ test('platform: a Matter plug replaces its HomeKit copy; with Matter off it stay
     const removed = [];
     Object.assign(p, {
       api, log: { warn: () => {}, debug: () => {}, info: () => {} }, PLUGIN: 'p', PLATFORM: 'P',
-      matterPlugs: new Map(), matterCached: new Map(), handlers: new Map(), accounts: [],
+      matterPlugs: new Map(), matterTwins: new Map(), matterCached: new Map(), handlers: new Map(), accounts: [],
       energy: { counter: () => new (require('../lib/matter/energy').EnergyCounter)(null) },
       overrides: new Map([['d1', { id: 'd1', matter: true }]]),
       unregister: (uuid) => removed.push(uuid), uuid: (id) => `hap-${id}`,

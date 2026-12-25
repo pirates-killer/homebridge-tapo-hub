@@ -29,6 +29,7 @@ TP-Link.
 - **Ready in minutes**: sign in once, and your devices are found automatically. No config files to edit.
 - **Settings that make sense**: every device has its own box, which says what to do when something is wrong.
 - **Local and private**: your devices are controlled on your own network.
+- **Ready for new firmware**: TP-Link's [new local login](advanced/devices.md?id=which-logins-work) (TPAP) works, with Third-Party Compatibility on or off.
 - **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
 - **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
 
@@ -56,12 +57,13 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
 - **Plug power in Apple Home** *(Matter)*: live watts on the tile (iOS 27+) and the Energy view
   (iOS 27.3+), one tick per plug or for all of them.
-- **TP-Link's new login (TPAP)** <span class="badge beta">beta 1.0.0</span>: works with Third-Party Compatibility on or off
-  ([which logins work](advanced/devices.md?id=which-logins-work)).
-- **S112 relays, roller shutters and power strips** <span class="badge beta">beta 1.0.0</span> (P304M, P316M…): every relay or socket on its own
+- **S112 relays, roller shutters and power strips** (P304M, P316M…): every relay or socket on its own
   ([more, and what is tested](guide/relays.md)).
-- **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour, white temperature and Adaptive Lighting.
-- **Hub H100**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
+- **Bulbs, light strips and dimmers** (L510, L530, L900, S500D…): brightness, colour, white, Adaptive Lighting.
+- **Kasa** devices with old and new firmware, power strips and light strips too.
+- **Robot vacuums, the chime and door locks** (locks only show their state).
+- **Hub H100**: **S200 buttons** (press, double press, and the dial), motion, doors, water leaks, temperature, presence,
+  battery switches and radiator valves. On an H200 the same without buttons.
   The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.
 - **Cameras** (C100, C200, C210, C310, TC60…): live view with sound, snapshots, motion and
   **HomeKit Secure Video**, all local through the camera's Camera Account. Video is passed through
@@ -72,12 +74,6 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
   its address changes.
 - **Coming from homebridge-kasa-python?** One button moves your devices, and the Home app keeps
   their rooms, scenes and automations.
-
-What works with your model, in which version, and how well it was tested: [supported devices](advanced/devices.md).
-
-**In the** <span class="badge beta">beta 1.0.0</span>: nearly every other Tapo and Kasa device. Door, leak, temperature and presence sensors, radiator valves, the H200
-hub, dimmers with brightness, newer Kasa firmware, power strips, robot vacuums, and door locks (state only).
-**We are looking for testers**: [how to try it](guide/relays.md?id=trying-a-beta-version), and [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
 
 ## Not affiliated with TP-Link
 

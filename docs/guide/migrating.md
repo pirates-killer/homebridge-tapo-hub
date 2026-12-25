@@ -19,7 +19,7 @@ stay**, and nothing needs to be paired again.
 On the first start Tapo Hub takes over kasa-python's saved accessories; the log says
 `Took over N accessory(ies) from homebridge-kasa-python`.
 
-## Power strips <span class="badge beta">beta 1.0.0</span>
+## Power strips
 
 kasa-python shows a power strip as one accessory with several outlets. Tapo Hub makes one accessory per
 socket, so each can have its own room. The sockets therefore come in as new accessories.

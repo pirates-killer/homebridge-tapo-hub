@@ -71,6 +71,16 @@
               "title": "Also keep the HomeKit copy",
               "type": "boolean",
               "default": false
+            },
+            "alarm": {
+              "title": "Hub: show its siren as a switch",
+              "type": "boolean",
+              "default": false
+            },
+            "olderLogin": {
+              "title": "Allow the older login (old firmware only)",
+              "type": "boolean",
+              "default": false
             }
           },
           "required": [
@@ -247,6 +257,12 @@
               "type": "boolean",
               "default": true
             },
+            "privacy": {
+              "title": "Privacy mode as a switch",
+              "description": "Covers the lens. Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
             "stream": {
               "title": "Picture",
               "type": "string",
@@ -303,6 +319,11 @@
         "description": "Motion, HomeKit Secure Video recordings and camera stream trouble in the log, without debug mode.",
         "type": "boolean",
         "default": true
+      },
+      "relayLog": {
+        "title": "Relay log",
+        "description": "What devices with several relays (S112, power strips) report and answer, in the log. On in beta versions when not set. Holds no names, ids or addresses.",
+        "type": "boolean"
       },
       "ffmpegPath": {
         "title": "ffmpeg path",

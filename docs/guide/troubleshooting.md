@@ -9,43 +9,40 @@ devices' addresses by hand ([network](advanced/network.md)).
 It belongs to another account, usually someone who shared it with you. Add their account
 ([why](guide/accounts.md)).
 
-**"Local access is switched off for this device", or a device stopped working after a firmware update.**
-TP-Link changes the local login with firmware updates. The <span class="badge beta">beta 1.0.0</span> knows the new login (TPAP) and works with
-Third-Party Compatibility **on or off**; it changes over by itself. The normal version needs it on:
+**A device stopped working after a firmware update, or its box says "it refuses the local login".**
+TP-Link changes the local login with firmware updates. Tapo Hub knows the usual one and the new one (TPAP), and changes over by itself
+within a few minutes, without a restart. If a device stays refused:
 
-1. In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. If it is on
-   already, switch it **off and on again**. The device must be online while you do this.
-2. Wait a few minutes. Tapo Hub notices by itself, no restart needed.
+1. In the Tapo app, go to **Me → Third-Party Services** and change **Third-Party Compatibility** to the other position. The device must be
+   online while you do this. Off means the new login, on means the usual one; some firmware only works with one of them. An **HS200 with
+   firmware 1.4.0**, for example, refuses every login while it is on, and offers the new one while it is off.
+2. Give it a few minutes.
 3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
 
-Some firmware only works with one of the two logins. An **HS200 with firmware 1.4.0**, for example, refuses every login while the switch is on,
-and offers the new one while it is off: use the <span class="badge beta">beta 1.0.0</span> and switch it off. Robot vacuums offer only the new one. H200 and
-H500 hubs and the privacy switch of cameras only work while it is on.
+H200 and H500 hubs and the privacy switch of cameras only work while it is **on**. The switch counts for your whole account, and other
+programs that use your devices may need it on too.
 
-**"login refused": the device is mine and the password is right.**
+**"login refused", or "owner's account missing" although the device is mine and the password is right.**
 Try these in order:
 
-1. Check the password in the settings, including capital letters. Capitals in the e-mail don't matter.
+1. Check the password in the settings, including capital letters. The e-mail counts letter by
+   letter too, but Tapo Hub tries the usual spellings by itself.
 2. Switch Third-Party Compatibility off and on again, as above.
 3. Changed your TP-Link password lately? Some devices keep the old one. Remove the device in the Tapo app
    and add it again.
 
-After a refused login, Tapo Hub tries again every 10 minutes; restart it to try right away. Some firmware refuses
-every local login, whatever you do (reported for a P115 with 1.4.8). Only a newer firmware helps there; please
+After a refused login, Tapo Hub tries again after 10 minutes, or after an hour with the new login, because devices lock themselves after a few
+wrong ones. Restart it to try right away. If no login works, please
 [tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues) the model and firmware version.
 
-**"This device uses an older login method".**
-Update its firmware in the Tapo app (device → Settings → Firmware Update), and check that Third-Party
-Compatibility is on. In the <span class="badge beta">beta 1.0.0</span>, try it off as well: newer firmware then offers the new login.
+**A Kasa device with newer firmware.**
+Kasa plugs, bulbs and power strips with newer firmware need your TP-Link account: add it in the settings. A device that gets this firmware
+later keeps its place in Apple Home.
 
-**"This Kasa device has newer firmware that needs a login".**
-Kasa plugs, bulbs and power strips with newer firmware (seen on the HS300, KP115, KL125 and EP10) speak a mix of the old and
-the new protocol. The normal version finds them but can't control them. The <span class="badge beta">beta 1.0.0</span> can, with
-your TP-Link account ([supported devices](advanced/devices.md)).
-
-**My H200 hub is not supported.**
-It uses another login than the H100. The <span class="badge beta">beta 1.0.0</span> shows the sensors on it. Button presses
-(S200) stay inside this hub, so nobody can read them locally: use an H100 for buttons.
+**My ES20M reacts late to its own button or motion sensor.**
+This switch can hang when it is asked for its state every few seconds
+([reported in Home Assistant](https://github.com/home-assistant/core/issues/150044)), so Tapo Hub asks only once a minute. Switching it from
+Apple Home is as quick as always.
 
 **A button reacts late.**
 Lower *Buttons: check every* in Advanced (minimum 150 ms). Each check is one short request to the hub.
@@ -73,22 +70,21 @@ right away. The hub must already be in Apple Home (or another Matter app) throug
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device
 moved. Check the log for `is not answering` and `is reachable again`.
 
-**A power strip or S112 is one tile that jumps back when I switch it.**
-The normal version doesn't know devices with several relays yet, <span class="badge beta">beta 1.0.0</span> does. See
-[Relays, shutters and power strips](guide/relays.md).
+**"Its firmware uses an older login".**
+First switch **Third-Party Compatibility off** in the Tapo app (Me → Third-Party Services): newer firmware then offers the new login, which is
+safer. Or look for a firmware update. If neither helps, tick *Allow the older login* in the device's box in the settings page. It is off because this login gives your TP-Link password to the device before the device has proved that it is
+real: something else on your network could pretend to be it. Use it only in a network you trust.
 
-**My ES20M reacts late to its own button or motion sensor.** <span class="badge beta">beta 1.0.0</span>
-This switch can hang when it is asked for its state every few seconds
-([reported in Home Assistant](https://github.com/home-assistant/core/issues/150044)), so Tapo Hub asks only once a minute. Switching it from
-Apple Home is as quick as always.
+**My button is on an H200 and nothing happens.**
+The H200 doesn't tell other programs about button presses. The Tapo app knows them through the cloud. An H100 does tell.
 
-**Tapo Hub found my door lock, but I can't lock or unlock it.** <span class="badge beta">beta 1.0.0</span>
+**Tapo Hub found my door lock, but I can't lock or unlock it.**
 On purpose: it only shows the state. See [Supported devices](advanced/devices.md).
 
-**My DL100 lock is "not supported".** <span class="badge beta">beta 1.0.0</span>
+**My DL100 lock is "not supported".**
 This lock asks TP-Link's cloud for every login, and Tapo Hub works on your own network only.
 
-**"No room for …: HomeKit allows 149 accessories on one bridge."** <span class="badge beta">beta 1.0.0</span>
+**"No room for …: HomeKit allows 149 accessories on one bridge."**
 Untick what you don't need (*Devices* → *In Home*), or run a second Tapo Hub on another child bridge.
 
 **Cameras: "No usable ffmpeg" or "ffmpeg was not found".**
@@ -102,7 +98,7 @@ image instead of installing ffmpeg in the container. More camera problems: [Came
 
 **Cameras on a Raspberry Pi 5: ffmpeg "crashes when started (SIGSEGV)".**
 Older Homebridge images (seen with 1.2.0) came with a 32-bit ffmpeg, also in the 64-bit image, and that
-one can't run on a Pi 5. From 0.3.2 the settings page shows this and has the command to copy. By hand: install the current 64-bit one over it, in the Homebridge UI terminal:
+one can't run on a Pi 5. The settings page shows this and has the command to copy. By hand: install the current 64-bit one over it, in the Homebridge UI terminal:
 
 ```bash
 sudo curl -Lf# https://github.com/homebridge/ffmpeg-for-homebridge/releases/latest/download/ffmpeg-alpine-aarch64.tar.gz | sudo tar xzf - -C / --no-same-owner

@@ -5,8 +5,19 @@ npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/login.js        # real Homebridge + devices with login troubles
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
+node test/e2e/relays.js        # real Homebridge + simulated S112s and a power strip (--log shows the relay log)
+node test/e2e/hub-devices.js   # everything that can sit on a hub
+node test/e2e/lights.js        # dimmers, two-part lamps, fan, Adaptive Lighting
+node test/e2e/kasa.js          # Kasa with old and new firmware, and one that gets its update meanwhile
+node test/e2e/more-devices.js  # vacuums, chime, locks, H200, the older login
 npm run lint
+
+node --expose-gc test/soak.js 600         # does it leak or get slower? 10 minutes = most of a day of normal use
+node --expose-gc test/soak.js 600 camera  # the same for live view, snapshots and recordings
 ```
+
+The e2e tests use addresses such as 127.0.0.11 and the real discovery ports. If a Homebridge runs on the same computer,
+keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` (Linux).
 
 - `test/sim/tapo-sim.js` is a **device simulator**: a real KLAP server on 127.0.0.1 that behaves like a
   plug, a bulb or a hub with children, including button and motion logs. Tests use it with several
@@ -22,13 +33,25 @@ npm run lint
 - `test/e2e/matter-plug.js` starts Homebridge with Matter on for the bridge and a simulated P110 set to
   *Power in Apple Home*: the plug is registered on the Matter bridge, power and energy updates run and
   the energy counter is saved.
+- `test/sim/kasa-sim.js`, `test/sim/logins.js` (TPAP and AES) and `test/sim/camera-hub-sim.js` (H200) play the device's side of the other
+  protocols. They don't use the plugin's own code, so one mistake can't hide in both.
+- `test/regressions.test.js` plays problems again that were reported here, or for the same devices in python-kasa and Home Assistant. Each test
+  names its report. Reading their new issues now and then is the cheapest way to find our next bug.
+- `test/tpap.test.js` also compares SPAKE2+ with the test numbers in RFC 9383.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.
+
+- `test/e2e/relays.js` starts the same Homebridge three times: with the boxes as older versions saw them, with
+  their relays (switching, a moving shutter, a changed work mode, offline and back), and once more to check
+  that every accessory kept its identity.
 
 ## Screenshots
 
 `node scripts/ui-preview.js --shots` renders the settings page with demo data (no Homebridge, no
 devices) and redraws the screenshots in `docs/images/` with headless Chrome (ImageMagick trims them).
 Without `--shots` it only writes the preview pages, to open in a browser.
+
+Recordings of real devices (python-kasa has many in `tests/fixtures`) can be played back through the simulator by
+replacing its `answer()`. Keep the recordings outside this repository.
 
 Please add a simulator case for any new device type or protocol detail.

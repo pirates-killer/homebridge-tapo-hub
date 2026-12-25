@@ -56,12 +56,18 @@
     return a ? (a.name || a.email) : null;
   };
   const override = (id) => cfg.devices.find((d) => d.id === id);
-  function setHidden(id, hidden) {
+  /** A yes/no option of one device; a device without options leaves the config. */
+  function setOption(id, key, on) {
     let o = override(id);
     if (!o) {o = { id }; cfg.devices.push(o);}
-    if (hidden) {o.hidden = true;} else {delete o.hidden;}
+    if (on) {o[key] = true;} else {delete o[key];}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
+  }
+
+  function setHidden(id, hidden) {
+    setOption(id, 'hidden', hidden);
+    if (found && found.devices.some((d) => d.relays && d.id === id)) {renderDevices();} // its relays follow
     renderMatterPlugs();
   }
   const buttonCfg = (id) => {
@@ -155,11 +161,11 @@
     'no-account': () => badge('owner\'s account missing', 'bad'),
     login: () => badge('login refused', 'bad'),
     camera: () => badge('camera'),
-    unsupported: () => badge('not supported yet', 'warn'),
+    unsupported: (d) => badge(d.olderLogin ? 'needs your OK' : 'not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
-  const CHILD_OK = ['button', 'motion'];
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', lock: 'Door lock (shows its state)', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, name, disabled) {
     return h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${name} in Home`, checked: !disabled && !override(id)?.hidden, disabled, onchange: (e) => setHidden(id, !e.target.checked) }));
@@ -177,7 +183,7 @@
     return h('div', { class: 'th-child' },
       h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)]),
       h('div', {}, known ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
-      inHome(c.id, c.name, !known));
+      inHome(c.id, c.name, !known || (d.relays && Boolean(override(d.id)?.hidden))));
   }
 
   function renderDevices() {
@@ -190,17 +196,22 @@
       const children = d.children || [];
       const why = d.error && ['login', 'unsupported'].includes(d.status) ? d.error.charAt(0).toUpperCase() + d.error.slice(1) : '';
       const account = d.protocol === 'xor' ? 'no login needed' : accountLabel(d.account) || (d.kind === 'camera' ? 'maybe shared with you' : 'not in the list');
+      const inside = d.relays ? 'relay' : 'device';
       t.append(deviceBox({
         key: `dev:${d.id}`,
         title: name,
         sub: `${KIND[d.kind] || d.kind} · ${d.model}`,
-        note: children.length ? `${children.length} device${children.length > 1 ? 's' : ''} on it` : null,
+        note: children.length ? `${children.length} ${inside}${children.length > 1 ? 's' : ''} ${d.relays ? 'in it' : 'on it'}` : null,
         badges: (STATUS[d.status] || STATUS.error)(d),
         side: d.kind !== 'hub' && d.kind !== 'camera' && inHome(d.id, name, !ok),
         open: Boolean(why) || children.length > 0,
         body: [
           why && h('div', { class: 'th-why' }, /\.$/.test(why) ? why : `${why}.`, ' ', h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help')),
+          why && d.olderLogin && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.olderLogin), onchange: (e) => setOption(d.id, 'olderLogin', e.target.checked) }), 'Allow the older login',
+            'This device gets your TP-Link password without proving first that it is real, so do this only in a network you trust. Then press Find again.'),
           children.map((c) => childRow(d, c)),
+          ok && d.kind === 'hub' && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) }), 'Siren as a switch in Home',
+            'Adds a switch that sounds the siren of this hub. It is loud.'),
           h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, d.ip)), h('span', {}, 'Account ', h('b', {}, account)), (ok || d.kind === 'camera') && settingsOf(d)),
         ],
       }).root);
@@ -215,7 +226,9 @@
 
   let bridgeInfo = null; // from /matter/bridge: Matter on/off, pairing code, connected apps
   let laneState = null;
-  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
+  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && !override(d.id)?.hidden)
+    .flatMap((d) => (d.relays ? d.children.filter((c) => c.energy) : d.kind === 'plug' || d.energy ? [d] : []))
+    .filter((d) => !override(d.id)?.hidden);
   const wantsMatter = (id) => {
     const o = override(id);
     return o && o.matter !== undefined ? Boolean(o.matter) : Boolean(cfg.matterAllPlugs);
@@ -441,6 +454,7 @@
     ['motion', 'Motion', true, 'A motion sensor in Home, for notifications and automations.'],
     ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
     ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
+    ['privacy', 'Privacy switch', false, 'A switch in Home that covers the lens (Privacy Mode in the Tapo app).'],
   ];
 
   function cameraBox(c) {
@@ -448,6 +462,7 @@
     const o = own();
     const running = (camFound.running.cameras || []).find((r) => r.mac === c.mac);
     const ok = c.status === 'ok';
+    const h265 = ok && running && running.h265;
     const plain = (running && running.name) || `Tapo ${c.model}`;
     const value = (key, def) => (own()[key] === undefined ? def : own()[key]);
     const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
@@ -461,12 +476,13 @@
       title: o.name || plain,
       sub: c.model,
       note: note(),
-      badges: [(CAM_STATUS[c.status] || CAM_STATUS.error)(c),
+      badges: [h265 ? badge('no video: H.265', 'bad') : (CAM_STATUS[c.status] || CAM_STATUS.error)(c),
         running && running.motion ? badge('motion now', 'warn') : null,
         running && running.recording === 'on' ? badge('recording on', 'ok') : null],
       side: ok && h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${o.name || plain} in Home`, checked: !o.hidden, onchange: (e) => set({ hidden: e.target.checked ? undefined : true }) })),
       open: camFound.cameras.length === 1,
       body: [
+        h265 && h('div', { class: 'th-why' }, 'Apple Home needs H.264: choose a lower video quality for this camera in the Tapo app.'),
         !ok && h('div', { class: 'th-why' }, c.status === 'error' ? 'This camera answered with an error. Its settings appear here once it works.' : 'Its settings appear here once a Camera Account for it is in the list above.'),
         ok && [
           h('div', { class: 'th-row' },
@@ -555,7 +571,7 @@
     $('th-find-state').textContent = 'Looking… (about 5 seconds)';
     result($('th-find-result'), '');
     try {
-      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [] });
+      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [], olderLogin: cfg.devices.filter((d) => d.olderLogin).map((d) => d.id) });
       $('th-find-state').textContent = '';
       if (!found.devices.length) {result($('th-find-result'), 'Nothing answered. Is Homebridge on the same network as your Tapo devices?', 'bad');}
       renderAccounts();
@@ -594,11 +610,11 @@
     const cur = targetKey(current);
     sel.append(h('option', { value: '' }, placeholder));
     const lights = found.devices.filter((d) => d.status === 'ok' && !override(d.id)?.hidden
-      && ['bulb', 'kasa-bulb', 'plug', 'kasa-plug'].includes(d.kind));
+      && (d.kind.includes('bulb') || (['dimmer', 'plug', 'kasa-plug', 'switch'].includes(d.kind) && !d.relays))); // a box of relays has no on/off of its own
     const g1 = h('optgroup', { label: 'Tapo / Kasa (direct, fastest)' });
     for (const d of lights) {
       const t = { type: 'tapo', id: d.id, label: d.name };
-      const what = only === 'bool' ? 'switch on' : d.kind.includes('bulb') ? 'brightness' : 'on/off';
+      const what = only === 'bool' ? 'switch on' : /bulb|dimmer/.test(d.kind) ? 'brightness' : 'on/off';
       if (exclude && exclude.has(targetKey(t)) && targetKey(t) !== cur) {continue;}
       g1.append(h('option', { value: targetKey(t), selected: targetKey(t) === cur }, `${d.name} — ${what}`));
     }

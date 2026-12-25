@@ -42,6 +42,18 @@ const DEVICES = [
     { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
     { id: 'c3', name: 'Hallway Motion', model: 'T100', kind: 'motion', online: true },
+    { id: 'c4', name: 'Garden Door', model: 'T110', kind: 'contact', online: true },
+    { id: 'c5', name: 'Bathroom Climate', model: 'T315', kind: 'climate', online: true },
+    { id: 'c6', name: 'Radiator', model: 'KE100', kind: 'valve', online: true, lowBattery: true },
+  ] },
+  { id: 'v1', name: 'Robot', model: 'RV30 Max', kind: 'vacuum', status: 'ok', ip: '127.0.0.21', account: 'me@example.com', family: 'tapo' },
+  { id: 'k1', name: 'Front Lock', model: 'DL110', kind: 'lock', status: 'ok', ip: '127.0.0.22', account: 'me@example.com', family: 'tapo' },
+  { id: 's1', name: 'Hall Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.11', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's11', name: 'Hall Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+    { id: 's12', name: 'Porch Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+  ] },
+  { id: 's2', name: 'Bedroom Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.12', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's21', name: 'Bedroom Shutter', model: 'S112', kind: 'blind', relay: true, online: true, energy: false },
   ] },
 ];
 const CONFIG = {
@@ -90,7 +102,7 @@ const { unsupportedReason, WRONG_LOGIN } = require('../lib/device');
 const TROUBLE = [
   DEVICES[1],
   { id: 't1', name: 'Garden Plug', model: 'P115', kind: 'plug', status: 'login', error: WRONG_LOGIN, ip: '127.0.0.11', account: 'me@example.com', family: 'tapo' },
-  { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
+  { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', olderLogin: true, error: unsupportedReason({ protocol: 'aes', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
   { id: 't3', name: null, model: 'H200', kind: 'hub', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', https: true, family: 'tapo', model: 'H200', type: 'SMART.TAPOHUB' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
 ];
 

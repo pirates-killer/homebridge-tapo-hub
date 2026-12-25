@@ -1,7 +1,4 @@
-# Relays, roller shutters and power strips <span class="badge user">everyone</span> <span class="badge beta">beta 1.0.0</span>
-
-?> This page is about the **beta 1.0.0**. The normal version (0.3) shows these devices as one tile that does nothing.
-How to install the beta: [Trying a beta version](guide/relays.md?id=trying-a-beta-version).
+# Relays, roller shutters and power strips <span class="badge user">everyone</span>
 
 Some Tapo devices hold more than one switch: the **S112** module, power strips such as the **P304M**,
 and wall switches with several buttons. Every relay or socket gets its own tile in Apple Home, with its

@@ -365,6 +365,50 @@ test('shared stream: a camera connection that hangs without closing is restarted
   }
 });
 
+test('shared stream: an H.265 camera gets one clear line and no restarts', async () => {
+  const procs = [];
+  const warns = [];
+  const ended = [];
+  const spawnFn = () => {
+    const p = new EventEmitter();
+    p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    p.kill = () => setImmediate(() => p.emit('close', null));
+    procs.push(p);
+    return p;
+  };
+  const PMT265 = Buffer.from(PMT);
+  PMT265[PMT265.indexOf(Buffer.from([0x1b, 0xe1, 0x00]))] = 0x24;
+  const src = new StreamSource({ name: 't', ffmpegPath: 'ffmpeg', input: () => 'rtsp://x', log: { debug() {}, info() {}, warn: (m) => warns.push(m) }, events: (m) => warns.push(m), stallMs: 200, spawnFn });
+  const release = src.hold('recording');
+  try {
+    src.consume({ write() {}, onEnd: (why) => ended.push(why) });
+    procs[0].stdout.emit('data', Buffer.concat([PAT, PMT265, KEY(), PAT, PMT265, KEY()]));
+    src.startedAt = 0;
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.strictEqual(procs.length, 1, 'no restart every few seconds');
+    assert.strictEqual(warns.length, 1, warns.join());
+    assert.match(warns[0], /H\.265.*lower video quality/);
+    assert.match(ended[0], /H\.265/);
+    assert.strictEqual(src.h265, true);
+    // somebody opens live view again: tried at once, not said again
+    src.hold('live');
+    src.consume({ write() {}, onEnd: (why) => ended.push(why) });
+    assert.strictEqual(procs.length, 2);
+    procs[1].stdout.emit('data', Buffer.concat([PAT, PMT265]));
+    await new Promise((r) => setTimeout(r, 50));
+    assert.strictEqual(warns.length, 1);
+    assert.match(ended[1], /H\.265/);
+    // the quality was changed in the Tapo app
+    src.hold('live2');
+    procs[2].stdout.emit('data', Buffer.concat([PAT, PMT, KEY(), FRAME()]));
+    assert.strictEqual(src.h265, false);
+    assert.ok(src.videoPid);
+  } finally {
+    release();
+    src.close();
+  }
+});
+
 test('shared stream: key frames found from the PMT, viewers start at a key frame with PAT/PMT, kept seconds for recordings', () => {
   const { src, feed } = fakeSource();
   const release = src.hold('a', { keepMs: 60_000 });

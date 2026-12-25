@@ -14,6 +14,7 @@ const { findKasa, migrateConfig } = require('../lib/migrate');
 const { packageDir } = require('../lib/matter/load');
 const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
 const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
+const { Relay, relayKind, usedRelays, relayNames, mayHaveRelays } = require('../lib/relays');
 const { installCommand } = require('../lib/camera/ffmpeg-fix');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -30,10 +31,10 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.watcher = null;
 
     // "Find devices": discovery + a local login to each device to read its name.
-    this.onRequest('/discover', async ({ accounts, sweep = true, hosts = [] } = {}) => {
+    this.onRequest('/discover', async ({ accounts, sweep = true, hosts = [], olderLogin = [] } = {}) => {
       const acc = clean(accounts);
       const found = await discover({ timeoutMs: 3500, sweep, hosts });
-      const out = await Promise.all(found.map((rec) => this.describe(rec, acc)));
+      const out = await Promise.all(found.map((rec) => this.describe(rec, acc, olderLogin.includes(rec.id))));
       out.sort((a, b) => (a.kind === 'hub') - (b.kind === 'hub') || String(a.name).localeCompare(String(b.name)));
       return { ok: true, devices: out, accounts: acc.map((a) => ({ email: a.email, devices: out.filter((d) => d.account === a.email).length })) };
     });
@@ -112,7 +113,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.onRequest('/cameras/scan', async ({ accounts } = {}) => {
       const accs = cleanCam(accounts);
       const found = (await wsDiscover({ timeoutMs: 2500, hosts: this.knownCameraIps() }))
-        .filter((f) => /tp-?link|tapo|^C\d{3}|^TC\d/i.test(`${f.name} ${f.hardware}`));
+        .filter((f) => /tp-?link|tapo|^C\d{3}|^TC\d|^D[12]\d{2}|^TD\d{2}/i.test(`${f.name} ${f.hardware}`));
       const cameras = [];
       for (const f of found) {
         const cam = { ip: f.ip, port: f.port, model: f.hardware || f.name, status: accs.length ? 'refused' : 'needs-account' };
@@ -207,7 +208,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.watcher = null;
   }
 
-  async describe(rec, accounts) {
+  async describe(rec, accounts, olderLogin = false) {
     const kind = kindOf(rec);
     const ownerAccount = accounts[ownerIndex(rec, accounts)];
     const d = {
@@ -218,10 +219,11 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       d.status = 'camera';
       return d;
     }
-    const dev = createDevice(rec, { accounts, timeoutMs: 4000 });
+    const dev = createDevice(rec, { accounts, timeoutMs: 4000, olderLogin });
+    d.olderLogin = rec.protocol === 'aes' && !rec.https && kind !== 'hub'; // can be allowed
     if (!dev.supported) {
       d.status = 'unsupported';
-      d.error = unsupportedReason(rec);
+      d.error = unsupportedReason(rec, dev);
       return d;
     }
     try {
@@ -229,15 +231,33 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       d.name = info.nickname || d.name;
       d.on = info.device_on;
       if (dev.accountIndex !== null && dev.accountIndex >= 0) {d.account = accounts[dev.accountIndex].email;}
+      if (['plug', 'switch', 'bulb', 'kasa-plug'].includes(kind) && mayHaveRelays(rec, info)) {
+        const all = await dev.getChildren().catch((err) => {
+          if (typeof info.device_on === 'boolean') {return [];}
+          throw err;
+        });
+        const used = usedRelays(all, info);
+        const names = relayNames(used, d.name || rec.model);
+        d.relays = all.length > 0;
+        for (const c of used) {
+          const k = relayKind(c);
+          // does it measure power? (the "Power in Apple Home" list)
+          const e = k === 'plug' || k === 'switch' ? await new Relay(dev, c, k).getEnergy().catch(() => null) : null;
+          d.children.push({ id: c.device_id, model: c.model || rec.model, name: names.get(c.device_id), kind: k || 'unknown', relay: true, online: true, energy: Boolean(e && (e.watts !== null || e.todayWh !== null)) });
+        }
+      }
+      // a single relay with a meter (S110E) can show its power in Apple Home like a plug
+      if (['plug', 'switch', 'kasa-plug'].includes(kind) && typeof info.brightness === 'number') {d.kind = 'dimmer';}
+      if (['switch', 'kasa-plug'].includes(d.kind) && !d.relays) {d.energy = await dev.getEnergy().then((e) => e.watts !== null || e.todayWh !== null, () => false);}
       if (kind === 'hub') {
         this.devices.set(rec.id, dev);
         d.children = (await dev.getChildren()).map((c) => ({
           id: c.device_id, model: c.model, name: c.nickname || c.model,
-          kind: kindOf({ model: c.model, category: c.category }), lowBattery: Boolean(c.at_low_battery), online: c.status !== 'offline',
+          kind: !dev.hasLogs && kindOf(c) === 'button' ? 'button-h100' : kindOf({ model: c.model, category: c.category, type: c.type }), lowBattery: Boolean(c.at_low_battery), online: c.status !== 'offline',
         }));
       }
     } catch (err) {
-      const why = unsupportedReason(rec);
+      const why = unsupportedReason(rec, dev);
       d.status = why ? 'unsupported' : { NO_ACCOUNT: 'no-account', WRONG_LOGIN: 'login', REFUSED: 'login' }[err.code] || 'error';
       d.error = why || err.message;
     }
