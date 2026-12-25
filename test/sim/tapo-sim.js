@@ -185,6 +185,15 @@ class TapoSim {
     });
   }
 
+  /** The user switches Third-Party Compatibility: only KLAP, or only TPAP; open sessions end. */
+  thirdParty(on) {
+    this.encrypt = on ? 'KLAP' : 'TPAP';
+    this.noKlap = !on;
+    this.tpap.off = on;
+    this.sessions.clear();
+    this.tpap.sessions.clear();
+  }
+
   /** Answer Tapo discovery probes on UDP 20002 (own address needed: 127.0.0.2, .3 …). */
   get discoveryId() {
     return crypto.createHash('md5').update(this.state.device_id).digest('hex');
@@ -244,6 +253,7 @@ class TapoSim {
       }
       if (url.pathname === '/app/handshake1') {
         if (this.refuse) {return this.sendPage(req, res);}
+        if (this.noKlap) {res.writeHead(403); return res.end();}
         const id = crypto.randomBytes(8).toString('hex');
         const remoteSeed = crypto.randomBytes(16);
         this.sessions.set(id, { localSeed: body, remoteSeed, ok: false });

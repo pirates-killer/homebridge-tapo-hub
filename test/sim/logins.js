@@ -32,6 +32,8 @@ class TpapLogin {
   /** POST / → the JSON answer */
   answer({ method, params: p }) {
     if (method !== 'login') {return { error_code: -40210 };}
+    // Third-Party Compatibility on: what a real P110 (1.4.8), L510E, L530E and H100 answer
+    if (p.sub_method === 'discover' && this.off) {return { error_code: 0, result: { sub_method: 'discover', tpap_preferred: false } };}
     if (p.sub_method === 'discover') {return { error_code: 0, result: { mac: this.mac, tpap: { pake: this.pake, tls: 0, dac: 0, noc: 0, user_hash_type: this.hashType } } };}
     if (this.failed >= this.lockAfter) {return { error_code: -40404, result: { data: { sec_left: 1800 } } };}
     if (p.sub_method === 'pake_register') {

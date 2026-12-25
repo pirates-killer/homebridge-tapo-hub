@@ -84,6 +84,24 @@ const names = async () => (await hap('GET', '/accessories')).json.accessories
     await until('the locked plug, without a restart', async () => (await names()).some((a) => a.name === 'Locked Plug'), 45_000);
     assert.match(log, /Locked Plug is reachable again|P110 127\.0\.0\.2 is reachable again/);
 
+    // switched off and on while running: the plug is back within seconds each time, without blaming the password
+    const [, moved] = sims;
+    const read = async () => {
+      const a = (await names()).find((x) => x.name === 'New Login Plug');
+      const c = a.chars.find((x) => x.type === '25');
+      const w = await hap('PUT', '/characteristics', { characteristics: [{ aid: a.aid, iid: c.iid, value: !moved.state.device_on }] });
+      return w.status === 204;
+    };
+    for (const on of [true, false]) {
+      const before = moved.state.device_on, t0 = Date.now();
+      moved.thirdParty(on);
+      await until(`the plug after switching ${on ? 'on' : 'off'}`, async () => (await read()) && moved.state.device_on !== before, 28_000);
+      console.log(`Third-Party Compatibility ${on ? 'on' : 'off'}: back after ${Math.round((Date.now() - t0) / 1000)} s`);
+      await sleep(21_000); // searches are at least 20 s apart
+    }
+    assert.match(log, /New Login Plug: its login has changed/);
+    assert.ok(!/New Login Plug[^\n]*(password|not answering)/.test(log), 'nothing about a password');
+
     const all = (await names()).map((a) => a.name);
     console.log('accessories:', all.join(', '));
     assert.ok(!all.some((n) => /Porch|EC60|P115|Old Password/.test(n)), 'nothing for the camera or the refused plug');

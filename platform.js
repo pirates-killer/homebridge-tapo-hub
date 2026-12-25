@@ -365,8 +365,15 @@ class TapoHubPlatform {
         this.schedule(dev, 10 * 60_000);
         return;
       }
+      // switched in the Tapo app: discovery tells which login it wants now, so look and try again soon
+      if (err.code === 'LOGIN_CHANGED' && n <= 5) {
+        if (n === 1) {this.log.info(`${this.label(dev)}: its login has changed (Third-Party Compatibility in the Tapo app), looking for the new one.`);}
+        this.requestRediscovery();
+        this.schedule(dev, 5000);
+        return;
+      }
       const why = unsupportedReason(dev.rec, dev) || (err.code === 'REFUSED' ? `${err.message}.` : null);
-      if (n === 2) {
+      if (n === (err.code === 'LOGIN_CHANGED' ? 6 : 2)) {
         this.log.warn(why ? `${this.label(dev)}: ${why}` : `${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
         away();
       }

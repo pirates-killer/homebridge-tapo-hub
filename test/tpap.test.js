@@ -147,3 +147,24 @@ test('the login method changes while running: the new one is used', async () => 
     assert.deepEqual([dev.transport.constructor.name, sim.tpap.logins], ['TpapTransport', 2]);
   });
 });
+
+test('Third-Party Compatibility switched while connected: said as such, never taken for a wrong password', async () => {
+  await withSim({ tpap: {} }, async (sim) => {
+    refused.clear();
+    const changed = (e) => e.code === 'LOGIN_CHANGED' && /Third-Party Compatibility/.test(e.message);
+    const dev = createDevice(rec(sim, 'klap'), { accounts: [ME] });
+    await dev.getInfo();
+    sim.thirdParty(false);
+    await assert.rejects(dev.getInfo(), changed);
+    dev.update(rec(sim, 'tpap'));
+    await dev.getInfo();
+    sim.thirdParty(true);
+    await assert.rejects(dev.getInfo(), changed);
+    assert.equal(refused.size, 0, 'no waiting time');
+    dev.update(rec(sim, 'klap'));
+    await dev.getInfo();
+    sim.thirdParty(false); // and straight back again
+    dev.update(rec(sim, 'tpap'));
+    assert.equal((await dev.getInfo()).nickname, 'Plug');
+  });
+});
