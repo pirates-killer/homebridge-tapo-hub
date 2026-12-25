@@ -6,6 +6,19 @@
 - No code copied from GPL projects (python-kasa, plugp100): this project is Apache-2.0. Protocol facts
   are fine; please say where they come from.
 
+## Homebridge's rules
+
+Every version follows [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins). `test/guidelines.test.js`
+checks what a test can see. The rest is for reviewers:
+
+- **Never take Homebridge down.** Catch and log every error, also in timers and event handlers. Settings go through `lib/settings.js`,
+  so a mistake in a config edited by hand is ignored and named in the log.
+- **Do nothing until configured**, and work without special startup parameters. Only the dial for accessories of other plugins needs
+  insecure mode, and that is optional.
+- **Write only inside the Homebridge storage folder** (`tapo-hub/`), and make a backup before changing anything else there.
+- **No tracking**, and no install scripts. The plugin talks only to the user's own devices.
+- **Every npm version has a GitHub release** with notes.
+
 ## Releasing (maintainers)
 
 The docs site is built from `docs/` on `main`, and the *Guide* links in every version lead there. So a **beta** also
