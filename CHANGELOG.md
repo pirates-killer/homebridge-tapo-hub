@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.3.6 (not released yet)
-Getting ready for *Verified by Homebridge*.
+Checked against [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
 - **A mistake in a config edited by hand no longer stops Homebridge.** Settings that can't be used are left out and named in the log, and the
   rest works.
 - The required fields in the config schema are marked the way Homebridge asks for.
