@@ -33,7 +33,7 @@ hand.
 | Option | Default | What it does |
 |---|---|---|
 | `accounts` | — | TP-Link accounts: `email`, `password`, optional `name`. Each device is matched to its owner. |
-| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too). |
+| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug or relay: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too). |
 | `matterAllPlugs` | `false` | Every energy plug shows its power in Apple Home through Matter ([details](advanced/matter-power.md)). Needs `_bridge.matter.enabled`. |
 | `matterFastLane` | — | `enabled`, `port` (5560): dial turns straight from the hub ([details](advanced/matter-fast-lane.md)). |
 | `buttons` | — | Per S200 button: `id`, `turnButtons`, `rotate` (below). |
@@ -43,6 +43,7 @@ hand.
 | `discoverySeconds` | `120` | How often the network is searched for new or moved devices (min. 30). |
 | `sweep` | `true` | Also ask every address of the local network directly (mesh Wi-Fi). |
 | `powerThreshold` | `2` | Watts above which a plug shows *In Use*. |
+| `relayLog` <span class="badge beta">beta 0.5.0</span> | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
 | `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears. |
 | `homebridgeConfigPath` | Homebridge's own | Where to find the bridges for [dial targets](advanced/dial.md). |
 

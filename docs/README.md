@@ -29,6 +29,8 @@ TP-Link.
 - **Plugs** (P100, P110, P115…): on/off, and *In Use* from the power the plug measures.
 - **Plug power in Apple Home** *(Matter)*: live watts on the tile (iOS 27+) and the Energy view
   (iOS 27.3+), one tick per plug or for all of them.
+- **S112 relays, roller shutters and power strips** <span class="badge beta">beta 0.5.0</span> (P304M, P316M…): every relay or socket on its own
+  ([more, and what is tested](guide/relays.md)).
 - **Bulbs and light strips** (L510, L530, L900…): on/off, brightness, colour and white temperature.
 - **Hub H100**: **S200 buttons** (press, double press, and the dial) and **T100 motion sensors**.
   The dial dims smoothly, and with the *faster dial* (Matter) turns arrive as you turn.

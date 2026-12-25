@@ -70,6 +70,10 @@ right away. The hub must already be in Apple Home (or another Matter app) throug
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device
 moved. Check the log for `is not answering` and `is reachable again`.
 
+**A power strip or S112 is one tile that jumps back when I switch it.**
+The normal version doesn't know devices with several relays yet, <span class="badge beta">beta 0.5.0</span> does. See
+[Relays, shutters and power strips](guide/relays.md).
+
 **Cameras: "No usable ffmpeg" or "ffmpeg was not found".**
 Open the plugin settings: the **Cameras** section says what is wrong and, on a 64-bit Raspberry Pi, gives the
 command that fixes it. Run it, press **Check again**, then restart the bridge.
