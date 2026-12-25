@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.7 (not released yet)
+## 0.3.7 (2026-12-25)
 Four fixes, found while testing 1.0.0:
 - **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. It is now saved
   every few minutes.
