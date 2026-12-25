@@ -24,14 +24,32 @@ TP-Link.
 </a>
 </div>
 
-## Highlights
+## Why Tapo Hub?
 
-- **One dial for almost anything in your Homebridge.** Turn an S200 button to dim a lamp, change a fan's speed, a volume, a thermostat
-  or a blind, **also from other plugins**: [choose them in the settings](guide/buttons.md), several on one dial if you like.
-- **Cameras with HomeKit Secure Video**, light enough for a Raspberry Pi. [Cameras](guide/cameras.md)
-- **Live watts and kWh in Apple Home** through Matter. [Power in Apple Home](advanced/matter-power.md)
-- **Easy**: sign in once, and every device has its own box in the settings, which says what to do when something is wrong.
-- **Local**: your devices are controlled on your own network.
+- **Ready in minutes**: sign in once, and your devices are found automatically. No config files to edit.
+- **Settings that make sense**: every device has its own box, which says what to do when something is wrong.
+- **Local and private**: your devices are controlled on your own network.
+- **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
+- **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
+
+**For example, with your Tapo and Kasa devices:**
+
+- *"Turn the dial to dim the living room lights."*
+- *"Switch on the hallway light when somebody walks by."*
+- *"Tell me when the camera sees something, and let me watch the recording."*
+- *"How much power is the washing machine using right now?"*
+- *"Make the lights warmer in the evening."*
+
+**And with your other Homebridge plugins:**
+
+- *"Turn the dial to dim my Hue or Govee lights."*
+- *"Turn the dial to set the Nest thermostat."*
+- *"Use a dial for the fan speed or the blinds."*
+- *"Press the button at the door and the car starts cooling."*
+- *"Double press and the robot vacuum starts."*
+
+The brands are only examples, and not all of them have been tried. The dial can adjust whatever your plugins show as adjustable: choose it from a list
+in the settings. For that, Homebridge has to run in *insecure mode* ([what that means](advanced/dial.md)). A press can start anything that a Home automation can.
 
 ## What it does
 
