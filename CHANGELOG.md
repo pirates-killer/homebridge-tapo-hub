@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.3.5 (not released yet)
+- **Adaptive Lighting** for lamps with adjustable white (L530, L535, KL130…): Home makes the light cooler by day and warmer in the evening. Turn it
+  on in the Home app: press and hold the lamp → colour. It needs a home hub. It never switches a lamp on, and stops when you
+  choose a colour yourself. Tested with simulated lamps; please tell us how it goes.
+- Lamps with one fixed white, such as the L510, no longer show a white slider that did nothing. Kasa lamps offer the white they can really do.
 - **A dial that is turned fast no longer loses turns.** The hub hands them over in bursts, and only the newest ten events were read each
   time: the oldest turns of a burst were dropped, and a press among them could be too. It mattered most without the
   *Faster dial* (Matter), for example for an S200D.
