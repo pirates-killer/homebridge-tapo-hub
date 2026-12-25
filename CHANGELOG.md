@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.6 (not released yet)
+## 0.3.6 (2026-12-25)
 Checked against [Homebridge's rules for plugins](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
 - **A mistake in a config edited by hand no longer stops Homebridge.** Settings that can't be used are left out and named in the log, and the
   rest works.
