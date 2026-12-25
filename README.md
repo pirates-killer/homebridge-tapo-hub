@@ -34,6 +34,16 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - **Easy to switch.** Coming from homebridge-kasa-python? One button moves your devices, and rooms, scenes and automations can stay as they are.
 - **Open about testing.** The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) shows which models are tested, in which version.
 
+**For example:**
+
+- *"Turn the dial to dim the living room lights."*
+- *"Use a dial for the fan speed, the thermostat or the blinds."*
+- *"Double press the bedside button and everything goes off."*
+- *"Switch on the hallway light when somebody walks by."*
+- *"Tell me when the camera sees something, and let me watch the recording."*
+- *"How much power is the washing machine using right now?"*
+- *"Make the lights warmer in the evening."*
+
 To adjust accessories of other plugins, Homebridge has to run in *insecure mode* ([what that means](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/dial)).
 
 ## Supported
