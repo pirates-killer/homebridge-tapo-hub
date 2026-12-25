@@ -25,7 +25,7 @@ const hex = (s) => Buffer.from(s, 'hex');
 const ME = { email: 'me@example.com', password: 'pw-me' };
 const WIFE = { email: 'wife@example.com', password: 'pw-wife' };
 
-test('SPAKE2+: the test vectors of RFC 9383', () => {
+test('SPAKE2+: the test vectors of RFC 9383', async () => {
   const p = prover({
     w0: BigInt(`0x${RFC.w0}`), w1: BigInt(`0x${RFC.w1}`), x: BigInt(`0x${RFC.x}`), deviceShare: hex(RFC.shareV),
     context: Buffer.from('SPAKE2+-P256-SHA256-HKDF-SHA256-HMAC-SHA256 Test Vectors'), idProver: Buffer.from('client'), idVerifier: Buffer.from('server'),
@@ -34,7 +34,16 @@ test('SPAKE2+: the test vectors of RFC 9383', () => {
   assert.equal(p.confirm.toString('hex'), RFC.confirmP);
   assert.equal(p.expected.toString('hex'), RFC.confirmV);
   assert.equal(p.key.toString('hex'), RFC.shared);
-  assert.throws(() => prover({ ...passwordScalars('x', Buffer.alloc(16), 1), deviceShare: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]), context: Buffer.alloc(0) }), 'a point that is not on the curve');
+  const scalars = await passwordScalars('x', Buffer.alloc(16), 1);
+  assert.throws(() => prover({ ...scalars, deviceShare: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]), context: Buffer.alloc(0) }), 'a point that is not on the curve');
+});
+
+test('the slow password hash does not hold up the rest of the plugin', async () => {
+  let ticks = 0;
+  const timer = setInterval(() => ticks++, 5);
+  await passwordScalars('x', Buffer.alloc(16), 1_000_000);
+  clearInterval(timer);
+  assert.ok(ticks >= 5, `only ${ticks} ticks`);
 });
 
 test('TPAP: the credential in the form the device asks for', () => {

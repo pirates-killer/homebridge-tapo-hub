@@ -46,7 +46,8 @@ handshake1 (which must be exactly 48 bytes; the page has 49) it means the device
 
 ## TPAP
 
-Used while Third-Party Compatibility is off. Read from the Tapo app (`IoTTpapTransport`), not confirmed on a device yet.
+Used while Third-Party Compatibility is off. Read from the Tapo app (`IoTTpapTransport`) and confirmed on a P110, L510E, L530E and H100. While the
+switch is on, the first step answers `tpap_preferred: false` without an offer, and KLAP is the login; while it is off, KLAP answers HTTP 403.
 
 1. `POST /` with `{method: "login", params: {sub_method}}`: `discover` (which password forms it takes: `pake` 2 = account password),
    `pake_register` (random numbers, salt, rounds, the device's share), `pake_share` (our share and proof → its proof, `stok`,

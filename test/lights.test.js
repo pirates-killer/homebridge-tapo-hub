@@ -74,6 +74,18 @@ test('Adaptive Lighting: off means everything goes out as before', async () => {
   assert.deepEqual(l.sent, [{ color_temp: 2700 }, { hue: 100, saturation: 0 }]);
 });
 
+test('Adaptive Lighting: a lamp that can\'t do the white it is asked for is not asked again and again', async () => {
+  const l = lamp({ device_on: true });
+  l.reading({ device_on: true });
+  l.start();
+  await l.bulb.apply({ color_temp: 2500 });
+  for (let i = 0; i < 10; i++) {l.reading({ device_on: true, color_temp: 2700 }); await tick();}
+  assert.equal(l.sent.length, 1 + 3);
+  assert.equal(l.active, true);
+  await l.bulb.apply({ color_temp: 2720 }); // the next minute
+  assert.deepEqual(l.sent.at(-1), { color_temp: 2720 });
+});
+
 test('kinds: what each model and category becomes', () => {
   const k = (model, category, type) => kindOf({ family: 'tapo', model, category, type });
   assert.deepEqual([k('T110', 'subg.trigger.contact-sensor'), k('T300', 'subg.trigger.water-leak-sensor'), k('T315', 'subg.trigger.temp-hmdt-sensor'), k('X', 'subg.trigger.presence-sensor'),

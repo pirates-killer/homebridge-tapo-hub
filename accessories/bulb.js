@@ -6,6 +6,7 @@ const kelvinToMired = (k) => Math.round(1e6 / k);
 const miredToKelvin = (m) => Math.round(1e6 / m);
 
 const OFF_BY = 100; // K: how far a bulb may be from what Home asked before it counts as changed elsewhere
+const TRIES = 3; // a lamp that can't do the white it is asked for is left alone until Home asks for another
 
 /**
  * A bulb, light strip or dimmer → Lightbulb with brightness and, if supported, colour + white temperature.
@@ -75,12 +76,15 @@ class BulbAccessory extends BaseAccessory {
     if (this.adapting && params.color_temp > 0) {
       this.wantK = params.color_temp;
       this.agreed = false;
+      this.tries = 0;
       if (Object.keys(params).length === 1 && !this.state.on) {return;} // off: see update()
     }
     if (this.adapting && params.device_on && this.wantK && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
     if (isKasa(this.device.rec) && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
     try {
+      const t0 = Date.now();
       await this.device.setInfo(params);
+      this.log.debug(`${this.name}: ${JSON.stringify(params)} confirmed in ${Date.now() - t0} ms`);
     } catch (err) {
       this.log.warn(`[${this.name}] could not set ${JSON.stringify(params)}: ${err.message}`);
       throw this.commFailure();
@@ -126,8 +130,9 @@ BulbAccessory.prototype.followAdaptive = function followAdaptive(info, wasOn) {
     this.agreed = false;
     this.wantK = null;
     this.adaptive.disableAdaptiveLighting();
-  } else if (!this.catchingUp) {
+  } else if (!this.catchingUp && this.tries < TRIES) {
     this.catchingUp = true;
+    this.tries++;
     this.device.setInfo({ color_temp: this.wantK })
       .catch((err) => this.log.debug(`${this.name}: Adaptive Lighting: ${err.message}`))
       .finally(() => {this.catchingUp = false;});
