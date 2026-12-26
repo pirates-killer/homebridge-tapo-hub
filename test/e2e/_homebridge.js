@@ -42,7 +42,7 @@ async function startHomebridge(platform, { dir = fs.mkdtempSync(path.join(os.tmp
     fs.mkdirSync(plugins);
     fs.symlinkSync(root, path.join(plugins, 'homebridge-tapo-hub'));
   }
-  const hb = spawn(process.execPath, [path.join(root, 'node_modules/homebridge/bin/homebridge.js'), '-U', dir, '-P', plugins, '--strict-plugin-resolution', '-I'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const hb = spawn(process.execPath, [path.join(process.env.HOMEBRIDGE_DIR || path.join(root, 'node_modules/homebridge'), 'bin/homebridge.js'), '-U', dir, '-P', plugins, '--strict-plugin-resolution', '-I'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const self = { dir, log: '' };
   hb.stdout.on('data', (d) => {self.log += d;});
   hb.stderr.on('data', (d) => {self.log += d;});

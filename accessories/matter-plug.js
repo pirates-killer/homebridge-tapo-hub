@@ -3,8 +3,49 @@
 // Apple Home (iOS 27+) shows live watts on the tile and the plug in the Energy view (27.3+).
 // Homebridge adds the measurement clusters itself when they are declared in `clusters`.
 
+const READ_MS = 30_000; // a setting, not a state
+
+/** The status light as a second switch inside the plug: a "part" of it in Matter. Same `source` as in accessories/extras.js. */
+class MatterPart {
+  constructor(plug, { id, name, source, on }) {
+    Object.assign(this, { plug, id, name, source, on, readAt: Date.now() });
+  }
+
+  get definition() {
+    const { matter } = this.plug;
+    return {
+      id: this.id,
+      displayName: this.name,
+      deviceType: matter.deviceTypes.OnOffOutlet,
+      clusters: { onOff: { onOff: this.on } },
+      handlers: { onOff: { on: () => this.switch(true), off: () => this.switch(false) } },
+    };
+  }
+
+  async switch(on) {
+    try {
+      await this.source.set(this.id, on);
+      this.on = on;
+    } catch (err) {
+      this.plug.log.warn(`[${this.plug.name}] could not switch its ${this.name.toLowerCase()} ${on ? 'on' : 'off'} (Matter): ${err.message}`);
+      throw err;
+    }
+  }
+
+  async refresh(info, now = Date.now()) {
+    if (now - this.readAt < READ_MS) {return;}
+    this.readAt = now;
+    const on = (await this.source.read(info))[this.id];
+    if (on === this.on) {return;}
+    this.on = on;
+    this.plug.send('onOff', { onOff: on }, this.id);
+  }
+
+  setReachable() {} // Matter shows the plug as away by itself
+}
+
 class MatterPlug {
-  constructor(platform, device, { name, hkId, model, serial, firmware, counter }) {
+  constructor(platform, device, { name, hkId, model, serial, firmware, counter, part }) {
     this.platform = platform;
     this.device = device;
     this.matter = platform.api.matter;
@@ -14,6 +55,7 @@ class MatterPlug {
     this.uuid = this.matter.uuid.generate(`tapo-hub-matter:${hkId}`);
     this.info = { model, serial, firmware };
     this.counter = counter;
+    this.part = part ? new MatterPart(this, part) : null;
     this.state = { on: undefined, mw: undefined, energySentAt: 0, mwh: undefined };
     this.registered = false;
   }
@@ -42,6 +84,7 @@ class MatterPlug {
           off: async () => this.switch(false),
         },
       },
+      ...(this.part ? { parts: [this.part.definition] } : {}),
     };
     await this.matter.registerPlatformAccessories(this.platform.PLUGIN, this.platform.PLATFORM, [acc]);
     this.registered = true;
@@ -90,9 +133,9 @@ class MatterPlug {
     }
   }
 
-  send(cluster, attrs) {
+  send(cluster, attrs, partId) {
     Promise.resolve()
-      .then(() => this.matter.updateAccessoryState(this.uuid, cluster, attrs))
+      .then(() => this.matter.updateAccessoryState(this.uuid, cluster, attrs, partId))
       .catch((err) => this.log.debug(`[${this.name}] Matter ${cluster} update: ${err.message || err}`));
   }
 }

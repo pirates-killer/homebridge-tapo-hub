@@ -8,15 +8,27 @@ const { isKasa, b64 } = require('../lib/device');
 
 const READ_MS = 30_000; // settings, not states: they rarely change
 
+const INSIDE = 'set:'; // marks our switches inside the accessory of the device, which can have a switch of its own
+
 /**
- * One accessory with one or more switches. `source` gives them:
+ * One or more switches, inside the accessory of the device (`host`: its handler) or as an accessory of their own.
+ * `source` gives them:
  *   list(info) → [{ id, name }], read(info) → { id: true/false }, set(id, on), momentary (go back to off by themselves)
  */
 class SwitchesAccessory extends BaseAccessory {
-  constructor(platform, accessory, device, source) {
+  constructor(platform, accessory, device, source, host = null) {
     super(platform, accessory, device);
     this.source = source;
+    this.prefix = host ? INSIDE : '';
+    if (host && host.svc) {host.svc.setPrimaryService(true);} // the device itself is what its tile is about
     this.setReachable(true);
+  }
+
+  /** Takes our switches out of the accessory of a device. */
+  static clear(hap, accessory) {
+    const ours = accessory.services.filter((s) => s.UUID === hap.Service.Switch.UUID && String(s.subtype || '').startsWith(INSIDE));
+    for (const svc of ours) {accessory.removeService(svc);}
+    return ours.length > 0;
   }
 
   async refresh(info, now = Date.now()) {
@@ -31,19 +43,19 @@ class SwitchesAccessory extends BaseAccessory {
 
   take(states) {
     Object.assign(this.state, states);
-    for (const svc of this.switches()) {svc.updateCharacteristic(this.hap.Characteristic.On, Boolean(this.state[svc.subtype]));}
+    for (const svc of this.switches()) {svc.updateCharacteristic(this.hap.Characteristic.On, Boolean(this.state[svc.subtype.slice(this.prefix.length)]));}
   }
 
   switches() {
-    return this.accessory.services.filter((s) => s.UUID === this.hap.Service.Switch.UUID);
+    return this.accessory.services.filter((s) => s.UUID === this.hap.Service.Switch.UUID && (!this.prefix || String(s.subtype || '').startsWith(this.prefix)));
   }
 
   show(list) {
     const { Service, Characteristic } = this.hap;
-    for (const svc of this.switches()) {if (!list.some((x) => x.id === svc.subtype)) {this.accessory.removeService(svc);}}
+    for (const svc of this.switches()) {if (!list.some((x) => this.prefix + x.id === svc.subtype)) {this.accessory.removeService(svc);}}
     for (const { id, name } of list) {
-      const svc = this.service(Service.Switch, name, id);
-      if (list.length > 1) {labelButton(svc, Characteristic, name);}
+      const svc = this.service(Service.Switch, name, this.prefix + id);
+      if (this.prefix || list.length > 1) {labelButton(svc, Characteristic, name);}
       svc.getCharacteristic(Characteristic.On)
         .onGet(() => this.value(Boolean(this.state[id])))
         .onSet((v) => this.change(svc, id, Boolean(v)));

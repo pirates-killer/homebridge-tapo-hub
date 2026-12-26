@@ -430,6 +430,7 @@ class TapoHubPlatform {
       effects: o.effects === true && dev.kind === 'bulb' && tapo && lightEffects(dev),
       vacuum: dev.kind === 'vacuum' && (o.emptyBin === true || o.findMe === true) && vacuumButtons(dev, o),
     };
+    const host = this.hostOf(dev.id);
     dev.extras = [];
     for (const [key, label] of Object.entries(EXTRAS)) {
       const id = `${hkId}:${key}`;
@@ -437,14 +438,47 @@ class TapoHubPlatform {
         this.unregister(this.uuid(id), 'is switched off in the settings: removed from HomeKit');
         continue;
       }
-      const x = this.extra(id, `${o.name || info.nickname || dev.rec.model} ${label}`, dev, sources[key], dev.id);
+      const part = key === 'led' && this.matterPlugs.get(dev.id)?.part;
+      if (part) {
+        this.unregister(this.uuid(id), 'is inside its plug now');
+        dev.extras.push(part);
+        continue;
+      }
+      const x = this.extra(id, `${o.name || info.nickname || dev.rec.model} ${label}`, dev, sources[key], dev.id, host);
       if (!x) {continue;}
-      x.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
+      if (!host) {x.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });}
       dev.extras.push(x);
+    }
+    if (host && !dev.extras.length) {this.clearExtras(host);}
+  }
+
+  /** The accessory in Home that a device's switches go into. None for hubs, power strips and devices that are only in Matter. */
+  hostOf(id) {
+    const h = this.handlers.get(id);
+    return h && h.accessory && this.cached.get(h.accessory.UUID) === h.accessory ? h : null;
+  }
+
+  clearExtras(host) {
+    if (SwitchesAccessory.clear(this.api.hap, host.accessory)) {this.api.updatePlatformAccessories?.([host.accessory]);}
+  }
+
+  /** The status light as a part of a plug in Matter. A plug that has no such setting: null (setupExtras tells). */
+  async ledPart(dev, info) {
+    const source = statusLight(dev);
+    try {
+      return { id: 'led', name: 'Status Light', source, on: (await source.read(info)).led };
+    } catch (err) {
+      if (typeof err.code === 'number' && err.code !== INTERNAL_ERROR) {return null;}
+      dev.ready = false; // network trouble: all of it again at the next poll
+      throw err;
     }
   }
 
-  extra(id, name, dev, source, parentId) {
+  extra(id, name, dev, source, parentId, host = null) {
+    if (host) {
+      this.unregister(this.uuid(id), `is inside "${host.accessory.displayName}" now`);
+      return new SwitchesAccessory(this, host.accessory, dev, source, host);
+    }
     try {
       const x = new SwitchesAccessory(this, this.accessoryFor(id, name, this.api.hap.Categories.SWITCH, parentId), dev, source);
       this.handlers.set(id, x);
@@ -464,7 +498,8 @@ class TapoHubPlatform {
     } catch (err) {
       if (typeof err.code !== 'number' || err.code === INTERNAL_ERROR) {throw err;}
       x.gone = true;
-      this.unregister(x.accessory.UUID, `is not something the ${dev.rec.model} can do (${err.message}): removed from HomeKit`);
+      this.log.info(`${this.label(dev)}: a switch that was ticked is not something the ${dev.rec.model} can do (${err.message}): removed from Home.`);
+      if (x.prefix) {this.clearExtras(x);} else if (x.accessory) {this.unregister(x.accessory.UUID, 'removed from HomeKit');}
     }
   }
 
@@ -542,7 +577,8 @@ class TapoHubPlatform {
     const dimmer = ['plug', 'switch', 'kasa-plug'].includes(dev.kind) && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
     // switches and Kasa plugs only when they have a meter: the power readings are all it gains there
     if (!dimmer && (dev.kind === 'plug' || (['switch', 'kasa-plug'].includes(dev.kind) && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
-      const ok = await this.setupMatterPlug(dev, info, { name, hkId });
+      const part = o.led === true && !o.keepHomeKit && this.matterOn() ? await this.ledPart(dev, info) : null;
+      const ok = await this.setupMatterPlug(dev, info, { name, hkId, part });
       if (ok && !o.keepHomeKit) {
         this.unregister(this.uuid(hkId), 'is now in Apple Home through Matter: removed its HomeKit copy');
         return;
@@ -610,7 +646,7 @@ class TapoHubPlatform {
    * A plug the user switched to Matter (power and energy in Apple Home). Falls back to HomeKit
    * when Matter is off on this bridge or registration fails, so the plug never disappears.
    */
-  async setupMatterPlug(dev, info, { name, hkId, serial = dev.rec.mac }) {
+  async setupMatterPlug(dev, info, { name, hkId, serial = dev.rec.mac, part = null }) {
     if (!this.matterOn()) {
       if (!this.warnedMatterOff) {
         this.warnedMatterOff = true;
@@ -621,11 +657,12 @@ class TapoHubPlatform {
     const before = this.matterTwins.get(dev.id);
     if (before) { // already there: only what it talks to is new
       before.device = dev;
+      if (before.part && part) {before.part.source = part.source;}
       this.matterPlugs.set(dev.id, before);
       this.matterTwins.delete(dev.id);
       return true;
     }
-    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial, firmware: info.fw_ver, counter: this.energy.counter(dev.id, hkId) });
+    const mp = new MatterPlug(this, dev, { name, hkId, model: dev.rec.model, serial, firmware: info.fw_ver, counter: this.energy.counter(dev.id, hkId), part });
     try {
       await mp.register(info);
     } catch (err) {
@@ -791,14 +828,16 @@ class TapoHubPlatform {
   /** Child lock and boost of a radiator valve. */
   valveExtras(hub, child, name, o) {
     const id = `${child.device_id}:extras`;
+    const host = this.hostOf(child.device_id);
     if (o.childLock !== true && o.boost !== true) {
       this.unregister(this.uuid(id), 'is switched off in the settings: removed from HomeKit');
+      if (host) {this.clearExtras(host);}
       return;
     }
     const source = valveSwitches(new Relay(hub, child, 'valve'), o);
-    const x = this.extra(id, `${name} Extras`, hub, source, hub.id);
+    const x = this.extra(id, `${name} Extras`, hub, source, hub.id, host);
     if (!x) {return;}
-    x.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
+    if (!host) {x.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });}
     x.show(source.list());
     x.childId = child.device_id;
     x.updateChild = (c) => x.take(source.states(c));

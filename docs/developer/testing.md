@@ -5,6 +5,7 @@ npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/login.js        # real Homebridge + devices with login troubles
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
+node test/e2e/matter-part.js  # a paired plug that gets its status light as a second switch inside it, seen by a real Matter controller
 node test/e2e/relays.js        # real Homebridge + simulated S112s and a power strip (--log shows the relay log)
 node test/e2e/hub-devices.js   # everything that can sit on a hub
 node test/e2e/lights.js        # dimmers, two-part lamps, fan, Adaptive Lighting

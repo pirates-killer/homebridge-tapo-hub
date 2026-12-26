@@ -19,7 +19,8 @@ New, all of it off until you tick it:
 - **H110**: its sensors like on an H100, and the keys of its infrared remotes as switches.
 - **Robot vacuums as vacuums** in Apple Home, through Matter; emptying the bin and "where are you" as switches.
 - **S110E as a garage door**, together with a door sensor. It is never moved without knowing where the door is.
-- **Status light** of plugs, switches and hubs, **light effects**, and a radiator valve's **child lock** and **boost** as switches.
+- **Status light** of plugs, switches and hubs, **light effects**, and a radiator valve's **child lock** and **boost** as switches. They are
+  inside the device in Home, also for a plug that is there through Matter.
 - **Presence sensors** also show how light it is.
 - The log says why a plug switched itself off (too hot, too much power, charging finished), and when a radiator valve notices an open window.
 

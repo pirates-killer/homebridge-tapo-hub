@@ -36,18 +36,25 @@ run('EXTRAS E2E', async (t) => {
       { id: id(opener), garage: kid(0) }, { id: kid(1), childLock: true, boost: true }, { id: kid(2), keys: ['POWER', 'm8B637k'] },
     ],
   });
-  await until('all of it', async () => (await hb.accessories()).size >= 14, 15_000);
+  await until('all of it', async () => (await hb.accessories()).size >= 10, 15_000);
   await sleep(1500);
   const names = [...(await hb.accessories()).keys()].slice(1).sort();
-  assert.deepEqual(names, ['Door Sensor', 'Garage Door', 'Heater', 'Heater Status Light', 'Lamp', 'Lamp Effects', 'Living Room TV', 'Old Plug', 'Radiator', 'Radiator Extras', 'Robot', 'Robot Extras', 'Strip', 'Strip Effects']);
+  assert.deepEqual(names, ['Door Sensor', 'Garage Door', 'Heater', 'Lamp', 'Living Room TV', 'Old Plug', 'Radiator', 'Robot', 'Strip']);
   assert.match(hb.log, /Air Con: an infrared remote with 3 keys\. Tick the ones you want/);
-  assert.match(hb.log, /"Old Plug Status Light" is not something the P100 can do/);
+  assert.match(hb.log, /Old Plug.*not something the P100 can do/);
+  assert.ok(!(await hb.accessories()).get('Old Plug').has('Switch'), 'taken out again');
+  // inside the device, which stays the main thing of its tile
+  for (const [n, main, count] of [['Heater', 'Outlet', 1], ['Lamp', 'Lightbulb', 2], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
+    const { services } = (await hb.accessories()).get(n);
+    assert.ok(services.some((x) => x.type === main), n);
+    assert.equal(services.filter((x) => x.type === 'Switch').length, count, n);
+  }
 
   // status light: its night mode comes back
-  assert.equal(await hb.get('Heater Status Light', 'Switch', 'On'), 1);
-  assert.equal(await hb.set('Heater Status Light', 'Switch', { On: false }), 'ok');
+  assert.equal(await hb.get('Heater', 'Switch', 'On'), 1);
+  assert.equal(await hb.set('Heater', 'Switch', { On: false }), 'ok');
   assert.deepEqual(plug.settings.led, { ...LED, led_rule: 'never' });
-  assert.equal(await hb.set('Heater Status Light', 'Switch', { On: true }), 'ok');
+  assert.equal(await hb.set('Heater', 'Switch', { On: true }), 'ok');
   assert.deepEqual(plug.settings.led, LED);
 
   // effects
@@ -58,25 +65,25 @@ run('EXTRAS E2E', async (t) => {
     const r = await hb.hap('PUT', '/characteristics', { characteristics: [{ aid, iid, value }] });
     assert.ok(r.status === 204 || r.json.characteristics.every((c) => !c.status), `${n} ${label}`);
   };
-  assert.deepEqual((await switches('Lamp Effects')).map((s) => s.name), ['Party', 'Calm']);
-  await press('Lamp Effects', 'Calm', true);
+  assert.deepEqual((await switches('Lamp')).map((s) => s.name), ['Party', 'Calm']);
+  await press('Lamp', 'Calm', true);
   assert.deepEqual([bulb.state.dynamic_light_effect_enable, bulb.state.dynamic_light_effect_id], [true, 'L2']);
-  await press('Lamp Effects', 'Calm', false);
+  await press('Lamp', 'Calm', false);
   assert.equal(bulb.state.dynamic_light_effect_enable, false);
-  assert.equal(await hb.set('Strip Effects', 'Switch', { On: true }), 'ok');
+  assert.equal(await hb.set('Strip', 'Switch', { On: true }), 'ok');
   assert.deepEqual([strip.settings.strip.enable, strip.settings.strip.name, strip.settings.strip.sequence], [1, 'Sunset', [[1, 2, 3]]]);
 
   // radiator valve
-  await press('Radiator Extras', 'Child Lock', true);
+  await press('Radiator', 'Child Lock', true);
   assert.equal(hub.children[1].child_protection, true);
-  await press('Radiator Extras', 'Boost', true);
+  await press('Radiator', 'Boost', true);
   assert.deepEqual([hub.children[1].trv_states, hub.children[1].boosted], [['heating', 'boost'], 1800]);
   hub.children[1].trv_states = ['window_open'];
   await until('open window in the log', () => /Radiator: stopped heating, it has noticed an open window/.test(hb.log), 4000);
 
   // vacuum
-  await press('Robot Extras', 'Empty the Bin', true);
-  await press('Robot Extras', 'Where Are You', true);
+  await press('Robot', 'Empty the Bin', true);
+  await press('Robot', 'Where Are You', true);
   assert.deepEqual(vac.requests.filter((r) => /Dust|Audio/.test(r.method)).map((r) => r.params), [{ switch_dust_collection: true }, { audio_type: 'seek_me' }]);
 
   // infrared: the key's own name is sent, once, and only the ticked ones are there
