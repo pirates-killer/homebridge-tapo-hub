@@ -664,7 +664,7 @@ class TapoHubPlatform {
     h.updateChild(child);
     this.handlers.set(child.device_id, h);
     hub.childHandlers.push(h);
-    if (hub.hasLogs && (kind === 'button' || kind === 'motion')) {this.watchHub(hub).watch(child.device_id, kind);}
+    if (hub.hasLogs && ['button', 'motion', 'contact', 'leak', 'presence'].includes(kind)) {this.watchHub(hub).watch(child.device_id, kind);}
   }
 
   /** The hub's event watcher (buttons and motion), started when the first of them shows up. */
@@ -678,7 +678,7 @@ class TapoHubPlatform {
     watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
     this.watchers.set(hub.id, watcher);
     setImmediate(() => {if (!this.stopped) {watcher.start();}});
-    this.log.info(`Hub ${this.label(hub)}: checking its buttons and motion sensors every ${this.buttonPollMs} ms.`);
+    this.log.info(`Hub ${this.label(hub)}: checking its buttons and sensors every ${this.buttonPollMs} ms.`);
     return watcher;
   }
 

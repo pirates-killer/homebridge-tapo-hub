@@ -130,7 +130,7 @@ test('reasons: each device that can\'t be used gets the advice that helps', () =
   const h200 = { device_type: 'SMART.TAPOHUB', device_model: 'H200', encrypt_type: ['3'], encrypt_info: { sym_schm: 'AES', key: '', data: '' }, mgt_encrypt_schm: { is_support_https: true } };
   assert.equal(createDevice(tapo(h200), { accounts: [ME] }).supported, true);
   assert.equal(why(h200), null);
-  assert.match(why({ ...h200, encrypt_type: ['4'] }), /H200 can be used while Third-Party Compatibility is on/);
+  assert.equal(why({ ...h200, encrypt_type: ['4'] }), null);
   assert.match(why({ device_type: 'SMART.TAPODOORBELL', device_model: 'D130(US)', encrypt_type: ['3'], mgt_encrypt_schm: { is_support_https: true } }), /Camera Account/);
   assert.equal(why({ device_type: 'SMART.TAPOHUB', device_model: 'H100(EU)', mgt_encrypt_schm: { ...TPAP, is_support_https: true } }), null);
   assert.equal(why({ device_type: 'SMART.TAPOPLUG', device_model: 'P115(EU)', mgt_encrypt_schm: TPAP }), null);

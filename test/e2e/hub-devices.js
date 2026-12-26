@@ -14,7 +14,7 @@ run('HUB DEVICES E2E', async (t) => {
     { model: 'T300', category: 'subg.trigger.water-leak-sensor', nickname: 'Washer', in_alarm: false, water_leak_status: 'water_dry', battery_percentage: 60 },
     { model: 'T315', category: 'subg.trigger.temp-hmdt-sensor', nickname: 'Bedroom', current_temp: 21.4, current_humidity: 61, temp_unit: 'celsius' },
     { model: 'T310', category: 'subg.trigger.temp-hmdt-sensor', nickname: 'Attic', current_temp: 70.7, current_humidity: 40, temp_unit: 'fahrenheit' },
-    { model: 'T150', category: 'subg.trigger.presence-sensor', nickname: 'Office', human_presence: true },
+    { model: 'T150', category: 'subg.trigger.presence-sensor', nickname: 'Office', human_presence: true, illuminance: 120, max_illuminance: 1000 },
     { model: 'S210', category: 'subg.plugswitch.switch', nickname: 'Porch', slot_number: 1, position: 1, device_on: true, is_low: true },
     { ...S220, position: 1 }, { ...S220, position: 2 },
     { model: 'KE100', category: 'subg.trv', type: 'SMART.KASAENERGY', nickname: 'Radiator', current_temp: 19.2, target_temp: 21, min_control_temp: 5, max_control_temp: 30, temp_unit: 'celsius', trv_states: ['heating'], frost_protection_on: false, battery_percentage: 90 },
@@ -33,6 +33,13 @@ run('HUB DEVICES E2E', async (t) => {
   assert.equal(await hb.get('Front Door', 'ContactSensor', 'ContactSensorState'), 0);
   child('Front Door').open = true;
   await until('door open', async () => await hb.get('Front Door', 'ContactSensor', 'ContactSensorState') === 1, 4000);
+  // opened and closed between two looks: only the hub's log knows, and Home sees both
+  child('Front Door').open = false;
+  await until('door closed', async () => await hb.get('Front Door', 'ContactSensor', 'ContactSensorState') === 0, 4000);
+  hub.addEvent(hub.children.indexOf(child('Front Door')), 'open');
+  hub.addEvent(hub.children.indexOf(child('Front Door')), 'close');
+  await until('a short opening', async () => await hb.get('Front Door', 'ContactSensor', 'ContactSensorState') === 1, 3000);
+  await until('and closed again', async () => await hb.get('Front Door', 'ContactSensor', 'ContactSensorState') === 0, 3000);
   // leak: counts even when the alarm is muted
   assert.equal(await hb.get('Washer', 'LeakSensor', 'LeakDetected'), 0);
   assert.equal(await hb.get('Washer', 'Battery', 'BatteryLevel'), 60);
@@ -45,6 +52,10 @@ run('HUB DEVICES E2E', async (t) => {
   child('Bedroom').current_temp = -7.5;
   await until('frost', async () => await hb.get('Bedroom', 'TemperatureSensor', 'CurrentTemperature') === -7.5, 4000);
   assert.equal(await hb.get('Office', 'OccupancySensor', 'OccupancyDetected'), 1);
+
+  assert.equal(await hb.get('Office', 'LightSensor', 'CurrentAmbientLightLevel'), 120);
+  hub.addEvent(hub.children.indexOf(child('Office')), 'humanAbsence');
+  await until('nobody there', async () => await hb.get('Office', 'OccupancySensor', 'OccupancyDetected') === 0, 3000);
 
   // battery switches
   assert.equal(await hb.get('Porch', 'Switch', 'On'), 1);

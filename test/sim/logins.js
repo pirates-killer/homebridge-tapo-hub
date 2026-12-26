@@ -3,6 +3,7 @@
 // the older securePassthrough (RSA + AES-CBC). Written on its own, not with the plugin's code, except for the curve.
 
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const { p256 } = require('@noble/curves/nist.js');
 
 const { Point } = p256;
@@ -15,7 +16,8 @@ const int = (b) => BigInt('0x' + b.toString('hex'));
 const kdf = (k, salt, info, n) => Buffer.from(crypto.hkdfSync('sha256', k, salt, info, n));
 
 class TpapLogin {
-  /** @param {object} o { email, password, mac, shadow: undefined | 2 | 3, pake, hashType, lockAfter } */
+  /** @param {object} o { email, password, mac, shadow: undefined | 2 | 3 | 4, pake, hashType, lockAfter }
+   *  cameras: { camera: 'md5' | 'sha256' | 'plain' (what it holds), crypt (inside SHA-256-crypt), sulk (refuses the first login after a session) } */
   constructor(o) {
     Object.assign(this, { pake: [2], hashType: 0, lockAfter: Infinity }, o);
     this.failed = 0;
@@ -24,6 +26,13 @@ class TpapLogin {
   }
 
   secret() {
+    if (this.camera) {
+      const p = { md5: () => h('md5', this.password), sha256: () => h('sha256', this.password).toUpperCase(), plain: () => this.password }[this.camera]();
+      if (!this.crypt) {return p;}
+      this.salt = crypto.randomBytes(12).toString('base64').replace(/\+/g, '.');
+      return execFileSync('openssl', ['passwd', '-5', '-salt', this.salt, '-stdin'], { input: p }).toString().trim(); // OpenSSL's, not the plugin's
+    }
+    if (this.shadow === 4) {return this.password;}
     if (this.shadow === 2) {return h('sha1', this.password);}
     if (this.shadow === 3) {return h('sha1', `${h('md5', this.email)}_${this.mac.replace(/-/g, ':').toUpperCase()}`);}
     return `${this.email}/${this.password}`;
@@ -32,6 +41,7 @@ class TpapLogin {
   /** POST / → the JSON answer */
   answer({ method, params: p }) {
     if (method !== 'login') {return { error_code: -40210 };}
+    if (this.camera && p.sub_method === 'discover') {return { error_code: -40209 };}
     // Third-Party Compatibility on: what a real P110 (1.4.8), L510E, L530E and H100 answer
     if (p.sub_method === 'discover' && this.off) {return { error_code: 0, result: { sub_method: 'discover', tpap_preferred: false } };}
     if (p.sub_method === 'discover') {return { error_code: 0, result: { mac: this.mac, tpap: { pake: this.pake, tls: 0, dac: 0, noc: 0, user_hash_type: this.hashType } } };}
@@ -40,7 +50,8 @@ class TpapLogin {
       const user = this.hashType === 1 ? h('sha256', 'admin').toUpperCase() : h('md5', 'admin');
       if (p.username !== user || p.passcode_type !== 'userpw') {return { error_code: -40401 };}
       const salt = crypto.randomBytes(16), random = crypto.randomBytes(32), iterations = 1000;
-      const d = crypto.pbkdf2Sync(this.secret(), salt, iterations, 80, 'sha256');
+      const secret = this.secret();
+      const d = crypto.pbkdf2Sync(secret, salt, iterations, 80, 'sha256');
       const w0 = int(d.subarray(0, 40)) % Q, w1 = int(d.subarray(40)) % Q;
       const y = (int(crypto.randomBytes(40)) % (Q - 1n)) + 1n;
       const Y = Point.BASE.multiply(y).add(N.multiply(w0));
@@ -48,6 +59,7 @@ class TpapLogin {
       return { error_code: 0, result: {
         cipher_suites: 1, encryption: 'aes_128_ccm', iterations, dev_salt: salt.toString('base64'), dev_random: random.toString('base64'), dev_share: raw(Y).toString('base64'),
         ...(this.shadow ? { extra_crypt: { type: 'password_shadow', params: { passwd_id: this.shadow } } } : {}),
+        ...(this.crypt ? { extra_crypt: { type: 'password_shadow', params: { passwd_id: 5, passwd_prefix: `$5$${this.salt}$` } } } : {}),
       } };
     }
     if (p.sub_method === 'pake_share' && this.open) {
@@ -66,7 +78,9 @@ class TpapLogin {
       const main = tt.digest();
       const conf = kdf(main, '', 'ConfirmationKeys', 64);
       const want = crypto.createHmac('sha256', conf.subarray(0, 32)).update(raw(Y)).digest('base64');
-      if (p.user_confirm !== want) {
+      const sulking = this.sulk && this.logins > 0 && !this.sulked;
+      this.sulked = sulking;
+      if (p.user_confirm !== want || sulking) {
         this.failed++;
         return { error_code: -40401 };
       }

@@ -11,7 +11,11 @@ const isF = (child) => /^f/i.test(String(child.temp_unit || ''));
 /** Sensors and valves count in the unit chosen in the Tapo app; HomeKit always in °C. */
 const toC = (v, child) => (isF(child) ? ((v - 32) * 5) / 9 : v);
 const fromC = (v, child) => (isF(child) ? Math.round((v * 9) / 5 + 32) : Math.round(v * 2) / 2);
+const LUX_MIN = 0.0001; // HomeKit's darkest
 const number = (v) => typeof v === 'number' && Number.isFinite(v);
+
+const SHOW_MS = 1000; // each change is shown at least this long
+const LIST_LAG_MS = 4000;
 
 class ChildAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child) {
@@ -20,11 +24,30 @@ class ChildAccessory extends BaseAccessory {
     this.batterySvc = battery(this);
   }
 
-  onEvent() {}
+  /**
+   * A change from the hub's event log. A door that was opened and closed between two looks gives both at once:
+   * they are shown one after the other, or Home would see none.
+   */
+  onEvent(ev) {
+    if (ev.type !== 'state') {return;}
+    this.changes = [...(this.changes || []), ev.state];
+    if (this.changes.length === 1) {this.showChange();}
+  }
 
+  showChange() {
+    this.logState = this.changes[0];
+    this.logUntil = Date.now() + LIST_LAG_MS;
+    this.read(this.logState);
+    setTimeout(() => {
+      this.changes.shift();
+      if (this.changes.length) {this.showChange();}
+    }, SHOW_MS).unref();
+  }
+
+  /** From the hub's list, which lags behind the log: for a moment the log counts. */
   updateChild(child) {
     updateBattery(this, child);
-    this.read(child);
+    this.read(Date.now() < (this.logUntil || 0) ? { ...child, ...this.logState } : child);
   }
 
   /** A characteristic that shows state[key] ("No Response" while the device is away). */
@@ -89,16 +112,22 @@ class ClimateAccessory extends ChildAccessory {
   }
 }
 
-/** Presence sensor → Occupancy Sensor. */
+/** Presence sensor → Occupancy Sensor, and Light Sensor when it measures the light. */
 class PresenceAccessory extends ChildAccessory {
   constructor(...a) {
     super(...a);
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.OccupancySensor, this.name);
     this.show(this.svc, Characteristic.OccupancyDetected, 'present', 0);
+    const child = a[3] || {};
+    if (number(child.illuminance)) {
+      this.light = this.service(Service.LightSensor, `${this.name} Light`);
+      this.show(this.light, Characteristic.CurrentAmbientLightLevel, 'lux', LUX_MIN);
+    }
   }
 
   read(child) {
+    if (this.light && number(child.illuminance)) {this.set(this.light, this.hap.Characteristic.CurrentAmbientLightLevel, 'lux', clamp(child.illuminance, LUX_MIN, 100_000));}
     if (typeof child.human_presence === 'boolean') {this.set(this.svc, this.hap.Characteristic.OccupancyDetected, 'present', child.human_presence ? 1 : 0);}
   }
 }

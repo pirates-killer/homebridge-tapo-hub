@@ -6,14 +6,16 @@ const crypto = require('node:crypto');
 const dgram = require('node:dgram');
 const https = require('node:https');
 const { certificate } = require('./tapo-sim');
+const { TpapLogin } = require('./logins');
 
 const H = (alg, s) => crypto.createHash(alg).update(s).digest('hex').toUpperCase();
 const b64 = (s) => Buffer.from(s).toString('base64');
 
 class CameraHubSim {
-  /** @param {object} o { email, password, md5, host, nickname, children } */
-  constructor({ password, md5 = false, host = '127.0.0.1', port = 0, nickname = 'Hub', model = 'H200', children = [], pageSize = 10, user = 'admin' }) {
-    Object.assign(this, { host, port, nickname, model, pageSize, user });
+  /** @param {object} o { email, password, md5, host, nickname, children, tpap: { camera, crypt … } = newer firmware (sim/logins.js) } */
+  constructor({ password, md5 = false, host = '127.0.0.1', port = 0, nickname = 'Hub', model = 'H200', children = [], pageSize = 10, user = 'admin', email = 'me@example.com', tpap = null, type = 'SMART.TAPOHUB' }) {
+    Object.assign(this, { host, port, nickname, model, pageSize, user, type, owner: H('md5', email) });
+    this.tpap = tpap && new TpapLogin({ camera: 'md5', email, password, mac: '34-EA-34-5A-C1-01', ...tpap });
     this.pwd = H(md5 ? 'md5' : 'sha256', password);
     this.id = crypto.randomBytes(20).toString('hex').toUpperCase();
     this.siren = 'off';
@@ -30,9 +32,10 @@ class CameraHubSim {
       const parts = [];
       req.on('data', (c) => parts.push(c));
       req.on('end', () => {
-        const a = this.http(req.url, req.headers, Buffer.concat(parts).toString());
+        const body = Buffer.concat(parts);
+        const a = this.tpap && req.headers['content-type'] === 'application/octet-stream' ? this.sealed(req.url, body) : this.http(req.url, req.headers, body.toString());
         res.writeHead(a.status || 200);
-        res.end(JSON.stringify(a.json || {}));
+        res.end(a.body || JSON.stringify(a.json || {}));
       });
     });
     await new Promise((r) => this.server.listen(this.port, this.host, r));
@@ -43,12 +46,26 @@ class CameraHubSim {
   get discoveryId() {return H('md5', this.id).toLowerCase();}
 
   get answerToDiscovery() {
-    return { device_id: this.discoveryId, device_model: this.model, device_type: 'SMART.TAPOHUB', ip: this.host, mac: '34-EA-34-5A-C1-01', encrypt_type: ['3'], encrypt_info: { data: '', key: '', sym_schm: 'AES' }, factory_default: false, firmware_version: '1.6.1', mgt_encrypt_schm: { is_support_https: true, ...(this.port === 443 ? {} : { http_port: this.port }) } };
+    if (this.tpap) {
+      return { device_id: this.discoveryId, device_model: this.model, device_type: this.type, ip: this.host, mac: '34-EA-34-5A-C1-01', owner: this.owner, encrypt_type: ['4'], tpap: { pake: [2], tls: 1, noc: 1, port: this.port }, encrypt_info: { data: '', key: '', sym_schm: 'AES' }, factory_default: false, firmware_version: '1.7.0', mgt_encrypt_schm: { is_support_https: true } };
+    }
+    return { device_id: this.discoveryId, device_model: this.model, device_type: this.type, ip: this.host, mac: '34-EA-34-5A-C1-01', encrypt_type: ['3'], encrypt_info: { data: '', key: '', sym_schm: 'AES' }, factory_default: false, firmware_version: '1.6.1', mgt_encrypt_schm: { is_support_https: true, ...(this.port === 443 ? {} : { http_port: this.port }) } };
   }
 
   startDiscovery() {
     this.udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-    this.udp.on('message', (m, r) => this.udp.send(Buffer.concat([Buffer.alloc(16), Buffer.from(JSON.stringify({ result: this.answerToDiscovery, error_code: 0 }))]), r.port, r.address));
+    // like the real ones: no answer without a public key, and the owner comes sealed with it
+    this.udp.on('message', (m, r) => {
+      let pem;
+      try {pem = JSON.parse(m.subarray(16)).params.rsa_key;} catch {return;}
+      const secret = crypto.randomBytes(32);
+      const c = crypto.createCipheriv('aes-128-cbc', secret.subarray(0, 16), secret.subarray(16));
+      const data = Buffer.concat([c.update(JSON.stringify({ http_port: 443, owner: this.owner })), c.final()]).toString('base64');
+      const key = crypto.publicEncrypt({ key: pem, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' }, secret).toString('base64');
+      const result = { ...this.answerToDiscovery, encrypt_info: { sym_schm: 'AES', key, data } };
+      delete result.owner;
+      this.udp.send(Buffer.concat([Buffer.alloc(16), Buffer.from(JSON.stringify({ result, error_code: 0 }))]), r.port, r.address);
+    });
     return new Promise((r) => this.udp.bind(20002, this.host, () => r(this)));
   }
 
@@ -58,8 +75,24 @@ class CameraHubSim {
     return new Promise((r) => this.server.close(r));
   }
 
+  run(req) {
+    return { error_code: 0, result: { responses: req.params.requests.map((q) => ({ method: q.method, ...this.answer(q) })) } };
+  }
+
+  sealed(url, body) {
+    let bare = false;
+    const a = this.tpap.sealed(url.slice(6, -3), body, (req) => {
+      bare = req.method !== 'multipleRequest';
+      return bare ? {} : this.run(req);
+    });
+    if (a.status === 401) {return { json: { error_code: -40401 } };}
+    return bare ? { json: { error_code: -40209 } } : a;
+  }
+
   http(url, headers, text) {
     const body = JSON.parse(text);
+    if (url === '/' && this.tpap) {return { json: body.params.sub_method ? this.tpap.answer(body) : { error_code: -40211 } };}
+    if (url === '/' && body.params.sub_method) {return { json: { error_code: -40210 } };}
     if (url === '/') {return { json: this.login(body.params) };}
     const s = this.session;
     if (!s || url !== `/stok=${s.stok}/ds`) {return { json: { error_code: -40401 } };}
@@ -68,7 +101,7 @@ class CameraHubSim {
     const d = crypto.createDecipheriv('aes-128-cbc', s.key, s.iv);
     const req = JSON.parse(Buffer.concat([d.update(Buffer.from(body.params.request, 'base64')), d.final()]));
     const out = req.method === 'multipleRequest'
-      ? { error_code: 0, result: { responses: req.params.requests.map((q) => ({ method: q.method, ...this.answer(q) })) } }
+      ? this.run(req)
       : { error_code: -40210 };
     const c = crypto.createCipheriv('aes-128-cbc', s.key, s.iv);
     return { json: { error_code: 0, seq: s.seq - 1, result: { response: Buffer.concat([c.update(JSON.stringify(out)), c.final()]).toString('base64') } } };
@@ -96,7 +129,7 @@ class CameraHubSim {
   answer({ method, params }) {
     this.log.push([method, params]);
     const ok = (result = {}) => ({ error_code: 0, result });
-    if (method === 'getDeviceInfo') {return ok({ device_info: { basic_info: { dev_id: this.id, device_alias: this.nickname, device_model: this.model, device_type: 'SMART.TAPOHUB', mac: '34-EA-34-5A-C1-01', sw_version: '1.6.1 Build 1', hw_version: '1.0' } } });}
+    if (method === 'getDeviceInfo') {return ok({ device_info: { basic_info: { dev_id: this.id, device_alias: this.nickname, device_model: this.model, device_type: this.type, mac: '34-EA-34-5A-C1-01', sw_version: '1.6.1 Build 1', hw_version: '1.0' } } });}
     if (method === 'getLensMaskConfig') {return ok({ lens_mask: { lens_mask_info: { enabled: this.mask || 'off' } } });}
     if (method === 'setLensMaskConfig') {
       this.mask = params.lens_mask.lens_mask_info.enabled;

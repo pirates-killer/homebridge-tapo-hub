@@ -51,6 +51,13 @@ test('TPAP: the credential in the form the device asks for', () => {
   const shadow = (id) => ({ type: 'password_shadow', params: { passwd_id: id } });
   assert.equal(credential(ME, shadow(2), ''), '7b338411324a6bc52b6790861a4b32c97fc79f6e');
   assert.equal(credential(ME, shadow(3), '34-EA-34-5A-C0-DE'), credential(ME, shadow(3), '34:ea:34:5a:c0:de'));
+  assert.equal(credential(ME, shadow(4), ''), 'pw-me'); // H110
+  // SHA-256-crypt against the numbers of its author, and OpenSSL's
+  const crypt = (password, prefix) => credential({ password }, { type: 'password_shadow', params: { passwd_id: 5, passwd_prefix: prefix } }, '');
+  assert.equal(crypt('Hello world!', '$5$saltstring'), '$5$saltstring$5B8vYYiY.CVt1RlTTf8KbXBH3hsxY/GNooZaBBGWEc5');
+  assert.equal(crypt('Hello world!', '$5$rounds=10000$saltstringsaltstring'), '$5$rounds=10000$saltstringsaltst$3xv.VbSHBb41AL9AvLeujZkZRBAwqFMz2.opqey6IcA');
+  assert.equal(crypt('hunter2', '$5$SanLv2iJ5eS/8F85$'), '$5$SanLv2iJ5eS/8F85$bpyBLtYAtKvh8tnNopK6r.tH3KYe39JLToe4minczu6');
+  assert.throws(() => crypt('x', '$5$rounds=999999999$abc'), /too many rounds/);
   assert.throws(() => credential(ME, shadow(9), ''), (e) => e.code === 'UNSUPPORTED');
 });
 
@@ -61,7 +68,7 @@ async function withSim(options, fn) {
 }
 
 for (const [name, protocol, options] of [
-  ['TPAP, plain credential', 'tpap', { tpap: {} }], ['TPAP, hashed password', 'tpap', { tpap: { shadow: 2, hashType: 1 } }], ['TPAP, MAC form', 'tpap', { tpap: { shadow: 3 } }],
+  ['TPAP, plain credential', 'tpap', { tpap: {} }], ['TPAP, hashed password', 'tpap', { tpap: { shadow: 2, hashType: 1 } }], ['TPAP, MAC form', 'tpap', { tpap: { shadow: 3 } }], ['TPAP, H110', 'tpap', { tpap: { shadow: 4 } }],
   ['AES, version 1', 'aes', { aes: {} }], ['AES, version 2', 'aes', { aes: { version: 2 } }],
 ]) {
   test(`${name}: reads, switches, and signs in again when the session is gone`, async () => {
