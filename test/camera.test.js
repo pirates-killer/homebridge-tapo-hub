@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { OnvifSim } = require('./sim/onvif-sim');
-const { parseProbeMatch, parseNotifications, motionOf, OnvifClient, MotionWatcher } = require('../lib/camera/onvif');
+const { parseProbeMatch, parseNotifications, motionOf, tamperOf, OnvifClient, MotionWatcher } = require('../lib/camera/onvif');
 const { SrtcpReader, parseRtcp, encryptSrtcp, derive } = require('../lib/camera/rtcp');
 const { sourceArgs } = require('../lib/camera/source');
 const { streamArgs, snapshotArgs, pickStream, rtspUrl, redact, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
@@ -459,4 +459,26 @@ test('ONVIF events: SimpleItem attributes in any order and quote style', () => {
   assert.deepStrictEqual(notes.map((n) => n.data), [{ VideoSourceConfigurationToken: 'vsconf', IsMotion: 'true' }, { IsPeople: 'false' }]);
   assert.deepStrictEqual(notes.map(motionOf), [true, false]);
   assert.strictEqual(motionOf({ topic: 'tns1:RuleEngine/X/Motion', data: { Rule: 'r', Detected: 'true' } }), true);
+});
+
+test('events of newer cameras: pets, vehicles and the rest are motion, covering the camera is not', () => {
+  const smart = (data, topic = 'tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent') => ({ topic, data });
+  for (const k of ['IsPeople', 'IsVehicle', 'IsPet', 'IsLineCross', 'IsIntrusion', 'IsPackageDeliver', 'IsPackagePickup']) {
+    assert.deepStrictEqual([motionOf(smart({ [k]: 'true' })), motionOf(smart({ [k]: 'false' }))], [true, false], k);
+  }
+  for (const topic of ['tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent', 'tns1:RuleEngine/CellMotionDetector/Tamper']) {
+    assert.deepStrictEqual([motionOf(smart({ IsTamper: 'true' }, topic)), tamperOf(smart({ IsTamper: 'true' }, topic))], [null, true]);
+  }
+  assert.strictEqual(motionOf(smart({ IsSomethingNew: 'true' })), null);
+});
+
+test('several detectors at once: motion is over when the last one says so, or has been silent for a minute', () => {
+  const w = new MotionWatcher({});
+  const cell = { topic: 'Motion', data: { IsMotion: 'x' } }, pet = { topic: 'Smart', data: { IsPet: 'x' } };
+  assert.strictEqual(w.track(cell, true, 0), true);
+  assert.strictEqual(w.track(pet, true, 1000), true);
+  assert.strictEqual(w.track(cell, false, 2000), true, 'the pet is still there');
+  assert.strictEqual(w.track(pet, false, 3000), false);
+  w.track(pet, true, 4000);
+  assert.strictEqual(w.track(cell, false, 70_000), false, 'a detector that never says it is over');
 });

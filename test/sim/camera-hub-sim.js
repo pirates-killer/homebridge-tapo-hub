@@ -13,7 +13,9 @@ const b64 = (s) => Buffer.from(s).toString('base64');
 
 class CameraHubSim {
   /** @param {object} o { email, password, md5, host, nickname, children, tpap: { camera, crypt … } = newer firmware (sim/logins.js) } */
-  constructor({ password, md5 = false, host = '127.0.0.1', port = 0, nickname = 'Hub', model = 'H200', children = [], pageSize = 10, user = 'admin', email = 'me@example.com', tpap = null, type = 'SMART.TAPOHUB' }) {
+  constructor({ password, md5 = false, host = '127.0.0.1', port = 0, nickname = 'Hub', model = 'H200', children = [], pageSize = 10, user = 'admin', email = 'me@example.com', tpap = null, type = 'SMART.TAPOHUB', camera = null }) {
+    // camera: what a camera can do: { components, presets }; its state is in the same object
+    this.camera = camera && { light: 0, siren: 0, track: 'off', led: 'on', night: 'auto', presets: [], moves: [], ...camera };
     Object.assign(this, { host, port, nickname, model, pageSize, user, type, owner: H('md5', email) });
     this.tpap = tpap && new TpapLogin({ camera: 'md5', email, password, mac: '34-EA-34-5A-C1-01', ...tpap });
     this.pwd = H(md5 ? 'md5' : 'sha256', password);
@@ -126,6 +128,32 @@ class CameraHubSim {
     return { error_code: 0, result: { stok: this.session.stok, start_seq: 100, user_group: 'root' } };
   }
 
+  /** What a camera answers, in the shapes of recorded C225, C720 and C200 (lamp and siren: as the Tapo app reads them). */
+  cameraAnswer(method, p) {
+    const c = this.camera;
+    const ok = (result = {}) => ({ error_code: 0, result });
+    const can = (name) => c.components.includes(name);
+    const no = { error_code: -40106 };
+    switch (method) {
+      case 'getAppComponentList': return ok({ app_component: { app_component_list: c.components.map((name) => ({ name, version: 1 })) } });
+      case 'getFloodlightStatus': return can('floodlight') ? ok({ status: c.light, timer: 0 }) : no;
+      case 'manualFloodlightOp': c.light = p.floodlight.manual_floodlight_op.action === 'start' ? 1 : 0; return ok();
+      case 'getWhitelampStatus': return can('whiteLamp') ? ok({ rest_time: 0, status: c.light }) : no;
+      case 'reverseWhitelampStatus': c.light = c.light ? 0 : 1; return ok();
+      case 'getManualAlarmStatus': return can('manualAlarm') ? ok({ rest_time: 0, status: c.siren }) : no;
+      case 'doManualAlarm': c.siren = p.msg_alarm.manual_alarm.action === 'start' ? 1 : 0; return ok();
+      case 'getTargetTrackConfig': return can('targetTrack') ? ok({ target_track: { target_track_info: { back_time: '30', enabled: c.track } } }) : no;
+      case 'setTargetTrackConfig': c.track = p.target_track.target_track_info.enabled; return ok();
+      case 'getLedStatus': return ok({ led: { config: { enabled: c.led } } });
+      case 'setLedStatus': c.led = p.led.config.enabled; return ok();
+      case 'getLightFrequencyInfo': return ok({ image: { common: { inf_type: c.night, light_freq_mode: 'auto' } } });
+      case 'setDayNightModeConfig': c.night = p.image.common.inf_type; return ok();
+      case 'getPresetConfig': return ok({ preset: { preset: { id: c.presets.map((x) => x[0]), name: c.presets.map((x) => x[1]), read_only: [] } } });
+      case 'motorMoveToPreset': c.moves.push(p.preset.goto_preset.id); return ok();
+      default: return null;
+    }
+  }
+
   answer({ method, params }) {
     this.log.push([method, params]);
     const ok = (result = {}) => ({ error_code: 0, result });
@@ -134,6 +162,10 @@ class CameraHubSim {
     if (method === 'setLensMaskConfig') {
       this.mask = params.lens_mask.lens_mask_info.enabled;
       return ok();
+    }
+    if (this.camera) {
+      const a = this.cameraAnswer(method, params);
+      if (a) {return a;}
     }
     if (method === 'getSirenStatus') {return ok({ status: this.siren, time_left: 0 });}
     if (method === 'setSirenStatus') {

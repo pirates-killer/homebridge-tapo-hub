@@ -23,6 +23,7 @@ const { VacuumAccessory, ChimeAccessory } = require('./accessories/vacuum');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
+const { RingListener } = require('./lib/camera/rings');
 const { RelayBox, Relay, mayHaveRelays } = require('./lib/relays');
 const { isBeta } = require('./lib/relay-log');
 const { version } = require('./package.json');
@@ -45,6 +46,8 @@ class TapoHubPlatform {
     this.loops = new Map();
     this.watchers = new Map();
     this.failures = new Map();
+    this.tapoCameras = new Map(); // MAC -> discovery answer: whose it is, and which login it wants
+    this.rings = new RingListener({ log, port: this.config._testRingPort });
     this.stopped = false;
     this.childBySerial = new Map(); // hub child MAC (= its Matter serial number) -> child device id
     this.fastLane = null;
@@ -186,6 +189,7 @@ class TapoHubPlatform {
     this.stopped = true;
     if (this.fastLane) {this.fastLane.stop();}
     if (this.cameras) {this.cameras.stop();}
+    this.rings.stop();
     clearInterval(this.discoveryTimer);
     clearInterval(this.energyTimer);
     this.energy.save();
@@ -222,6 +226,10 @@ class TapoHubPlatform {
       .then(async (found) => {
         this.log.debug(`discovery: ${found.length} device(s)`);
         for (const rec of found) {
+          if (kindOf(rec) === 'camera') { // added through their Camera Account (lib/camera/manager.js)
+            this.tapoCameras.set(rec.mac, rec);
+            continue;
+          }
           const before = this.devices.get(rec.id);
           if (before && before.ip !== rec.ip) {this.log.info(`${this.label(before)} moved ${before.ip} → ${rec.ip}`);}
           this.upsertDevice(rec);

@@ -6,7 +6,7 @@
 const { BaseAccessory } = require('./base');
 
 class CameraAccessory extends BaseAccessory {
-  constructor(platform, accessory, cam, streamer, { motion = true } = {}) {
+  constructor(platform, accessory, cam, streamer, { motion = true, doorbell = false } = {}) {
     super(platform, accessory, null);
     const { Service, Characteristic } = this.hap;
     this.cam = cam;
@@ -21,7 +21,9 @@ class CameraAccessory extends BaseAccessory {
     }
     // the motion sensor is also what starts a HomeKit Secure Video recording
     streamer.motionService = this.motionSvc;
-    const controller = new this.hap.CameraController(streamer.controllerOptions());
+    this.doorbell = doorbell;
+    const controller = new this.hap[doorbell ? 'DoorbellController' : 'CameraController'](streamer.controllerOptions());
+    this.controller = controller;
     streamer.controller = controller;
     accessory.configureController(controller);
     // 0.3.0-beta.2 (first build) put a copy of "record audio" on the wrong service; take it off again
@@ -50,6 +52,16 @@ class CameraAccessory extends BaseAccessory {
       this.state.motion = false;
       this.motionSvc.updateCharacteristic(this.hap.Characteristic.MotionDetected, false);
     }, wait);
+  }
+
+  /** Covered or turned away, by the camera's own detection. */
+  setTampered(on) {
+    if (this.motionSvc) {this.motionSvc.updateCharacteristic(this.hap.Characteristic.StatusTampered, on ? 1 : 0);}
+  }
+
+  ring() {
+    this.streamer.events(`${this.name}: somebody is at the door`);
+    this.controller.ringDoorbell();
   }
 
   setReachable(ok) {
