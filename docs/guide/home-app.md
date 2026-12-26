@@ -37,12 +37,12 @@ open its settings there and choose *Show as Separate Tiles*. The switches of a c
 
 | Option | For | In Apple Home |
 |---|---|---|
-| Status Lights | Plugs, switches, hubs | **One** switch for the small lights on all devices you ticked, for a *Good Night* scene for example. On when any of them is on. A night mode set in the Tapo app comes back when you switch them on. |
-| Light effects | L530, L535, L630 … | A switch for each of the bulb's two effects |
-| | L900, L920, L930 | One switch: the effect last chosen in the Tapo app |
-| Child lock, boost | KE100, KE110 (boost) | Switches |
-| Empty the bin, *Where are you* | Robot vacuums | Switches that go back to off |
-| As a vacuum | Robot vacuums | A vacuum with start, pause and dock. Needs Matter on this bridge (Homebridge 2.0 or newer) and iOS 18.4. It is added to Home once, with its own code from the Homebridge log. |
+| Status LED | Plugs, switches, hubs | **One** tile, *Status Lights*, for the small lights on all devices you ticked, for a *Good Night* scene for example. On when any of them is on. A night mode set in the Tapo app comes back when you switch them on. |
+| Party and Relax | L530, L535, L630 … | A switch for each of the bulb's two modes, with the names they have in the Tapo app |
+| Effect: *Sunset* … | L900, L920, L930 | One switch with the name of the effect last chosen in the Tapo app. Choose another one there and it follows. |
+| Child Lock, Boost | KE100, KE110 (Boost) | Switches |
+| Empty Bin, Locate | Robot vacuums | Buttons (switches that go back to off) |
+| Show as a vacuum | Robot vacuums | A vacuum with start, pause and dock. Needs Matter on this bridge (Homebridge 2.0 or newer) and iOS 18.4. It is added to Home once, with its own code from the Homebridge log. |
 | Garage door | S110E in pulse mode + a door sensor (T110) | A garage door. It moves only when the sensor says where the door is, never twice at once, and says so when it didn't arrive within 30 seconds. |
 | Keys | Infrared remotes on an H110 | A switch per key. The hub sends the code and can't know what the TV did with it. |
 | Doorbell button | H200, H500 with a doorbell | A button for automations |

@@ -106,9 +106,9 @@ function hap(method, p, body) {
     const put = (a, svc, type, value) => hap('PUT', '/characteristics', { characteristics: [{ aid: a.aid, iid: svc.characteristics.find((c) => c.type === type).iid, value }] });
     const lamp = all.find((a) => nameOf(a) === 'Nursery Cam Light');
     await put(lamp, lamp.services.find((s) => s.type === '43'), '25', true);
-    const pos = all.find((a) => nameOf(a) === 'Nursery Cam Positions').services.filter((s) => s.type === '49');
+    const pos = all.find((a) => nameOf(a) === 'Nursery Cam Viewpoints').services.filter((s) => s.type === '49');
     assert.strictEqual(pos.length, 2);
-    await put(all.find((a) => nameOf(a) === 'Nursery Cam Positions'), pos[1], '25', true);
+    await put(all.find((a) => nameOf(a) === 'Nursery Cam Viewpoints'), pos[1], '25', true);
     if (rec) {
       const mode = all.find((a) => a.aid === acc.aid).services.find((s) => s.type === '21A');
       // Home announces changes to these first (timed write)

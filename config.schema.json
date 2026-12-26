@@ -83,32 +83,32 @@
               "default": false
             },
             "led": {
-              "title": "Part of the Status Lights switch",
+              "title": "Status LED: part of the Status Lights tile in Home",
               "type": "boolean",
               "default": false
             },
             "effects": {
-              "title": "Light effects as switches",
+              "title": "Light effects as switches: Party and Relax of a bulb, the last effect of a light strip",
               "type": "boolean",
               "default": false
             },
             "childLock": {
-              "title": "Radiator valve: child lock as a switch",
+              "title": "Radiator valve: Child Lock as a switch",
               "type": "boolean",
               "default": false
             },
             "boost": {
-              "title": "Radiator valve KE110: boost as a switch",
+              "title": "Radiator valve KE110: Boost as a switch",
               "type": "boolean",
               "default": false
             },
             "emptyBin": {
-              "title": "Vacuum: empty the bin, as a switch",
+              "title": "Vacuum: Empty Bin as a button",
               "type": "boolean",
               "default": false
             },
             "findMe": {
-              "title": "Vacuum: \"where are you\", as a switch",
+              "title": "Vacuum: Locate as a button (it calls out)",
               "type": "boolean",
               "default": false
             },
@@ -322,19 +322,19 @@
               "default": false
             },
             "tracking": {
-              "title": "Tracking as a switch",
+              "title": "Auto Tracking as a switch",
               "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
               "type": "boolean",
               "default": false
             },
             "positions": {
-              "title": "Saved positions as switches",
+              "title": "Viewpoints as buttons",
               "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
               "type": "boolean",
               "default": false
             },
             "homeSettings": {
-              "title": "Status light and night vision in the Home app",
+              "title": "Status LED and Night Vision in the settings of the camera in the Home app",
               "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app. Needs recording.",
               "type": "boolean",
               "default": false

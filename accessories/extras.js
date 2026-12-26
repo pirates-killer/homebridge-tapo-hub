@@ -38,7 +38,11 @@ class SwitchesAccessory extends BaseAccessory {
       this.known = await this.source.list(info);
       this.show(this.known);
     }
-    if (this.source.read) {this.take(await this.source.read(info));}
+    if (this.source.read) {
+      const states = await this.source.read(info);
+      if (this.source.renamed && this.source.renamed(this.known)) {this.show(this.known = await this.source.list(info));}
+      this.take(states);
+    }
   }
 
   take(states) {
@@ -55,11 +59,20 @@ class SwitchesAccessory extends BaseAccessory {
     for (const svc of this.switches()) {if (!list.some((x) => this.prefix + x.id === svc.subtype)) {this.accessory.removeService(svc);}}
     for (const { id, name } of list) {
       const svc = this.service(Service.Switch, name, this.prefix + id);
-      if (this.prefix || list.length > 1) {labelButton(svc, Characteristic, name);}
+      if (this.prefix || list.length > 1) {this.label(svc, id, name);}
       svc.getCharacteristic(Characteristic.On)
         .onGet(() => this.value(Boolean(this.state[id])))
         .onSet((v) => this.change(svc, id, Boolean(v)));
     }
+  }
+
+  /** The name from the Tapo app, also when it changes there. A name that was given in Home stays. */
+  label(svc, id, name) {
+    const { Characteristic } = this.hap;
+    const ours = this.accessory.context.labels || (this.accessory.context.labels = {});
+    const now = labelButton(svc, Characteristic, name);
+    if (now !== name && now === ours[id]) {svc.getCharacteristic(Characteristic.ConfiguredName).updateValue(name);}
+    if (!ours[id] || now === ours[id]) {ours[id] = name;}
   }
 
   async change(svc, id, on) {
@@ -103,12 +116,21 @@ function statusLight(device) {
   };
 }
 
-/** Bulbs have two effects of their own (Party, Relax). Strips keep the effect last chosen in the Tapo app: on = that one again. */
+/**
+ * Bulbs have two effects of their own: Party and Relax, or what they were renamed to in the Tapo app. An L530 sends no name for
+ * them until then, others do. Strips keep the effect last chosen in the Tapo app (Sunset, Aurora …): on = that one again.
+ */
 function lightEffects(device) {
   let strip = null;
+  // without an effect chosen yet the name is something like "station"
+  const stripName = () => (strip && strip.id && strip.name) || 'Effect';
   return {
+    renamed: (known) => Boolean(strip) && known[0].name !== stripName(),
     list: async (info) => {
-      if (info.lighting_effect) {return [{ id: 'effect', name: 'Effect' }];}
+      if (info.lighting_effect) {
+        strip = strip || await device.request('get_lighting_effect');
+        return [{ id: 'effect', name: stripName(), chosen: Boolean(strip.id) }];
+      }
       const { rule_list: rules = [] } = await device.request('get_dynamic_light_effect_rules', { start_index: 0 });
       return rules.map((r, i) => ({ id: String(r.id), name: b64(r.scene_name) || ['Party', 'Relax'][i] || `Effect ${i + 1}` }));
     },
@@ -157,8 +179,8 @@ function valveSwitches(relay, wanted) {
 /** What a robot vacuum can do besides cleaning. */
 function vacuumButtons(device, wanted) {
   const list = [];
-  if (wanted.emptyBin) {list.push({ id: 'bin', name: 'Empty the Bin' });}
-  if (wanted.findMe) {list.push({ id: 'find', name: 'Where Are You' });}
+  if (wanted.emptyBin) {list.push({ id: 'bin', name: 'Empty Bin' });}
+  if (wanted.findMe) {list.push({ id: 'find', name: 'Locate' });}
   return {
     momentary: true,
     list: () => list,

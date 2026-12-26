@@ -178,20 +178,36 @@
     return energyPlugs().some((x) => x.id === d.id) && goTo('Power in Apple Home', `power:${d.id}`, 'th-mp-card');
   }
 
-  /** Optional switches: [setting, label, what it does]. The page shows those the device can have (`can`, from the server). */
-  const EXTRAS = [
-    ['matter', 'As a vacuum in Apple Home', 'Through Matter, instead of a switch: start, pause, back to the dock. Matter has to be on for this bridge (see Power in Apple Home), and the vacuum is added once with a code of its own, from the Homebridge log.'],
-    ['led', 'Part of the Status Lights switch', 'One switch in Home for the small lights on all devices where this is ticked.'],
-    ['effects', 'Light effects as switches', 'Bulbs: their two effects. Light strips: the effect last chosen in the Tapo app.'],
-    ['childLock', 'Child lock as a switch', 'Locks the buttons on the valve.'],
-    ['boost', 'Boost as a switch', 'Heats for a while, then goes back by itself.'],
-    ['emptyBin', 'Empty the bin as a switch', 'For vacuums whose base empties them.'],
-    ['findMe', '"Where are you" as a switch', 'The vacuum says something, so you can find it.'],
-    ['doorbell', 'Doorbell button in Home', 'A button that is pressed when the doorbell on this hub rings, for automations. No picture.'],
-  ];
+  const quoted = (names) => names.map((n) => `“${n}”`).join(names.length > 2 ? ', ' : ' and ');
+  const VACUUM_AT = (n) => `inside ${n}, or next to it when it is a vacuum in Home`;
 
-  const extraOptions = (d) => (d.can || []).flatMap((key) => EXTRAS.filter((x) => x[0] === key))
-    .map(([key, label, hint]) => option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint));
+  /**
+   * Optional switches: setting → [label, what it does] for this very device. `n` is its name, `d` what the server found out.
+   * The words are those of the Tapo app. The page shows those the device can have (`can`).
+   */
+  const EXTRAS = {
+    matter: (n) => ['Show as a vacuum', `${n} becomes a real vacuum in the Home app, with start, pause and dock, instead of an on/off switch. It comes through Matter, which has to be on for this bridge (see Power in Apple Home), and is added to Home once with a code of its own, from the Homebridge log.`],
+    led: (n) => ['Status LED', `Puts the small light on ${n} itself into “Status Lights”: one tile in Home that switches the small lights of all devices where this is ticked. ${n} itself stays as it is.`],
+    effects: (n, d) => {
+      const names = (d.effects || []).map((e) => e.name);
+      if (d.effects && d.effects[0]?.id !== 'effect') {
+        return [names.join(' and '), `Adds ${names.length > 1 ? 'the switches' : 'the switch'} ${quoted(names)} inside ${n} in Home. On starts that mode of the bulb, off goes back to normal light.`];
+      }
+      return d.effects?.[0]?.chosen
+        ? [`Effect: ${names[0]}`, `Adds the switch ${quoted(names)} inside ${n} in Home. On starts this effect, off goes back to normal light. It is the one last chosen in the Tapo app: choose another one there and the switch follows.`]
+        : ['Effect', `Adds a switch inside ${n} in Home that starts the effect last chosen in the Tapo app. None was chosen yet: start one there first.`];
+    },
+    childLock: (n) => ['Child Lock', `Adds the switch “Child Lock” inside ${n} in Home. On: the temperature can only be changed in an app, not on the valve.`],
+    boost: (n, d) => ['Boost', `Adds the switch “Boost” inside ${n} in Home. On heats up quickly${d.boostMinutes ? ` for ${d.boostMinutes} minutes, the time set in the Tapo app` : ' for the time set in the Tapo app'}, then goes back to the temperature you had.`],
+    emptyBin: (n) => ['Empty Bin', `Adds the button “Empty Bin” ${VACUUM_AT(n)}. The dock empties the dustbin, which is loud. Only for docks that can do this, while the vacuum is docked.`],
+    findMe: (n) => ['Locate', `Adds the button “Locate” ${VACUUM_AT(n)}. The vacuum calls out, so you can find it.`],
+    doorbell: (n) => ['Doorbell button', `Adds a button to Home that is pressed when somebody rings the doorbell connected to ${n}, for automations. No picture.`],
+  };
+
+  const extraOptions = (d) => Object.keys(EXTRAS).filter((key) => (d.can || []).includes(key)).map((key) => {
+    const [label, hint] = EXTRAS[key](d.name || d.model, d);
+    return option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint);
+  });
 
   /** An S110E that presses the button of a garage door: which door sensor says whether the door is open? */
   function garageOption(d) {
@@ -201,7 +217,7 @@
     return h('label', { class: 'th-opt' }, h('span', {}, 'Garage door with the sensor ',
       h('select', { class: 'form-control', 'aria-label': 'Door sensor', onchange: (e) => setOption(d.id, 'garage', e.target.value || false) },
         h('option', { value: '', selected: !now }, 'none: a switch'), sensors.map((c) => h('option', { value: c.id, selected: c.id === now }, c.name))),
-      h('span', { class: 'th-muted' }, sensors.length ? 'Shown as a garage door in Home. It only moves when the sensor says where the door is.' : 'Needs a door sensor (T110) on a hub, at the garage door.')));
+      h('span', { class: 'th-muted' }, sensors.length ? `${d.name || d.model} becomes a garage door in Home, with open and close. It only moves when the sensor says where the door is.` : 'Needs a door sensor (T110) on a hub, at the garage door.')));
   }
 
   /** The keys of an infrared remote (H110). */
@@ -209,6 +225,7 @@
     if (!c.keys || !c.keys.length) {return null;}
     const chosen = () => override(c.id)?.keys || [];
     return h('details', { class: 'th-keys' }, h('summary', {}, `Keys in Home (${chosen().length} of ${c.keys.length})`),
+      h('div', { class: 'th-muted' }, `Each key you tick is a button inside ${c.name} in Home. It sends that key once.`),
       c.keys.map((k) => h('label', { class: 'th-key' }, h('input', { type: 'checkbox', checked: chosen().includes(k.id), onchange: (e) => {
         const next = chosen().filter((x) => x !== k.id).concat(e.target.checked ? [k.id] : []);
         setOption(c.id, 'keys', next.length ? next : false);
@@ -247,8 +264,8 @@
           why && d.olderLogin && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.olderLogin), onchange: (e) => setOption(d.id, 'olderLogin', e.target.checked) }), 'Allow the older login',
             'This device gets your TP-Link password without proving first that it is real, so do this only in a network you trust. Then press Find again.'),
           children.map((c) => childRow(d, c)),
-          ok && d.kind === 'hub' && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) }), 'Siren as a switch in Home',
-            'Adds a switch that sounds the siren of this hub. It is loud.'),
+          ok && d.kind === 'hub' && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) }), 'Siren',
+            `Adds the switch “${name} Alarm” to Home. On sounds the siren of this hub, off stops it. It is loud.`),
           ok && extraOptions(d),
           ok && garageOption(d),
           h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, d.ip)), h('span', {}, 'Account ', h('b', {}, account)), (ok || d.kind === 'camera') && settingsOf(d)),
@@ -494,12 +511,12 @@
     ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
     ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
     // these need the TP-Link account that owns the camera, not only its Camera Account
-    ['privacy', 'Privacy switch', false, 'A switch in Home that covers the lens (Privacy Mode in the Tapo app).'],
-    ['light', 'Lamp', false, 'The floodlight or spotlight of the camera as a light in Home.'],
-    ['siren', 'Siren switch', false, 'Sounds the alarm of the camera. It is loud.'],
-    ['tracking', 'Tracking switch', false, 'The camera turns after people (Auto Tracking in the Tapo app).'],
-    ['positions', 'Saved positions', false, 'A switch for each position saved in the Tapo app: the camera turns there.'],
-    ['homeSettings', 'Status light and night vision', false, 'In the settings of the camera in the Home app. Needs Recording.'],
+    ['privacy', 'Privacy Mode', false, (n) => `Adds the switch “${n} Privacy” to Home. On covers the lens: no picture, no motion, no recording.`],
+    ['light', 'Floodlight or spotlight', false, (n) => `Adds the light “${n} Light” to Home, for cameras with a lamp.`],
+    ['siren', 'Siren', false, (n) => `Adds the switch “${n} Siren” to Home. On sounds the siren of the camera, off stops it. It is loud.`],
+    ['tracking', 'Auto Tracking', false, (n) => `Adds the switch “${n} Auto Tracking” to Home. On: the camera turns to follow what moves. For cameras that can turn.`],
+    ['positions', 'Viewpoints', false, (n) => `Adds “${n} Viewpoints” to Home, with a button for each viewpoint saved in the Tapo app, by its name there. The camera turns to it.`],
+    ['homeSettings', 'Status LED and Night Vision', false, () => 'Two settings of the camera in the Home app (open the camera → its settings), not switches. Needs Recording.'],
   ];
 
   function cameraBox(c) {
@@ -534,8 +551,8 @@
             field('Name', h('input', { class: 'form-control', placeholder: plain, value: o.name || '', onchange: (e) => set({ name: e.target.value.trim() || undefined }) }), true),
             field('Picture quality', stream, true)),
           h('div', { class: 'th-opts' }, CAM_OPTIONS.map(([key, label, def, hint]) => option(
-            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, hint))),
-          h('div', { class: 'th-muted' }, 'Privacy, lamp, siren, tracking, positions and night vision need the TP-Link account that ', h('b', {}, 'owns'), ' the camera (step 1), with Third-Party Compatibility on in the Tapo app of that account. What a camera doesn\'t have, the log says.'),
+            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, typeof hint === 'function' ? hint(o.name || plain) : hint))),
+          h('div', { class: 'th-muted' }, 'Everything from Privacy Mode down needs the TP-Link account that ', h('b', {}, 'owns'), ' the camera (step 1), with Third-Party Compatibility on in the Tapo app of that account. What a camera doesn\'t have, the log says.'),
           running && running.recording === 'off' && h('div', { class: 'th-why' }, 'Recording is off in the Home app: camera → Recording Options. Option missing there? Restart the iPhone.'),
           acc && h('div', { style: 'margin-top:.5rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, picture, c.ip, acc) }, 'Show picture'), picture),
         ],

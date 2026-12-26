@@ -55,7 +55,7 @@ devices report themselves.
 | Option | For | |
 |---|---|---|
 | `led` | plugs, switches, hubs | `true`: its small light belongs to the *Status Lights* switch |
-| `effects` | Tapo bulbs and light strips | `true`: light effects as switches |
+| `effects` | Tapo bulbs and light strips | `true`: the modes of a bulb (Party, Relax) or the last effect of a strip as switches |
 | `childLock`, `boost` | radiator valves | `true`: a switch for each |
 | `emptyBin`, `findMe` | robot vacuums | `true`: a switch for each |
 | `matter` | robot vacuums | `true`: a vacuum in Matter instead of a switch (`keepHomeKit`: keep the switch too) |

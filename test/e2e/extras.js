@@ -80,6 +80,7 @@ run('EXTRAS E2E', async (t) => {
   assert.deepEqual([bulb.state.dynamic_light_effect_enable, bulb.state.dynamic_light_effect_id], [true, 'L2']);
   await press('Lamp', 'Calm', false);
   assert.equal(bulb.state.dynamic_light_effect_enable, false);
+  assert.deepEqual((await switches('Strip')).map((s) => s.name), ['Sunset']);
   assert.equal(await hb.set('Strip', 'Switch', { On: true }), 'ok');
   assert.deepEqual([strip.settings.strip.enable, strip.settings.strip.name, strip.settings.strip.sequence], [1, 'Sunset', [[1, 2, 3]]]);
 
@@ -92,8 +93,8 @@ run('EXTRAS E2E', async (t) => {
   await until('open window in the log', () => /Radiator: stopped heating, it has noticed an open window/.test(hb.log), 4000);
 
   // vacuum
-  await press('Robot', 'Empty the Bin', true);
-  await press('Robot', 'Where Are You', true);
+  await press('Robot', 'Empty Bin', true);
+  await press('Robot', 'Locate', true);
   assert.deepEqual(vac.requests.filter((r) => /Dust|Audio/.test(r.method)).map((r) => r.params), [{ switch_dust_collection: true }, { audio_type: 'seek_me' }]);
 
   // infrared: the key's own name is sent, once, and only the ticked ones are there

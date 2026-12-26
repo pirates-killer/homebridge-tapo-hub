@@ -11,16 +11,17 @@ Fixed:
 - Motion with several detectors ends when the last one is quiet, not the first.
 
 New, all of it off until you tick it:
-- **Cameras**: lamp, siren, tracking and saved positions as switches; status light and night vision in the camera's settings in the Home app. They need
+- **Cameras**: floodlight, Siren, Auto Tracking and Viewpoints as switches; Status LED and Night Vision in the camera's settings in the Home app. They need
   the TP-Link account that owns the camera.
 - **TP-Link's new login (TPAP) for cameras, H200 and H500**, with the three password forms that other projects have seen. The account is chosen by the
   owner the camera names, so a wrong one is never tried.
 - **Doorbells**: the button of a wired doorbell rings in Home; the one on a hub is a button for automations.
 - **H110**: its sensors like on an H100, and the keys of its infrared remotes as switches.
-- **Robot vacuums as vacuums** in Apple Home, through Matter; emptying the bin and "where are you" as switches.
+- **Robot vacuums as vacuums** in Apple Home, through Matter; Empty Bin and Locate as buttons.
 - **S110E as a garage door**, together with a door sensor. It is never moved without knowing where the door is.
 - **Status Lights**: one switch for the small lights on all the plugs, switches and hubs you tick.
-- **Light effects**, and a radiator valve's **child lock** and **boost** as switches, inside the device in Home.
+- **Party and Relax** of a bulb, the **last effect** of a light strip, and a radiator valve's **Child Lock** and **Boost** as switches, inside the device in Home
+  and with the names they have in the Tapo app. The settings page says for each device what a tick adds.
 - **Presence sensors** also show how light it is.
 - The log says why a plug switched itself off (too hot, too much power, charging finished), and when a radiator valve notices an open window.
 

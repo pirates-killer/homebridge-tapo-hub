@@ -37,7 +37,7 @@ const DEVICES = [
   { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', can: ['led'], status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
   { id: 'p2', name: 'Washing Machine', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.7', account: 'me@example.com', family: 'tapo' },
   { id: 'p3', name: 'Desk Plug', model: 'P115', kind: 'plug', status: 'ok', ip: '127.0.0.8', account: 'partner@example.com', family: 'tapo' },
-  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', can: ['effects'], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
+  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', can: ['effects'], effects: [{ id: 'L1', name: 'Party' }, { id: 'L2', name: 'Relax' }], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
   { id: 'h1', name: 'Hub', model: 'H110', kind: 'hub', can: ['led'], status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
     { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
@@ -130,7 +130,7 @@ function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, 
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${css}</style><script>${stub}</script>${hide}</head><body>${body}
 <script>${fs.readFileSync(path.join(ui, 'app.js'), 'utf8')}</script>
 <script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);
-setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th-box').forEach((b) => {
+setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th-box, #th-devices .th-box').forEach((b) => {
   if (${JSON.stringify(open)}.includes(b.querySelector('.th-box-title').textContent)) {b.querySelector('.th-box-btn').click();}
 }), 300);</script></body></html>`;
 }
@@ -138,7 +138,7 @@ setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th
 // card element id -> screenshot name
 const CARDS = { 'th-steps': 'settings-checklist', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
-for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam'] }));}
+for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam', 'Reading Lamp', 'Kettle'] }));}
 // the ffmpeg help: only the top of the Cameras card
 fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
 fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));
@@ -155,7 +155,7 @@ if (shots) {
   for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login']) {
     const raw = path.join(out, `${name}-raw.png`);
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
-      '--window-size=768,1600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });
+      '--window-size=768,2600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });
     execFileSync('magick', [raw, '-trim', '-bordercolor', 'white', '-border', '2', path.join(images, `${name}.png`)]);
     console.log(`docs/images/${name}.png`);
   }

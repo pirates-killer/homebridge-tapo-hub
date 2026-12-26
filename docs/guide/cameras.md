@@ -27,7 +27,7 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
    - **Motion**: a motion sensor from the camera's own motion detection. Apple Home uses it for camera
      notifications ("Nursery Cam detected motion") and automations.
    - **Sound**: the camera's microphone in live view.
-   - **Privacy, lamp, siren, tracking, saved positions, status light and night vision** *(off by default)*: [see below](#more-switches).
+   - **Privacy Mode, floodlight, Siren, Auto Tracking, Viewpoints, Status LED and Night Vision** *(off by default)*: [see below](#more-switches).
    - **Recording**: HomeKit Secure Video, once it is on in the Home app too.
    - **Picture quality**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
      SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
@@ -88,12 +88,12 @@ Tick them per camera in the settings. A camera only gets what it has; the log sa
 
 | Option | In Apple Home |
 |---|---|
-| Privacy switch | Covers the lens (*Privacy Mode*) |
-| Lamp | The floodlight or spotlight as a light. The camera switches it off by itself after a while. |
-| Siren switch | Sounds the alarm. It is loud. |
-| Tracking switch | *Auto Tracking*: the camera turns after people |
-| Saved positions | A switch for each position saved in the Tapo app |
-| Status light and night vision | In the camera's own settings in the Home app; needs *Recording* |
+| Privacy Mode | A switch that covers the lens |
+| Floodlight or spotlight | The floodlight or spotlight as a light. The camera switches it off by itself after a while. |
+| Siren | A switch that sounds the alarm. It is loud. |
+| Auto Tracking | A switch: the camera turns to follow what moves |
+| Viewpoints | A button for each viewpoint saved in the Tapo app |
+| Status LED and Night Vision | In the camera's own settings in the Home app; needs *Recording* |
 
 **These need the TP-Link account that owns the camera** in step 1 of the settings: the Camera Account can't do any of this. In the Tapo app of
 that account, *Me → Third-Party Services → Third-Party Compatibility* has to be **on**. With it off, cameras refuse the account's
