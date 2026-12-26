@@ -30,7 +30,9 @@ function certificate() {
 }
 
 class TapoSim {
-  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes, lock, vac, chime, tls = false }) {
+  constructor({ email, password, kind = 'plug', model, nickname = 'Sim', children = [], host = '127.0.0.1', encrypt = 'KLAP', relays = null, type, childForm = 'both', login = {}, meter = true, tpap, aes, lock, vac, chime, tls = false, settings = {} }) {
+    this.settings = settings; // { led, rules, strip }: see answer()
+    this.keysSent = []; // infrared keys, by an H110
     this.lock = lock; // a door lock: its getDeviceRunningInfo
     this.vac = vac; // { status, battery }: a robot vacuum
     this.chime = chime;
@@ -313,6 +315,23 @@ class TapoSim {
         Object.assign(this.state, params);
         return { error_code: 0 };
       case 'getVacStatus': return this.vac ? { error_code: 0, result: { err_status: [this.vac.error || 0], errorCode_id: [0], prompt: [], promptCode_id: [], status: this.vac.status } } : { error_code: -1002 };
+      // settings, in the shapes of recorded devices; `settings` holds what this one has
+      case 'get_led_info': return this.settings.led ? { error_code: 0, result: this.settings.led } : { error_code: -1002 };
+      case 'set_led_info':
+        if (!params.night_mode) {return { error_code: -1008 };} // it wants all of it back
+        this.settings.led = params;
+        return { error_code: 0 };
+      case 'get_dynamic_light_effect_rules': return this.settings.rules ? { error_code: 0, result: { enable: false, max_count: 2, rule_list: this.settings.rules, start_index: 0, sum: 2 } } : { error_code: -1002 };
+      case 'set_dynamic_light_effect_rule_enable':
+        Object.assign(this.state, { dynamic_light_effect_enable: params.enable, dynamic_light_effect_id: params.id });
+        return { error_code: 0 };
+      case 'get_lighting_effect': return this.settings.strip ? { error_code: 0, result: this.settings.strip } : { error_code: -1002 };
+      case 'set_lighting_effect':
+        this.settings.strip = params;
+        return { error_code: 0 };
+      case 'setSwitchDustCollection':
+      case 'playSelectAudio':
+        return this.vac ? { error_code: 0 } : { error_code: -1002 };
       case 'getBatteryInfo': return this.vac ? { error_code: 0, result: { battery_percentage: this.vac.battery } } : { error_code: -1002 };
       case 'setSwitchClean':
         this.vac.status = params.clean_on ? 1 : 0;
@@ -352,6 +371,19 @@ class TapoSim {
         const r = params.requestData;
         if (r.method === 'multipleRequest') {
           const responses = r.params.requests.map((q) => {
+            if (q.method === 'sendIrCmdById' && c.key_list) {
+              this.keysSent.push(q.params.name);
+              return { method: q.method, error_code: 0 };
+            }
+            if (q.method === 'set_child_protection' && 'child_protection' in c) {
+              c.child_protection = q.params.enable;
+              return { method: q.method, error_code: 0 };
+            }
+            if (q.method === 'set_boost_info' && 'default_boost_time' in c) {
+              c.trv_states = q.params.enable ? ['heating', 'boost'] : [];
+              c.boosted = q.params.boost_time;
+              return { method: q.method, error_code: 0 };
+            }
             if (q.method !== 'set_device_info' || c.refuse) {return { method: q.method, error_code: -1001 };}
             Object.assign(c, q.params);
             return { method: q.method, error_code: 0 };

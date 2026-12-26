@@ -5,6 +5,7 @@ const { BaseAccessory } = require('./base');
 const CLEANING = 1, GOING_HOME = 4, CHARGING = 5, CHARGED = 6;
 const WORKING = new Set([CLEANING, 2, 11, 13]); // cleaning, making its map, going to a spot, exploring
 const PAUSED = new Set([7, 10, 12, 14]); // the same four, paused
+const PAUSE_OF = { [CLEANING]: 7, 2: 10, 11: 12, 13: 14 };
 
 /**
  * Robot vacuum → a switch (on = cleaning, off = back to its dock) and its battery. HomeKit has no vacuums of
@@ -28,6 +29,17 @@ class VacuumAccessory extends BaseAccessory {
   get working() {return WORKING.has(this.state.status);}
   get low() {return this.state.battery <= 15 ? 1 : 0;}
   get charging() {return this.state.status === CHARGING ? 1 : 0;}
+
+  async pause() {
+    try {
+      await this.device.request('setRobotPause', { pause: true });
+    } catch (err) {
+      this.log.warn(`[${this.name}] could not pause: ${err.message}`);
+      throw this.commFailure();
+    }
+    this.state.status = PAUSE_OF[this.state.status] || 7;
+    this.platform.devicePolled(this.device, 'soon');
+  }
 
   async run(on) {
     if (on === this.working) {return;}
@@ -63,6 +75,7 @@ class VacuumAccessory extends BaseAccessory {
     this.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, this.state.battery);
     this.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, this.low);
     this.batterySvc.updateCharacteristic(Characteristic.ChargingState, this.charging);
+    if (this.matter) {this.matter.update();}
   }
 
   update() {}

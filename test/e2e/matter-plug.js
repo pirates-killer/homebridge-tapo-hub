@@ -22,6 +22,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const relay = await new TapoSim({ ...ME, nickname: 'Boiler', model: 'S110E', type: 'SMART.TAPOSWITCH' }).start();
   const wall = await new TapoSim({ ...ME, nickname: 'Wall Switch', model: 'S500', type: 'SMART.TAPOSWITCH', meter: false }).start();
   relay.power = 40;
+  const vac = await new TapoSim({ ...ME, nickname: 'Robot', model: 'RV30', type: 'SMART.TAPOROBOVAC', meter: false, vac: { status: 6, battery: 90 } }).start();
+  delete vac.state.device_on;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-matter-e2e-'));
   const rec = (sim) => ({ id: sim.state.device_id, ip: '127.0.0.1', port: sim.port, protocol: 'klap', family: 'tapo', model: sim.state.model, type: sim.state.type, mac: sim.state.mac });
   const port = 52000 + Math.floor(Math.random() * 500);
@@ -29,8 +31,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     bridge: { name: 'TapoHub Matter E2E', username: '0E:AA:BB:CC:EE:02', port, pin: '031-45-154', matter: { port: port + 1000 } },
     platforms: [{
       platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 3600, pollSeconds: 1,
-      _testDevices: [rec(plug), rec(lamp), rec(strip), rec(s112), rec(relay), rec(wall)],
-      devices: [{ id: plug.state.device_id, matter: true }, { id: relay.state.device_id, matter: true }, { id: wall.state.device_id, matter: true }, ...[...strip.relays, s112.relays[0]].map((r) => ({ id: r.device_id, matter: true }))],
+      _testDevices: [rec(plug), rec(lamp), rec(strip), rec(s112), rec(relay), rec(wall), rec(vac)],
+      devices: [{ id: plug.state.device_id, matter: true }, { id: vac.state.device_id, matter: true }, { id: relay.state.device_id, matter: true }, { id: wall.state.device_id, matter: true }, ...[...strip.relays, s112.relays[0]].map((r) => ({ id: r.device_id, matter: true }))],
     }],
   };
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config));
@@ -50,6 +52,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.match(log, /Boiler: in Apple Home through Matter/);
     assert.match(log, /Added "Wall Switch" to HomeKit/, 'no meter: stays in HomeKit');
     assert.doesNotMatch(log, /Added "Boiler"|Wall Switch: in Apple Home/);
+    for (let i = 0; i < 60 && !/Robot: (a vacuum in Matter|could not)/.test(log); i++) {await sleep(250);}
+    assert.match(log, /Robot: a vacuum in Matter/);
+    assert.doesNotMatch(log, /Added "Robot" to HomeKit/);
     assert.match(log, /Heater: in Apple Home through Matter/);
     assert.match(log, /Hall Light: in Apple Home through Matter/);
     assert.match(log, /Added "No Meter" to HomeKit/, 'no meter: stays in HomeKit');
@@ -75,6 +80,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   hb.kill('SIGTERM');
   await sleep(1500);
-  await Promise.all([plug.stop(), lamp.stop(), relay.stop(), wall.stop(), strip.stop(), s112.stop()]);
+  await Promise.all([plug.stop(), lamp.stop(), relay.stop(), wall.stop(), strip.stop(), s112.stop(), vac.stop()]);
   process.exit(0);
 })();

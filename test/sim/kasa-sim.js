@@ -71,6 +71,7 @@ class KasaSim extends TapoSim {
     const ok = { err_code: 0 };
     switch (`${service} ${name}`) {
       case 'system get_sysinfo': return JSON.parse(JSON.stringify(s));
+      case 'system set_led_off': s.led_off = p.off; return ok;
       case 'system set_relay_state':
         if (child) {child.state = p.state;} else if (s.children) {s.children.forEach((c) => {c.state = p.state;});} else {s.relay_state = p.state;}
         return ok;

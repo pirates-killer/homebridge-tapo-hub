@@ -72,7 +72,10 @@ class ContactAccessory extends ChildAccessory {
   }
 
   read(child) {
-    if (typeof child.open === 'boolean') {this.set(this.svc, this.hap.Characteristic.ContactSensorState, 'open', child.open ? 1 : 0);}
+    if (typeof child.open === 'boolean') {
+      this.set(this.svc, this.hap.Characteristic.ContactSensorState, 'open', child.open ? 1 : 0);
+      this.platform.garages?.get(this.childId)?.sensorChanged();
+    }
   }
 }
 
@@ -212,6 +215,10 @@ class ValveAccessory extends ChildAccessory {
     this.child = child;
     if (number(child.current_temp)) {this.set(this.svc, Characteristic.CurrentTemperature, 'temp', clamp(Math.round(toC(child.current_temp, child) * 10) / 10, -50, 100));}
     const states = Array.isArray(child.trv_states) ? child.trv_states : [];
+    if (states.includes('window_open') !== Boolean(this.windowOpen)) {
+      this.windowOpen = !this.windowOpen;
+      this.log.info(`${this.name}: ${this.windowOpen ? 'stopped heating, it has noticed an open window' : 'heats again, the window is closed'}.`);
+    }
     const off = Boolean(child.frost_protection_on) || states.includes('shutdown');
     this.set(this.svc, Mode, 'mode', off ? Mode.OFF : Mode.HEAT);
     this.set(this.svc, Doing, 'doing', states.includes('heating') ? Doing.HEAT : Doing.OFF);

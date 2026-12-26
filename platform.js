@@ -14,6 +14,7 @@ const { HomeKitRemote } = require('./lib/homekit-remote');
 const { createRotation } = require('./lib/rotation');
 const { RotationArbiter } = require('./lib/matter/arbiter');
 const { normSerial } = require('./lib/matter/fastlane');
+const { BaseAccessory } = require('./accessories/base');
 const { PlugAccessory } = require('./accessories/plug');
 const { BulbAccessory } = require('./accessories/bulb');
 const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
@@ -21,6 +22,10 @@ const { HUB_DEVICES, HubAlarmAccessory } = require('./accessories/hub-devices');
 const { LockAccessory } = require('./accessories/lock');
 const { VacuumAccessory, ChimeAccessory } = require('./accessories/vacuum');
 const { MatterPlug } = require('./accessories/matter-plug');
+const { MatterVacuum } = require('./accessories/matter-vacuum');
+const { GarageAccessory } = require('./accessories/garage');
+const { SwitchesAccessory, statusLight, lightEffects, valveSwitches, vacuumButtons, infraredRemote, remoteKeys } = require('./accessories/extras');
+const { newReasons } = require('./lib/protection');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
 const { RingListener } = require('./lib/camera/rings');
@@ -31,6 +36,8 @@ const { version } = require('./package.json');
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
 const INTERNAL_ERROR = -100001; // comes and goes on some firmware (L530 without internet)
+// extra switches of a device: setting → [end of its accessory's id, its name in Home]
+const EXTRAS = { led: 'Status Light', effects: 'Effects', vacuum: 'Extras' };
 const MAX_ACCESSORIES = 149; // plus the bridge itself: HomeKit's limit
 
 class TapoHubPlatform {
@@ -47,6 +54,7 @@ class TapoHubPlatform {
     this.watchers = new Map();
     this.failures = new Map();
     this.tapoCameras = new Map(); // MAC -> discovery answer: whose it is, and which login it wants
+    this.garages = new Map(); // id of the door sensor -> its garage door
     this.rings = new RingListener({ log, port: this.config._testRingPort });
     this.stopped = false;
     this.childBySerial = new Map(); // hub child MAC (= its Matter serial number) -> child device id
@@ -333,6 +341,7 @@ class TapoHubPlatform {
       if (!dev.relays || boxDue) {dev.lastInfo = Date.now();}
       if (!dev.ready) {
         await this.setupDevice(dev, info);
+        this.setupExtras(dev, info);
       } else if (dev.relays) {
         await dev.relays.poll();
       }
@@ -346,6 +355,8 @@ class TapoHubPlatform {
       }
       if (mp) {mp.update(info);}
       if (dev.alarm) {dev.alarm.update(info);}
+      if (['plug', 'switch', 'kasa-plug'].includes(dev.kind)) {this.explain(dev, info);}
+      for (const x of dev.extras || []) {await this.refreshExtra(dev, x, info);}
       // energy: every 30 s for HomeKit "In Use", every 10 s when Apple Home shows the watts (Matter)
       const every = mp ? 10_000 : 30_000;
       if (!dev.relays && (h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
@@ -367,13 +378,13 @@ class TapoHubPlatform {
       if (this.failures.get(dev.id) >= 2 || dev.refused) {
         dev.refused = false;
         this.log.info(`${this.label(dev)} is reachable again.`);
-        for (const c of dev.childHandlers || []) {c.setReachable(true);}
+        for (const c of [...(dev.childHandlers || []), ...(dev.extras || [])]) {c.setReachable(true);}
       }
       this.failures.set(dev.id, 0);
     } catch (err) {
       const n = (this.failures.get(dev.id) || 0) + 1;
       this.failures.set(dev.id, n);
-      const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || [])].forEach((h) => h && h.setReachable(false));
+      const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || []), ...(dev.extras || [])].forEach((h) => h && h.setReachable(false));
       if (['NO_ACCOUNT', 'WRONG_LOGIN', 'BRIDGE_FULL'].includes(err.code)) {
         // the owner has to do something first: no point in asking every few seconds
         if (!dev.refused) {
@@ -405,6 +416,64 @@ class TapoHubPlatform {
     const slowest = /^ES20M/i.test(dev.rec.model) ? 60_000 : { lock: 60_000, vacuum: 5000, chime: 30_000 }[dev.kind] || 0;
     const pollMs = slowest ? Math.max(slowest, this.pollMs) : dev.relays && dev.relays.moving ? Math.min(1000, this.pollMs) : dev.hasStates ? Math.min(1500, this.pollMs) : this.pollMs;
     this.schedule(dev, ok || dev.kind === 'lock' ? pollMs : Math.min(30_000, this.pollMs * 2 ** Math.min(n, 4)));
+  }
+
+  // ------------------------------------------------------------------ extras
+
+  /** Switches for settings of the device, where they were ticked (accessories/extras.js). */
+  setupExtras(dev, info) {
+    const o = this.overrides.get(dev.id) || {};
+    const hkId = info.device_id || dev.id;
+    const tapo = !isKasa(dev.rec);
+    const sources = {
+      led: o.led === true && ['plug', 'switch', 'kasa-plug', 'hub'].includes(dev.kind) && statusLight(dev),
+      effects: o.effects === true && dev.kind === 'bulb' && tapo && lightEffects(dev),
+      vacuum: dev.kind === 'vacuum' && (o.emptyBin === true || o.findMe === true) && vacuumButtons(dev, o),
+    };
+    dev.extras = [];
+    for (const [key, label] of Object.entries(EXTRAS)) {
+      const id = `${hkId}:${key}`;
+      if (!sources[key]) {
+        this.unregister(this.uuid(id), 'is switched off in the settings: removed from HomeKit');
+        continue;
+      }
+      const x = this.extra(id, `${o.name || info.nickname || dev.rec.model} ${label}`, dev, sources[key], dev.id);
+      if (!x) {continue;}
+      x.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
+      dev.extras.push(x);
+    }
+  }
+
+  extra(id, name, dev, source, parentId) {
+    try {
+      const x = new SwitchesAccessory(this, this.accessoryFor(id, name, this.api.hap.Categories.SWITCH, parentId), dev, source);
+      this.handlers.set(id, x);
+      return x;
+    } catch (err) {
+      if (err.code !== 'BRIDGE_FULL') {throw err;}
+      this.log.warn(`${name}: ${err.message}.`);
+      return null;
+    }
+  }
+
+  /** A device that doesn't know a setting is told once, and not asked again. Network trouble is the caller's. */
+  async refreshExtra(dev, x, info) {
+    if (x.gone) {return;}
+    try {
+      await x.refresh(info);
+    } catch (err) {
+      if (typeof err.code !== 'number' || err.code === INTERNAL_ERROR) {throw err;}
+      x.gone = true;
+      this.unregister(x.accessory.UUID, `is not something the ${dev.rec.model} can do (${err.message}): removed from HomeKit`);
+    }
+  }
+
+  /** Why a plug or relay switched itself off. What was so already at the start is no news. */
+  explain(dev, info) {
+    const first = !dev.reasons;
+    dev.reasons = dev.reasons || new Set();
+    const now = newReasons(info, dev.reasons);
+    if (!first && now.length) {this.log.warn(`${info.nickname || this.label(dev)}: ${now.join(', ')}. The Tapo app has the setting for this.`);}
   }
 
   // ------------------------------------------------------------------ accessories
@@ -458,6 +527,18 @@ class TapoHubPlatform {
         return;
       }
     }
+    const garageId = `${hkId}:garage`;
+    if (o.garage && dev.kind === 'switch' && Number(info.is_pulse_mode) === 1) {
+      handler = new GarageAccessory(this, this.accessoryFor(garageId, name, Categories.GARAGE_DOOR_OPENER, dev.id), dev, String(o.garage));
+      handler.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
+      this.garages.set(String(o.garage), handler);
+      this.handlers.set(dev.id, handler);
+      this.handlers.set(garageId, handler);
+      this.unregister(this.uuid(hkId), 'is a garage door now: removed its switch from HomeKit');
+      return;
+    }
+    if (o.garage) {this.log.warn(`${name} can't be a garage door: that takes an S110E in pulse mode (Tapo app → device settings).`);}
+    this.unregister(this.uuid(garageId), 'is no garage door any more: removed from HomeKit');
     const dimmer = ['plug', 'switch', 'kasa-plug'].includes(dev.kind) && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
     // switches and Kasa plugs only when they have a meter: the power readings are all it gains there
     if (!dimmer && (dev.kind === 'plug' || (['switch', 'kasa-plug'].includes(dev.kind) && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {
@@ -477,7 +558,8 @@ class TapoHubPlatform {
       handler = new LockAccessory(this, this.accessoryFor(hkId, name, Categories.DOOR_LOCK), dev);
     } else if (dev.kind === 'vacuum' || dev.kind === 'chime') {
       const Type = dev.kind === 'vacuum' ? VacuumAccessory : ChimeAccessory;
-      handler = new Type(this, this.accessoryFor(hkId, name, Categories.SWITCH), dev);
+      const asVacuum = dev.kind === 'vacuum' && o.matter === true && await this.setupMatterVacuum(dev, info, { name, hkId });
+      handler = asVacuum || new Type(this, this.accessoryFor(hkId, name, Categories.SWITCH), dev);
     } else if (dev.kind === 'hub') {
       dev.alarm = null;
       await this.setupHub(dev).catch((err) => {
@@ -554,6 +636,28 @@ class TapoHubPlatform {
     this.matterCached.delete(mp.uuid);
     this.log.info(`${name}: in Apple Home through Matter (power and energy).`);
     return true;
+  }
+
+  /** A vacuum as a vacuum: only Matter has those. Null when that can't be: it stays a switch. */
+  async setupMatterVacuum(dev, info, { name, hkId }) {
+    if (!this.matterOn() || !this.api.matter.deviceTypes?.RoboticVacuumCleaner) {
+      this.log.warn(`${name}: to show it as a vacuum, Matter has to be on for this bridge (Homebridge 2.0 or newer). Until then it is a switch.`);
+      return null;
+    }
+    // the same as the switch, but its switch is never published
+    const v = new VacuumAccessory(this, new this.api.platformAccessory(name, this.uuid(`${hkId}:matter`)), dev);
+    await v.read();
+    const mv = new MatterVacuum(this, v, { name, hkId, model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
+    try {
+      await mv.register();
+    } catch (err) {
+      this.log.warn(`${name}: could not add it to Matter (${err.message || err}); it stays a switch.`);
+      return null;
+    }
+    v.matter = mv;
+    if (!this.overrides.get(dev.id)?.keepHomeKit) {this.unregister(this.uuid(hkId), 'is a vacuum in Matter now: removed its switch from HomeKit');}
+    this.log.info(`${name}: a vacuum in Matter. Add it to Apple Home once, with its own code (Homebridge log and UI).`);
+    return v;
   }
 
   /** Matter plugs the user switched back to HomeKit only: remove them from Matter. */
@@ -641,6 +745,14 @@ class TapoHubPlatform {
       this.log.info(`${name} (${child.model}): the ${hub.rec.model} doesn't tell other programs about button presses. Buttons work with an H100.`);
       return;
     }
+    if (kind === 'camera' && /DOORBELL/.test(String(child.type).toUpperCase()) && this.overrides.get(hub.id)?.doorbell === true) {
+      this.hubDoorbell(hub, child, name);
+      return;
+    }
+    if (kind === 'remote') {
+      this.addRemote(hub, child, name, o);
+      return;
+    }
     if (kind === 'camera') {
       this.log.info(`${name} (${child.model}): cameras on a hub can't be used without the Tapo app.`);
       return;
@@ -672,7 +784,61 @@ class TapoHubPlatform {
     h.updateChild(child);
     this.handlers.set(child.device_id, h);
     hub.childHandlers.push(h);
+    if (kind === 'valve') {this.valveExtras(hub, child, name, o);}
     if (hub.hasLogs && ['button', 'motion', 'contact', 'leak', 'presence'].includes(kind)) {this.watchHub(hub).watch(child.device_id, kind);}
+  }
+
+  /** Child lock and boost of a radiator valve. */
+  valveExtras(hub, child, name, o) {
+    const id = `${child.device_id}:extras`;
+    if (o.childLock !== true && o.boost !== true) {
+      this.unregister(this.uuid(id), 'is switched off in the settings: removed from HomeKit');
+      return;
+    }
+    const source = valveSwitches(new Relay(hub, child, 'valve'), o);
+    const x = this.extra(id, `${name} Extras`, hub, source, hub.id);
+    if (!x) {return;}
+    x.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
+    x.show(source.list());
+    x.childId = child.device_id;
+    x.updateChild = (c) => x.take(source.states(c));
+    x.updateChild(child);
+    this.handlers.get(child.device_id).extras = x;
+    hub.childHandlers.push(x);
+  }
+
+  /** An infrared remote on an H110: the keys chosen in the settings. */
+  addRemote(hub, child, name, o) {
+    const keys = [].concat(o.keys || []).map(String);
+    if (!keys.length) {
+      this.unregister(this.uuid(child.device_id), 'has no keys ticked in the settings: removed from HomeKit');
+      this.log.info(`${name}: an infrared remote with ${remoteKeys(child).length} keys. Tick the ones you want in the plugin settings (Devices → the hub).`);
+      return;
+    }
+    const source = infraredRemote(hub, child, keys);
+    const x = this.extra(child.device_id, name, hub, source, hub.id);
+    if (!x) {return;}
+    x.setInfo({ model: child.model, serial: child.device_id.slice(0, 32), firmware: '1.0' });
+    x.show(source.list());
+    x.childId = child.device_id;
+    x.updateChild = () => {};
+    hub.childHandlers.push(x);
+  }
+
+  /** The button of a doorbell that belongs to a hub. The call doesn't say which one rang, so there is one for all. */
+  hubDoorbell(hub, child, name) {
+    const id = `${hub.info?.device_id || hub.id}:doorbell`;
+    if (this.handlers.has(id)) {return;}
+    const { Service, Characteristic, Categories } = this.api.hap;
+    const bell = new BaseAccessory(this, this.accessoryFor(id, name, Categories.PROGRAMMABLE_SWITCH, hub.id), hub);
+    bell.setInfo({ model: child.model, serial: child.mac || id.slice(0, 32), firmware: hub.info?.fw_ver });
+    const press = bell.service(Service.StatelessProgrammableSwitch, name).getCharacteristic(Characteristic.ProgrammableSwitchEvent);
+    press.setProps({ validValues: [Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS] });
+    this.handlers.set(id, bell);
+    this.rings.add(id, () => hub.ip, () => {
+      this.log.info(`${name}: somebody is at the door`);
+      press.sendEventNotification(Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS);
+    });
   }
 
   /** The hub's event watcher (buttons and motion), started when the first of them shows up. */
@@ -700,6 +866,10 @@ class TapoHubPlatform {
         if (h) {
           h.setReachable(c.status !== 'offline');
           h.updateChild(c);
+          if (h.extras) {
+            h.extras.setReachable(c.status !== 'offline');
+            h.extras.updateChild(c);
+          }
         }
       }
       if (children.complete) { // taken off the hub in the Tapo app
