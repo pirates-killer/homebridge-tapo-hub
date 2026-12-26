@@ -12,7 +12,7 @@ const ME = { email: 'me@example.com', password: 'pw' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
-  const plug = await new TapoSim({ ...ME, nickname: 'Milk Warmer' }).start();
+  const plug = await new TapoSim({ ...ME, nickname: 'Milk Warmer', settings: { led: { led_rule: 'always', night_mode: {} } } }).start();
   const lamp = await new TapoSim({ ...ME, kind: 'bulb', nickname: 'Lamp' }).start();
   // a strip: one socket with a meter, one without; and an S112 that later becomes a shutter
   const strip = await new TapoSim({ ...ME, model: 'P304M', nickname: 'Strip', relays: [{ category: 'plug.powerstrip.sub-plug', nickname: 'Heater', watts: 900, today: 100, month: 2000 }, { category: 'plug.powerstrip.sub-plug', nickname: 'No Meter' }] }).start();
@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     platforms: [{
       platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 3600, pollSeconds: 1,
       _testDevices: [rec(plug), rec(lamp), rec(strip), rec(s112), rec(relay), rec(wall), rec(vac)],
-      devices: [{ id: plug.state.device_id, matter: true }, { id: vac.state.device_id, matter: true }, { id: relay.state.device_id, matter: true }, { id: wall.state.device_id, matter: true }, ...[...strip.relays, s112.relays[0]].map((r) => ({ id: r.device_id, matter: true }))],
+      devices: [{ id: plug.state.device_id, matter: true, led: true }, { id: vac.state.device_id, matter: true }, { id: relay.state.device_id, matter: true }, { id: wall.state.device_id, matter: true }, ...[...strip.relays, s112.relays[0]].map((r) => ({ id: r.device_id, matter: true }))],
     }],
   };
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config));
@@ -48,6 +48,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 60 && !/through Matter/.test(log); i++) {await sleep(500);}
     assert.match(log, /Milk Warmer: in Apple Home through Matter/);
     assert.match(log, /Lamp/);
+    for (let i = 0; i < 20 && !/Added "Status Lights"/.test(log); i++) {await sleep(250);}
+    assert.match(log, /Added "Status Lights" to HomeKit/, 'the small light of a plug in Matter: in the one switch for all');
+    assert.doesNotMatch(log, /Creating \d+ child endpoint|Added "Milk Warmer/, 'the plug itself is a plain one');
     for (let i = 0; i < 40 && !(/Hall Light: in Apple Home through Matter/.test(log) && /Added "No Meter"/.test(log)); i++) {await sleep(250);}
     assert.match(log, /Boiler: in Apple Home through Matter/);
     assert.match(log, /Added "Wall Switch" to HomeKit/, 'no meter: stays in HomeKit');

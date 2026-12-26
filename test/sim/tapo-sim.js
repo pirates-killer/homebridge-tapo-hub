@@ -318,7 +318,7 @@ class TapoSim {
       // settings, in the shapes of recorded devices; `settings` holds what this one has
       case 'get_led_info': return this.settings.led ? { error_code: 0, result: this.settings.led } : { error_code: -1002 };
       case 'set_led_info':
-        if (!params.night_mode) {return { error_code: -1008 };} // it wants all of it back
+        if (!params.night_mode || this.settings.led.broken) {return { error_code: -1008 };} // it wants all of it back
         this.settings.led = params;
         return { error_code: 0 };
       case 'get_dynamic_light_effect_rules': return this.settings.rules ? { error_code: 0, result: { enable: false, max_count: 2, rule_list: this.settings.rules, start_index: 0, sum: 2 } } : { error_code: -1002 };

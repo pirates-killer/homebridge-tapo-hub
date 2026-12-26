@@ -54,7 +54,7 @@ devices report themselves.
 
 | Option | For | |
 |---|---|---|
-| `led` | plugs, switches, hubs | `true`: the status light as a switch |
+| `led` | plugs, switches, hubs | `true`: its small light belongs to the *Status Lights* switch |
 | `effects` | Tapo bulbs and light strips | `true`: light effects as switches |
 | `childLock`, `boost` | radiator valves | `true`: a switch for each |
 | `emptyBin`, `findMe` | robot vacuums | `true`: a switch for each |

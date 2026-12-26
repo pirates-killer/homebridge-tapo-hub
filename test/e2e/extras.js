@@ -21,7 +21,7 @@ run('EXTRAS E2E', async (t) => {
   const vac = await new TapoSim({ ...ME, nickname: 'Robot', model: 'RV30', type: 'SMART.TAPOROBOVAC', meter: false, vac: { status: 6, battery: 100 } }).start();
   const opener = await new TapoSim({ ...ME, nickname: 'Garage Door', model: 'S110E', type: 'SMART.TAPOSWITCH', meter: false }).start();
   Object.assign(opener.state, { is_pulse_mode: 1, wire_mode: 1, pulse_time: 500 });
-  const hub = await new TapoSim({ ...ME, kind: 'hub', model: 'H110', nickname: 'Hub', children: [
+  const hub = await new TapoSim({ ...ME, kind: 'hub', model: 'H110', nickname: 'Hub', settings: { led: { ...LED, led_rule: 'always' } }, children: [
     { model: 'T110', category: 'subg.trigger.contact-sensor', nickname: 'Door Sensor', open: false },
     { model: 'KE110', category: 'subg.trv', nickname: 'Radiator', current_temp: 19, target_temp: 21, min_control_temp: 5, max_control_temp: 30, temp_unit: 'celsius', trv_states: [], frost_protection_on: false, child_protection: false, default_boost_time: 1800 },
     { model: 'TV', category: 'ir.remote', type: 'SMART.TAPOREMOTE', nickname: 'Living Room TV', key_list: KEYS },
@@ -32,30 +32,40 @@ run('EXTRAS E2E', async (t) => {
   const hb = t.hb = await startHomebridge({
     accounts: [ME], pollSeconds: 1, _testTravelMs: 2500, _testDevices: [plug, old, bulb, strip, vac, opener, hub].map(record),
     devices: [
-      { id: id(plug), led: true }, { id: id(old), led: true }, { id: id(bulb), effects: true }, { id: id(strip), effects: true }, { id: id(vac), emptyBin: true, findMe: true },
+      { id: id(hub), led: true }, { id: id(plug), led: true }, { id: id(old), led: true }, { id: id(bulb), effects: true }, { id: id(strip), effects: true }, { id: id(vac), emptyBin: true, findMe: true },
       { id: id(opener), garage: kid(0) }, { id: kid(1), childLock: true, boost: true }, { id: kid(2), keys: ['POWER', 'm8B637k'] },
     ],
   });
-  await until('all of it', async () => (await hb.accessories()).size >= 10, 15_000);
+  await until('all of it', async () => (await hb.accessories()).size >= 11, 15_000);
   await sleep(1500);
   const names = [...(await hb.accessories()).keys()].slice(1).sort();
-  assert.deepEqual(names, ['Door Sensor', 'Garage Door', 'Heater', 'Lamp', 'Living Room TV', 'Old Plug', 'Radiator', 'Robot', 'Strip']);
+  assert.deepEqual(names, ['Door Sensor', 'Garage Door', 'Heater', 'Lamp', 'Living Room TV', 'Old Plug', 'Radiator', 'Robot', 'Status Lights', 'Strip']);
   assert.match(hb.log, /Air Con: an infrared remote with 3 keys\. Tick the ones you want/);
   assert.match(hb.log, /Old Plug.*not something the P100 can do/);
-  assert.ok(!(await hb.accessories()).get('Old Plug').has('Switch'), 'taken out again');
   // inside the device, which stays the main thing of its tile
-  for (const [n, main, count] of [['Heater', 'Outlet', 1], ['Lamp', 'Lightbulb', 2], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
+  for (const [n, main, count] of [['Heater', 'Outlet', 0], ['Old Plug', 'Outlet', 0], ['Lamp', 'Lightbulb', 2], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
     const { services } = (await hb.accessories()).get(n);
     assert.ok(services.some((x) => x.type === main), n);
     assert.equal(services.filter((x) => x.type === 'Switch').length, count, n);
   }
 
-  // status light: its night mode comes back
-  assert.equal(await hb.get('Heater', 'Switch', 'On'), 1);
-  assert.equal(await hb.set('Heater', 'Switch', { On: false }), 'ok');
-  assert.deepEqual(plug.settings.led, { ...LED, led_rule: 'never' });
-  assert.equal(await hb.set('Heater', 'Switch', { On: true }), 'ok');
-  assert.deepEqual(plug.settings.led, LED);
+  // status lights: one switch for the plug and the hub, and the night mode of the plug comes back
+  const lights = (On) => hb.set('Status Lights', 'Switch', { On });
+  assert.equal(await hb.get('Status Lights', 'Switch', 'On'), 1);
+  assert.equal(await lights(false), 'ok');
+  assert.deepEqual([plug.settings.led, hub.settings.led.led_rule], [{ ...LED, led_rule: 'never' }, 'never']);
+  assert.equal(await hb.get('Status Lights', 'Switch', 'On'), 0);
+  assert.equal(await lights(true), 'ok');
+  assert.deepEqual([plug.settings.led, hub.settings.led.led_rule], [LED, 'always']);
+  assert.equal(await hb.get('Heater', 'Outlet', 'On'), Number(plug.state.device_on), 'the plug itself did not move');
+  // one that refuses is named in the log; the others still switch
+  const { led } = hub.settings;
+  hub.settings.led = { ...led, broken: true };
+  assert.equal(await lights(false), 'ok');
+  assert.equal(plug.settings.led.led_rule, 'never');
+  assert.match(hb.log, /Status Lights: could not switch off: Hub/);
+  hub.settings.led = led;
+  assert.equal(await lights(true), 'ok');
 
   // effects
   const switches = async (n) => (await hb.accessories()).get(n).services.filter((x) => x.type === 'Switch').map((x) => ({ name: x.chars.ConfiguredName?.value, iid: x.chars.On.iid }));

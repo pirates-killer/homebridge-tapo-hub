@@ -181,7 +181,7 @@
   /** Optional switches: [setting, label, what it does]. The page shows those the device can have (`can`, from the server). */
   const EXTRAS = [
     ['matter', 'As a vacuum in Apple Home', 'Through Matter, instead of a switch: start, pause, back to the dock. Matter has to be on for this bridge (see Power in Apple Home), and the vacuum is added once with a code of its own, from the Homebridge log.'],
-    ['led', 'Status light as a switch', 'Switches the small light on the device itself.'],
+    ['led', 'Part of the Status Lights switch', 'One switch in Home for the small lights on all devices where this is ticked.'],
     ['effects', 'Light effects as switches', 'Bulbs: their two effects. Light strips: the effect last chosen in the Tapo app.'],
     ['childLock', 'Child lock as a switch', 'Locks the buttons on the valve.'],
     ['boost', 'Boost as a switch', 'Heats for a while, then goes back by itself.'],

@@ -32,16 +32,12 @@ It keeps trying, and the tile works again as soon as the device answers.
 
 In the plugin settings, *Devices* → click the device. All of these are off until you tick them; a device only offers what it has.
 
-The switches are **inside the device**, not tiles of their own: open the device in the Home app to see them. To have them as tiles,
-open its settings there and choose *Show as Separate Tiles*. Hubs and power strips have no tile themselves, so theirs is one of its
-own; so are the switches of a camera.
-
-?> **A plug that is in Home through Matter** (power in Apple Home): Home shows its status light with the name of the plug, because it
-doesn't show the names inside a Matter device. Rename it once in the Home app, in the settings of the plug.
+The switches of a light, radiator valve or vacuum are **inside the device**: open it in the Home app to see them. To have them as tiles,
+open its settings there and choose *Show as Separate Tiles*. The switches of a camera are tiles of their own.
 
 | Option | For | In Apple Home |
 |---|---|---|
-| Status light | Plugs, switches, hubs | A switch for the small light on the device |
+| Status Lights | Plugs, switches, hubs | **One** switch for the small lights on all devices you ticked, for a *Good Night* scene for example. On when any of them is on. A night mode set in the Tapo app comes back when you switch them on. |
 | Light effects | L530, L535, L630 … | A switch for each of the bulb's two effects |
 | | L900, L920, L930 | One switch: the effect last chosen in the Tapo app |
 | Child lock, boost | KE100, KE110 (boost) | Switches |

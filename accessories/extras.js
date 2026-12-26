@@ -1,5 +1,5 @@
 'use strict';
-// Settings of a device from the Tapo app as switches, only for devices where they were ticked: status light, light effects,
+// Settings of a device from the Tapo app as switches, only for devices where they were ticked: light effects,
 // a valve's child lock and boost, a vacuum's "empty the bin" and "where are you"; and the keys of infrared remotes (H110).
 
 const { BaseAccessory } = require('./base');
@@ -76,18 +76,16 @@ class SwitchesAccessory extends BaseAccessory {
   }
 }
 
-/** The status light of a plug, switch or hub. "Night mode" counts as on, and comes back when it was set before. */
+/** The status light of a plug, switch or hub, for accessories/status-lights.js. "Night mode" counts as on, and comes back when it was set before. */
 function statusLight(device) {
   if (isKasa(device.rec)) {
     return {
-      list: () => [{ id: 'led', name: 'Status Light' }],
       read: (info) => ({ led: !info.raw?.led_off }),
       set: async (_, on) => {await device.command({ system: { set_led_off: { off: on ? 0 : 1 } } });},
     };
   }
   if (device.hasLogs === false) { // H200, H500: like a camera
     return {
-      list: () => [{ id: 'led', name: 'Status Light' }],
       read: async () => ({ led: (await device.request('getLedStatus', { led: { name: ['config'] } })).led?.config?.enabled === 'on' }),
       set: async (_, on) => {await device.request('setLedStatus', { led: { config: { enabled: on ? 'on' : 'off' } } });},
     };
@@ -100,7 +98,6 @@ function statusLight(device) {
     return last;
   };
   return {
-    list: () => [{ id: 'led', name: 'Status Light' }],
     read: async () => ({ led: (await get()).led_rule !== 'never' }),
     set: async (_, on) => {await device.request('set_led_info', { ...(last || await get()), led_rule: on ? rule : 'never' });},
   };

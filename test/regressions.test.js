@@ -235,7 +235,7 @@ test('a Kasa plug with new firmware keeps its place in Matter', async () => {
 });
 
 test('stopped while it was still looking for devices: nothing is started after that', async () => {
-  const p = platform({ config: {}, devices: new Map(), loadCache: () => [], startFastLane() {}, removeHidden: () => assert.fail('went on') });
+  const p = platform({ config: {}, devices: new Map(), loadCache: () => [], statusLights: { start() {} }, startFastLane() {}, removeHidden: () => assert.fail('went on') });
   p.discoverNow = async () => {p.stopped = true;};
   await p.start();
   assert.deepEqual([p.discoveryTimer, p.energyTimer, p.cameras], [undefined, undefined, undefined]);

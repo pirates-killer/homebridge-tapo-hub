@@ -83,7 +83,7 @@
               "default": false
             },
             "led": {
-              "title": "Status light as a switch",
+              "title": "Part of the Status Lights switch",
               "type": "boolean",
               "default": false
             },
