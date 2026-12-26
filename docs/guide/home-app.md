@@ -36,6 +36,9 @@ The switches are **inside the device**, not tiles of their own: open the device 
 open its settings there and choose *Show as Separate Tiles*. Hubs and power strips have no tile themselves, so theirs is one of its
 own; so are the switches of a camera.
 
+?> **A plug that is in Home through Matter** (power in Apple Home): Home shows its status light with the name of the plug, because it
+doesn't show the names inside a Matter device. Rename it once in the Home app, in the settings of the plug.
+
 | Option | For | In Apple Home |
 |---|---|---|
 | Status light | Plugs, switches, hubs | A switch for the small light on the device |
