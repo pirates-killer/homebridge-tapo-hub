@@ -16,6 +16,7 @@ const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
 const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
 const { Relay, relayKind, usedRelays, relayNames, mayHaveRelays } = require('../lib/relays');
 const { installCommand } = require('../lib/camera/ffmpeg-fix');
+const { remoteKeys } = require('../accessories/extras');
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -208,6 +209,20 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     this.watcher = null;
   }
 
+  /** Which of the optional switches this device can have (platform.js, setupExtras). */
+  async extrasOf(dev, kind, info) {
+    const can = [];
+    if (kind === 'kasa-plug' && info.raw?.led_off !== undefined) {can.push('led');}
+    if (['plug', 'switch', 'hub'].includes(kind)) {
+      const led = dev.hasLogs === false ? dev.request('getLedStatus', { led: { name: ['config'] } }) : dev.request('get_led_info');
+      if (await led.then(() => true, () => false)) {can.push('led');}
+    }
+    if (kind === 'bulb' && (info.lighting_effect || info.dynamic_light_effect_enable !== undefined)) {can.push('effects');}
+    if (kind === 'vacuum') {can.push('matter', 'emptyBin', 'findMe');}
+    if (kind === 'switch' && Number(info.is_pulse_mode) === 1) {can.push('garage');}
+    return can;
+  }
+
   async describe(rec, accounts, olderLogin = false) {
     const kind = kindOf(rec);
     const ownerAccount = accounts[ownerIndex(rec, accounts)];
@@ -249,12 +264,16 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
       // a single relay with a meter (S110E) can show its power in Apple Home like a plug
       if (['plug', 'switch', 'kasa-plug'].includes(kind) && typeof info.brightness === 'number') {d.kind = 'dimmer';}
       if (['switch', 'kasa-plug'].includes(d.kind) && !d.relays) {d.energy = await dev.getEnergy().then((e) => e.watts !== null || e.todayWh !== null, () => false);}
+      d.can = await this.extrasOf(dev, kind, info);
       if (kind === 'hub') {
         this.devices.set(rec.id, dev);
         d.children = (await dev.getChildren()).map((c) => ({
           id: c.device_id, model: c.model, name: c.nickname || c.model,
           kind: !dev.hasLogs && kindOf(c) === 'button' ? 'button-h100' : kindOf({ model: c.model, category: c.category, type: c.type }), lowBattery: Boolean(c.at_low_battery), online: c.status !== 'offline',
+          ...(kindOf(c) === 'valve' ? { can: ['childLock', ...(c.default_boost_time === undefined ? [] : ['boost'])] } : {}),
+          ...(kindOf(c) === 'remote' ? { keys: remoteKeys(c), online: true } : {}),
         }));
+        if (d.children.some((c) => c.kind === 'camera' && /^T?D\d/i.test(c.model || ''))) {d.can.push('doorbell');}
       }
     } catch (err) {
       const why = unsupportedReason(rec, dev);

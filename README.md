@@ -71,7 +71,7 @@ says for each one whether it is *tested*, *checked* against recordings of a real
 
 **TP-Link's new login (TPAP) works.** Newer firmware uses it while *Tapo app → Me → Third-Party Services → Third-Party Compatibility* is
 off. Tapo Hub signs in either way and follows by itself when you change the switch. It is tested on a P110, L510E, L530E and H100. Only the
-H200 and H500 hubs and the privacy switch of cameras still need Third-Party Compatibility on.
+The switches of cameras (privacy, lamp …) need Third-Party Compatibility on.
 
 ## Switching from homebridge-kasa-python
 

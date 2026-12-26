@@ -60,7 +60,7 @@
   function setOption(id, key, on) {
     let o = override(id);
     if (!o) {o = { id }; cfg.devices.push(o);}
-    if (on) {o[key] = true;} else {delete o[key];}
+    if (on) {o[key] = on;} else {delete o[key];}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
   }
@@ -164,8 +164,8 @@
     unsupported: (d) => badge(d.olderLogin ? 'needs your OK' : 'not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', lock: 'Door lock (shows its state)', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
-  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'light', 'fan', 'plug', 'switch', 'blind'];
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', remote: 'Infrared remote', lock: 'Door lock (shows its state)', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'remote', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, name, disabled) {
     return h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${name} in Home`, checked: !disabled && !override(id)?.hidden, disabled, onchange: (e) => setHidden(id, !e.target.checked) }));
@@ -178,10 +178,47 @@
     return energyPlugs().some((x) => x.id === d.id) && goTo('Power in Apple Home', `power:${d.id}`, 'th-mp-card');
   }
 
+  /** Optional switches: [setting, label, what it does]. The page shows those the device can have (`can`, from the server). */
+  const EXTRAS = [
+    ['matter', 'As a vacuum in Apple Home', 'Through Matter, instead of a switch: start, pause, back to the dock. Matter has to be on for this bridge (see Power in Apple Home), and the vacuum is added once with a code of its own, from the Homebridge log.'],
+    ['led', 'Status light as a switch', 'Switches the small light on the device itself.'],
+    ['effects', 'Light effects as switches', 'Bulbs: their two effects. Light strips: the effect last chosen in the Tapo app.'],
+    ['childLock', 'Child lock as a switch', 'Locks the buttons on the valve.'],
+    ['boost', 'Boost as a switch', 'Heats for a while, then goes back by itself.'],
+    ['emptyBin', 'Empty the bin as a switch', 'For vacuums whose base empties them.'],
+    ['findMe', '"Where are you" as a switch', 'The vacuum says something, so you can find it.'],
+    ['doorbell', 'Doorbell button in Home', 'A button that is pressed when the doorbell on this hub rings, for automations. No picture.'],
+  ];
+
+  const extraOptions = (d) => (d.can || []).flatMap((key) => EXTRAS.filter((x) => x[0] === key))
+    .map(([key, label, hint]) => option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint));
+
+  /** An S110E that presses the button of a garage door: which door sensor says whether the door is open? */
+  function garageOption(d) {
+    if (!(d.can || []).includes('garage')) {return null;}
+    const sensors = found.devices.flatMap((x) => (x.kind === 'hub' ? x.children.filter((c) => c.kind === 'contact') : []));
+    const now = override(d.id)?.garage || '';
+    return h('label', { class: 'th-opt' }, h('span', {}, 'Garage door with the sensor ',
+      h('select', { class: 'form-control', 'aria-label': 'Door sensor', onchange: (e) => setOption(d.id, 'garage', e.target.value || false) },
+        h('option', { value: '', selected: !now }, 'none: a switch'), sensors.map((c) => h('option', { value: c.id, selected: c.id === now }, c.name))),
+      h('span', { class: 'th-muted' }, sensors.length ? 'Shown as a garage door in Home. It only moves when the sensor says where the door is.' : 'Needs a door sensor (T110) on a hub, at the garage door.')));
+  }
+
+  /** The keys of an infrared remote (H110). */
+  function keyOptions(c) {
+    if (!c.keys || !c.keys.length) {return null;}
+    const chosen = () => override(c.id)?.keys || [];
+    return h('details', { class: 'th-keys' }, h('summary', {}, `Keys in Home (${chosen().length} of ${c.keys.length})`),
+      c.keys.map((k) => h('label', { class: 'th-key' }, h('input', { type: 'checkbox', checked: chosen().includes(k.id), onchange: (e) => {
+        const next = chosen().filter((x) => x !== k.id).concat(e.target.checked ? [k.id] : []);
+        setOption(c.id, 'keys', next.length ? next : false);
+      } }), ` ${k.name}`)));
+  }
+
   function childRow(d, c) {
     const known = CHILD_OK.includes(c.kind);
     return h('div', { class: 'th-child' },
-      h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)]),
+      h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)], extraOptions(c), keyOptions(c)),
       h('div', {}, known ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
       inHome(c.id, c.name, !known || (d.relays && Boolean(override(d.id)?.hidden))));
   }
@@ -212,6 +249,8 @@
           children.map((c) => childRow(d, c)),
           ok && d.kind === 'hub' && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) }), 'Siren as a switch in Home',
             'Adds a switch that sounds the siren of this hub. It is loud.'),
+          ok && extraOptions(d),
+          ok && garageOption(d),
           h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, d.ip)), h('span', {}, 'Account ', h('b', {}, account)), (ok || d.kind === 'camera') && settingsOf(d)),
         ],
       }).root);
@@ -454,7 +493,13 @@
     ['motion', 'Motion', true, 'A motion sensor in Home, for notifications and automations.'],
     ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
     ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
+    // these need the TP-Link account that owns the camera, not only its Camera Account
     ['privacy', 'Privacy switch', false, 'A switch in Home that covers the lens (Privacy Mode in the Tapo app).'],
+    ['light', 'Lamp', false, 'The floodlight or spotlight of the camera as a light in Home.'],
+    ['siren', 'Siren switch', false, 'Sounds the alarm of the camera. It is loud.'],
+    ['tracking', 'Tracking switch', false, 'The camera turns after people (Auto Tracking in the Tapo app).'],
+    ['positions', 'Saved positions', false, 'A switch for each position saved in the Tapo app: the camera turns there.'],
+    ['homeSettings', 'Status light and night vision', false, 'In the settings of the camera in the Home app. Needs Recording.'],
   ];
 
   function cameraBox(c) {
@@ -490,6 +535,7 @@
             field('Picture quality', stream, true)),
           h('div', { class: 'th-opts' }, CAM_OPTIONS.map(([key, label, def, hint]) => option(
             h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, hint))),
+          h('div', { class: 'th-muted' }, 'Privacy, lamp, siren, tracking, positions and night vision need the TP-Link account that ', h('b', {}, 'owns'), ' the camera (step 1), with Third-Party Compatibility on in the Tapo app of that account. What a camera doesn\'t have, the log says.'),
           running && running.recording === 'off' && h('div', { class: 'th-why' }, 'Recording is off in the Home app: camera → Recording Options. Option missing there? Restart the iPhone.'),
           acc && h('div', { style: 'margin-top:.5rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, picture, c.ip, acc) }, 'Show picture'), picture),
         ],

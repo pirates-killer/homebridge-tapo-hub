@@ -201,3 +201,40 @@ test('wantsMatter: per plug, or all plugs with a per-plug opt-out', () => {
   assert.equal(p.wantsMatter('x'), false);
   assert.equal(p.wantsMatter('on'), true);
 });
+
+test('vacuum over Matter: its states, and what each button of Apple Home sends', async () => {
+  const { MatterVacuum, operationalState, runMode, IDLE, CLEANING, OP } = require('../accessories/matter-vacuum');
+  // standby, cleaning, mapping, on its way home, charging, charged, paused, asleep, looked after in its base
+  assert.deepEqual([0, 1, 2, 4, 5, 6, 7, 8, 15].map(operationalState), [OP.stopped, OP.running, OP.running, OP.seekingDock, OP.charging, OP.docked, OP.paused, OP.stopped, OP.docked]);
+  assert.deepEqual([1, 7, 4, 6].map(runMode), [CLEANING, CLEANING, IDLE, IDLE], 'a pause is still a cleaning');
+  const sent = [], did = [];
+  let acc;
+  const api = { matter: {
+    uuid: { generate: (s) => s }, deviceTypes: { RoboticVacuumCleaner: 'RVC' },
+    registerPlatformAccessories: async (_p, _n, [a]) => {acc = a;}, updateAccessoryState: async (_id, cluster, attrs) => {sent.push([cluster, attrs]);},
+  } };
+  const vacuum = { device: { id: 'v' }, state: { status: 6, battery: 100 }, run: async (on) => {did.push(on ? 'clean' : 'dock'); vacuum.state.status = on ? 1 : 4;}, pause: async () => {did.push('pause'); vacuum.state.status = 7;} };
+  const mv = new MatterVacuum({ api, log: { debug() {} } }, vacuum, { name: 'Robot', hkId: 'X', model: 'RV30' });
+  await mv.register();
+  assert.equal(acc.clusters.rvcOperationalState.operationalState, OP.docked);
+  assert.deepEqual(acc.clusters.powerSource, { batPercentRemaining: 200, batChargeLevel: 0, batChargeState: 2 });
+  await acc.handlers.rvcRunMode.changeToMode({ newMode: CLEANING });
+  await acc.handlers.rvcOperationalState.pause();
+  await acc.handlers.rvcOperationalState.resume();
+  await acc.handlers.rvcRunMode.changeToMode({ newMode: IDLE });
+  await acc.handlers.rvcOperationalState.goHome();
+  assert.deepEqual(did, ['clean', 'pause', 'clean', 'dock', 'dock']);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(sent.filter(([c]) => c === 'rvcOperationalState').map(([, a]) => a.operationalState), [OP.running, OP.paused, OP.running, OP.seekingDock]);
+});
+
+test('why a plug switched itself off: once per reason, again after it was over', () => {
+  const { newReasons } = require('../lib/protection');
+  const seen = new Set();
+  assert.deepEqual(newReasons({ overheat_status: 'normal', power_protection_status: 'normal' }, seen), []);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated' }, seen), ['it is too hot']);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated' }, seen), []);
+  assert.deepEqual(newReasons({ overheat_status: 'cool_down' }, seen), ['it is cooling down']);
+  newReasons({ overheat_status: 'normal' }, seen);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated', charging_status: 'finished' }, seen), ['it is too hot', 'charging has finished']);
+});

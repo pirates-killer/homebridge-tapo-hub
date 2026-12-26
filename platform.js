@@ -538,7 +538,7 @@ class TapoHubPlatform {
       return;
     }
     if (o.garage) {this.log.warn(`${name} can't be a garage door: that takes an S110E in pulse mode (Tapo app → device settings).`);}
-    this.unregister(this.uuid(garageId), 'is no garage door any more: removed from HomeKit');
+    if (dev.kind === 'switch') {this.unregister(this.uuid(garageId), 'is no garage door any more: removed from HomeKit');}
     const dimmer = ['plug', 'switch', 'kasa-plug'].includes(dev.kind) && typeof info.brightness === 'number' && this.dimmerAsLight(dev, hkId, name);
     // switches and Kasa plugs only when they have a meter: the power readings are all it gains there
     if (!dimmer && (dev.kind === 'plug' || (['switch', 'kasa-plug'].includes(dev.kind) && await this.hasMeter(dev))) && this.wantsMatter(dev.id)) {

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.0-beta.2 (not released yet)
+Every setting in the Tapo app was compared with what Tapo Hub does; this is what was worth adding. **Nobody has tried the new parts on a real
+device yet**, except where it says so: they follow the Tapo app and other projects, and were tested with simulated devices.
+
+Fixed:
+- **H200 and H500 were never found**: like cameras, they only answer a longer search packet (seen on a real C200, whose answer Tapo Hub now reads).
+- **Doors, leaks and presence** (T110, T300 …) on an H100 come from the hub's event log: a door that was open for only a moment is no longer missed.
+- **Newer cameras**: pets, vehicles, crossed lines and packages count as motion. A covered camera is shown as tampered with.
+- Motion with several detectors ends when the last one is quiet, not the first.
+
+New, all of it off until you tick it:
+- **Cameras**: lamp, siren, tracking and saved positions as switches; status light and night vision in the camera's settings in the Home app. They need
+  the TP-Link account that owns the camera.
+- **TP-Link's new login (TPAP) for cameras, H200 and H500**, with the three password forms that other projects have seen. The account is chosen by the
+  owner the camera names, so a wrong one is never tried.
+- **Doorbells**: the button of a wired doorbell rings in Home; the one on a hub is a button for automations.
+- **H110**: its sensors like on an H100, and the keys of its infrared remotes as switches.
+- **Robot vacuums as vacuums** in Apple Home, through Matter; emptying the bin and "where are you" as switches.
+- **S110E as a garage door**, together with a door sensor. It is never moved without knowing where the door is.
+- **Status light** of plugs, switches and hubs, **light effects**, and a radiator valve's **child lock** and **boost** as switches.
+- **Presence sensors** also show how light it is.
+- The log says why a plug switched itself off (too hot, too much power, charging finished), and when a radiator valve notices an open window.
+
 ## 1.0.0-beta.1 (2026-12-25)
 The first public beta of 1.0.0. Nearly every Tapo and Kasa device that can be used on the home network. **Most of it was not tested on a real device at home**: the
 [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each one whether it is tested, checked

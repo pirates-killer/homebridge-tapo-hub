@@ -8,7 +8,7 @@
 - The **e-mail and password of your Tapo account** (the account in the Tapo app). Devices shared with
   you by someone else need *their* account as well: see [shared devices](guide/accounts.md).
 - **Third-Party Compatibility** in the Tapo app (**Me → Third-Party Services**) can be **on or off**: Tapo Hub knows both the login that
-  goes with it and TP-Link's new one. Only the H200 and H500 hubs and the privacy switch of cameras need it **on**.
+  goes with it and TP-Link's new one. Only the switches of cameras (privacy, lamp …) need it **on**; an H200 or H500 may, too.
 - For buttons: a **Tapo H100 hub**. Sensors, battery switches and radiator valves also work on an H200 or H500.
 - For cameras: **ffmpeg** (included in the Homebridge Raspberry Pi and Docker images) and a
   **Camera Account** made by the camera's owner in the Tapo app; HomeKit Secure Video also needs a

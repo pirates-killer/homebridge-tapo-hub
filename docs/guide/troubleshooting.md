@@ -19,7 +19,7 @@ within a few minutes, without a restart. If a device stays refused:
 2. Give it a few minutes.
 3. Still nothing? Unplug the device for a moment, and look for a firmware update in the Tapo app.
 
-H200 and H500 hubs and the privacy switch of cameras only work while it is **on**. The switch counts for your whole account, and other
+The switches of cameras (privacy, lamp …) only work while it is **on** in the app of the camera's owner: with it off, cameras refuse the account's password. The switch counts for your whole account, and other
 programs that use your devices may need it on too.
 
 **"login refused", or "owner's account missing" although the device is mine and the password is right.**

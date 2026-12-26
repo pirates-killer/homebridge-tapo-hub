@@ -34,20 +34,22 @@ function qrRows(text) {
 // Demo data: example addresses and the Matter spec's example payload, nothing real.
 const DEVICES = [
   { id: 'l1', name: 'Desk Light', model: 'L510', kind: 'bulb', status: 'ok', ip: '127.0.0.5', account: 'me@example.com', family: 'tapo' },
-  { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
+  { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', can: ['led'], status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
   { id: 'p2', name: 'Washing Machine', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.7', account: 'me@example.com', family: 'tapo' },
   { id: 'p3', name: 'Desk Plug', model: 'P115', kind: 'plug', status: 'ok', ip: '127.0.0.8', account: 'partner@example.com', family: 'tapo' },
-  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
-  { id: 'h1', name: 'Hub', model: 'H100', kind: 'hub', status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
+  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', can: ['effects'], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
+  { id: 'h1', name: 'Hub', model: 'H110', kind: 'hub', can: ['led'], status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
     { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
     { id: 'c3', name: 'Hallway Motion', model: 'T100', kind: 'motion', online: true },
     { id: 'c4', name: 'Garden Door', model: 'T110', kind: 'contact', online: true },
     { id: 'c5', name: 'Bathroom Climate', model: 'T315', kind: 'climate', online: true },
-    { id: 'c6', name: 'Radiator', model: 'KE100', kind: 'valve', online: true, lowBattery: true },
+    { id: 'c6', name: 'Radiator', model: 'KE100', kind: 'valve', online: true, lowBattery: true, can: ['childLock'] },
+    { id: 'c7', name: 'Living Room TV', model: 'TV', kind: 'remote', online: true, keys: ['POWER', 'VOL+', 'VOL-', 'MUTE', 'HDMI'].map((k) => ({ id: k, name: k })) },
   ] },
-  { id: 'v1', name: 'Robot', model: 'RV30 Max', kind: 'vacuum', status: 'ok', ip: '127.0.0.21', account: 'me@example.com', family: 'tapo' },
+  { id: 'v1', name: 'Robot', model: 'RV30 Max', kind: 'vacuum', can: ['matter', 'emptyBin', 'findMe'], status: 'ok', ip: '127.0.0.21', account: 'me@example.com', family: 'tapo' },
   { id: 'k1', name: 'Front Lock', model: 'DL110', kind: 'lock', status: 'ok', ip: '127.0.0.22', account: 'me@example.com', family: 'tapo' },
+  { id: 'g1', name: 'Garage', model: 'S110E', kind: 'switch', can: ['garage'], status: 'ok', ip: '127.0.0.23', account: 'me@example.com', family: 'tapo' },
   { id: 's1', name: 'Hall Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.11', account: 'me@example.com', family: 'tapo', relays: true, children: [
     { id: 's11', name: 'Hall Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
     { id: 's12', name: 'Porch Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
@@ -59,7 +61,7 @@ const DEVICES = [
 const CONFIG = {
   platform: 'TapoHub', name: 'Tapo Hub',
   accounts: [{ name: 'Me', email: 'me@example.com', password: 'x' }, { name: 'Partner', email: 'partner@example.com', password: 'x' }],
-  devices: [{ id: 'p3', matter: false }],
+  devices: [{ id: 'p3', matter: false }, { id: 'c7', keys: ['POWER', 'MUTE'] }, { id: 'g1', garage: 'c4' }],
   matterAllPlugs: true,
   matterFastLane: { enabled: true },
   buttons: [{ id: 'c2', turnButtons: true, rotate: { mode: 'level', step: 10, targets: [{ type: 'tapo', id: 'l1' }] } }],
@@ -103,7 +105,7 @@ const TROUBLE = [
   DEVICES[1],
   { id: 't1', name: 'Garden Plug', model: 'P115', kind: 'plug', status: 'login', error: WRONG_LOGIN, ip: '127.0.0.11', account: 'me@example.com', family: 'tapo' },
   { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', olderLogin: true, error: unsupportedReason({ protocol: 'aes', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
-  { id: 't3', name: null, model: 'H200', kind: 'hub', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', https: true, family: 'tapo', model: 'H200', type: 'SMART.TAPOHUB' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
+  { id: 't3', name: null, model: 'DL100', kind: 'lock', status: 'unsupported', error: unsupportedReason({ protocol: 'dlklap', family: 'tapo', model: 'DL100', type: 'SMART.TAPOLOCK' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
 ];
 
 // open: names of device boxes to open
