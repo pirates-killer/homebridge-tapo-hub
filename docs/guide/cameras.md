@@ -18,7 +18,7 @@ partner's account), ask them to make the Camera Account and tell you the user na
 
 Homebridge UI → Tapo Hub → **6. Cameras**:
 
-1. Enter the Camera Account user name and password, press **Add Camera Account**.
+1. Enter the Camera Account user name and password, press **Add Camera Account** (in the <span class="badge beta">beta 1.0.0</span>, **Add a Camera Account** shows the fields).
    Several cameras with different Camera Accounts? Add each one; every camera is matched to the
    account it accepts.
 2. Press **Find cameras**. Every camera gets its own box; yours says *ready*. Click it to see its settings.
@@ -27,6 +27,7 @@ Homebridge UI → Tapo Hub → **6. Cameras**:
    - **Motion**: a motion sensor from the camera's own motion detection. Apple Home uses it for camera
      notifications ("Nursery Cam detected motion") and automations.
    - **Sound**: the camera's microphone in live view.
+   - **Privacy Mode, floodlight, Siren, Auto Tracking, Viewpoints, Status LED, Night Vision** *(off by default)*: [see below](#more-switches).
    - **Recording**: HomeKit Secure Video, once it is on in the Home app too.
    - **Picture quality**: *automatic* uses the camera's HD stream (1080p) for full-screen views (720p and up) and the
      SD stream (720p) only for small tiles (the SD stream of a C200 runs at about 17 frames a second); *always SD* saves data on slow Wi-Fi.
@@ -81,10 +82,39 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 - Recording can be switched off per camera in the plugin settings (*Recording*); then the camera has
   live view and motion only.
 
+## More switches
+<span class="badge beta">beta 1.0.0</span>
+
+Tick them per camera in the settings. A camera only gets what it has; the log says what it lacks.
+
+| Option | In Apple Home |
+|---|---|
+| Privacy Mode | A switch that covers the lens |
+| Floodlight or spotlight | The floodlight or spotlight as a light. The camera switches it off by itself after a while. |
+| Siren | A switch that sounds the alarm. It is loud. |
+| Auto Tracking | A switch: the camera turns to follow what moves |
+| Viewpoints | A button for each viewpoint you tick. The settings page lists them by name once the camera has answered: tick *Viewpoints*, save and restart the bridge |
+| Status LED, Night Vision | Each in the camera's own settings in the Home app; needs *Recording* |
+
+**These need the TP-Link account that owns the camera** in step 1 of the settings: the Camera Account can't do any of this. In the Tapo app of
+that account, *Me → Third-Party Services → Third-Party Compatibility* has to be **on**. With it off, cameras refuse the account's
+password; video and motion go on.
+
+Built from the Tapo app and other projects, tested with simulated cameras. If you try one, please
+[tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
+
+## Doorbells
+<span class="badge beta">beta 1.0.0</span>
+
+A wired doorbell with a Camera Account (D130 …) is a video doorbell in Apple Home: pressing its button rings on your devices and HomePods. The
+button is heard on the home network (UDP port 20005), so Homebridge has to be in the same network as the doorbell. A battery doorbell
+on an H200 or H500 has no video for other programs; its button can be used for automations (*Devices* → the hub).
+
 ## Not included
 
 - Talking through the camera's speaker, privacy mode, night vision and pan/tilt. Apple Home has no
   controls for pan/tilt; use the Tapo app for these.
+  The <span class="badge beta">beta 1.0.0</span> can show privacy, night vision and saved positions: [More switches](#more-switches).
 
 ## Troubleshooting
 
@@ -101,4 +131,5 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 | <span class="badge beta">beta 1.0.0</span> *the camera sends H.265 video* in the log, or *no video: H.265* in the settings. In the normal version: *no video from the camera*, again and again | Apple Home needs H.264. Choose a lower video quality for the camera in the Tapo app (for example 1080p instead of 2K or 4K). The plugin tries again every 10 minutes, or restart it. |
 | A 2K or 3K camera shows no picture in the Home app, although the log has no error | Choose 1080p for it in the Tapo app and [tell us](https://github.com/pirates-killer/homebridge-tapo-hub/issues) the model: these haven't been confirmed yet. |
 | Nothing works on a camera with new firmware, although the Camera Account is right | In the Tapo app, switch **Me → Third-Party Services → Third-Party Compatibility** on. Some firmware closes the camera's video port; look for an update of the camera too. |
+| *it refuses the password of the TP-Link account that owns it* | Only the switches above are affected. Check that account's password in step 1, then Third-Party Compatibility in the owner's Tapo app: on, or off and on again. Open the live view once at home and restart the camera. Tapo Hub tries again after an hour, so the camera doesn't lock its login. |
 | No motion in Apple Home | Motion detection must be on for the camera in the Tapo app (camera → *Detection & Alerts* → *Motion Detection*); the camera only reports motion when it is. |

@@ -51,13 +51,13 @@ time, and the devices you have now keep their place in Apple Home.
 | Type | Models | In Apple Home | Status |
 |---|---|---|---|
 | Switch module | S112 | Two switches, or a window covering in roller mode ([more](guide/relays.md)) | **Tested**: switch mode. Roller mode: built from the app |
-| Relay module | S110E | Outlet; watts and kWh through [Matter](advanced/matter-power.md) | Built from the app |
+| Relay module | S110E | Outlet; watts and kWh through [Matter](advanced/matter-power.md); or a [garage door](guide/home-app.md) | Built from the app |
 | Power strips | P210M, P300, P304M, P306, P316M, TP25, EP40M; P400M | One outlet per socket ([more](guide/relays.md)) | Checked; P400M: built from the app |
 | Wall switches with several buttons | | One switch per button | Built from the app |
 | Door and window | T110 | Contact sensor, battery | Checked |
 | Water leak | T300 | Leak sensor, battery | Checked |
 | Temperature and humidity | T310, T315 | Two sensors, battery | Checked |
-| Presence | mmWave sensor on a hub | Occupancy sensor | Built from the app |
+| Presence | mmWave sensor on a hub | Occupancy sensor, light sensor | Built from the app |
 | Battery switches | S210, S220 | Switch, one per button | Checked |
 | Radiator valves | KE100, KE110 | Thermostat (heat or off) | Checked |
 | Siren of the H100 | | Switch, if you want it | Built from the app |
@@ -68,11 +68,14 @@ time, and the devices you have now keep their place in Apple Home.
 | Kasa power strips and double plugs | HS107, HS300, KP200, KP303, KP400, EP40 | One outlet per socket | Checked |
 | Kasa light strips | KL400, KL420, KL430 | Light, one colour for the whole strip | Checked |
 | Kasa with newer firmware | any that needs a login | As above | Checked |
-| Robot vacuums | RV20, RV30 | Switch (on: clean, off: back to the dock), battery | What it reports: checked. Commands: simulated |
+| Robot vacuums | RV20, RV30 | Switch (on: clean, off: back to the dock) or a vacuum with Matter; battery | What it reports: checked. Commands: simulated |
 | Chime | D100C | Switch that rings it once | Built from the app |
 | Door locks | DL110… | Lock that **only shows** locked, unlocked or jammed, and its battery | Built from the app |
-| Wired doorbells | D130… | Like a camera, without the bell button | Built from the app |
-| Privacy mode of cameras | | Switch, if you want it | Built from the app |
+| Wired doorbells | D130… | Video doorbell; its button rings in Home | Built from the app; the button from Home Assistant's Tapo Control |
+| Switches of cameras | | Privacy, lamp, siren, tracking, saved positions, [if you want them](guide/cameras.md) | Built from the app |
+| Hub with infrared | H110 | Like an H100; the keys of its infrared remotes as switches | Built from the app and [tapo](https://github.com/mihai-dinculescu/tapo), which works with a real one |
+| Light effects | L530, L535, L630; L900, L920, L930 | [Switches in the light](guide/home-app.md) | Checked |
+| Status lights | plugs, switches, hubs | [One switch for all of them](guide/home-app.md) | Checked |
 
 ## Which logins work
 
@@ -97,5 +100,5 @@ Not in the beta either:
 | Cameras and battery doorbells on a hub, and battery doorbells such as the TD21 | They have no Camera Account, which is what other programs need for video. |
 | DL100 door lock | It asks TP-Link's cloud for every login; Tapo Hub works on your own network only. |
 | Unlocking a door | Left out on purpose until owners have confirmed the lock on real doors. |
-| Light effects and coloured zones | Apple Home has nothing to show them with. |
+| Coloured zones of a light strip | Apple Home has one colour per light. |
 | Kasa cameras and doorbells (EC60, KC410S, KD110…) | Another protocol, and no ONVIF. |

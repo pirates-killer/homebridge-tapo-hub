@@ -9,7 +9,8 @@ Tapo Hub finds devices in two ways:
 Both repeat every two minutes, so devices that get a new address are found again by themselves.
 
 When devices are on **another network** (an IoT VLAN, for example), neither reaches them. Allow
-Homebridge to reach the devices on TCP 80 and UDP 20002/9999, and list their addresses:
+Homebridge to reach the devices on TCP 80 and UDP 20002/9999, and list their addresses. Cameras and the H200 and H500 use TCP 443 (switches, sensors), cameras also 554 and 2020 (video, motion). A doorbell's
+button (UDP 20005) is only heard in the same network.
 
 ```json
 "hosts": ["192.168.20.11", "192.168.20.12"]

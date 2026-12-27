@@ -35,6 +35,16 @@ joins the hub as an extra Matter controller and receives these turns directly.
 4. The log shows `Matter fast lane: paired with the hub.` and `<button> now sends its turns directly.`
    The settings page shows the status.
 
+In the <span class="badge beta">beta 1.0.0</span>, a badge next to *Faster dial* says how it stands:
+
+| Badge | Meaning |
+|---|---|
+| ✓ paired | Done: the buttons named there send their turns directly |
+| not paired yet | It runs, and waits for the code of the hub |
+| not running yet | Ticked, but the bridge has to be saved and restarted |
+| paired, not working | The hub is paired but doesn't answer. The dial works the usual way meanwhile |
+| off | Not used |
+
 ![Faster dial](../images/settings-fastlane.png)
 
 The code is used once. Afterwards the pairing is kept in `tapo-hub/matter/` in the Homebridge storage
