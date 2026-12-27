@@ -24,6 +24,8 @@ Tapo and Kasa in Apple Home, all in one plugin: **local, fast and simple**. Sign
 
 ✨ **The parts of the Tapo app that Apple Home doesn't have.** *(beta)* [Tick what you want](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/home-app?id=more-switches-per-device), one by one: the *Party* and *Relax* modes of a bulb, the last effect of a light strip, one *Status Lights* switch that makes all those small lights go dark at night, child lock and boost of a radiator valve, the keys of an infrared remote, the siren, tracking and viewpoints of a camera.
 
+👨‍👩‍👧 **One home, several accounts.** Your partner's lamps, your parents' plugs, your own hub: add everyone's TP-Link account, and each device finds [the account it belongs to](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/accounts) by itself. No sharing back and forth.
+
 ⚡ **Live watts in Apple Home.** Plugs that measure power show it on their tile and in the Energy view, [through Matter](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/matter-power). Tick them, restart, scan the code: done. Needs iOS 27 or newer.
 
 📹 **Cameras with HomeKit Secure Video, light on your computer.** Live view with sound, motion alerts and recordings. The video is passed on as it is: with a C200 on a Raspberry Pi 5, being ready to record all day takes under 5 % of one processor core.
@@ -40,7 +42,7 @@ Tapo and Kasa in Apple Home, all in one plugin: **local, fast and simple**. Sign
   <img src="https://raw.githubusercontent.com/pirates-killer/homebridge-tapo-hub/main/docs/images/settings-options.png" width="440" alt="The settings page: every device has its own box, and each option says what it adds to Apple Home">
 </p>
 
-**And also:** devices from several accounts, for the whole household · Adaptive Lighting · devices that lose Wi-Fi or change their address come back by themselves · an [open list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) of what is tested and what is not.
+**And also:** Adaptive Lighting · devices that lose Wi-Fi or change their address come back by themselves · an [open list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) of what is tested and what is not.
 
 **For example, with your Tapo and Kasa devices:**
 
