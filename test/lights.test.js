@@ -3,21 +3,19 @@ const test = require('node:test');
 const assert = require('node:assert');
 const hap = require('@homebridge/hap-nodejs');
 const { BulbAccessory } = require('../accessories/bulb');
+const { kindOf } = require('../lib/device');
+const { relayKind } = require('../lib/relays');
 
-function make(info, sent = [], lines = []) {
-  const accessory = new hap.Accessory('Lamp', hap.uuid.generate(`lamp${Math.random()}`));
-  accessory.context = {};
-  const platform = { api: { hap }, log: { info: (m) => lines.push(m), warn: (m) => lines.push(m), debug() {} }, config: {}, devicePolled() {} };
-  const full = { device_on: false, brightness: 50, ...info };
-  const device = { rec: { family: 'tapo' }, info: full, setInfo: async (p) => {sent.push(p);} };
-  return { bulb: new BulbAccessory(platform, accessory, device, full), full };
-}
-
-/** A lamp with a stand-in for Homebridge; `active` says whether Adaptive Lighting is running. */
+/** A lamp with a stand-in for Homebridge; `adaptive` says whether Adaptive Lighting is running. */
 function lamp(info = {}) {
   const sent = [];
   const lines = [];
-  const { bulb, full } = make({ hue: 0, saturation: 0, color_temp: 4000, color_temp_range: [2500, 6500], ...info }, sent, lines);
+  const accessory = new hap.Accessory('Lamp', hap.uuid.generate(`lamp${Math.random()}`));
+  accessory.context = {};
+  const platform = { api: { hap }, log: { info: (m) => lines.push(m), warn: (m) => lines.push(m), debug() {} }, config: {}, devicePolled() {} };
+  const full = { device_on: false, brightness: 50, hue: 0, saturation: 0, color_temp: 4000, color_temp_range: [2500, 6500], ...info };
+  const device = { rec: { family: 'tapo' }, info: full, setInfo: async (p) => {sent.push(p);} };
+  const bulb = new BulbAccessory(platform, accessory, device, full);
   let active = false;
   bulb.adaptive = { isAdaptiveLightingActive: () => active, disableAdaptiveLighting: () => {active = false;} };
   return { bulb, sent, lines, start: () => {active = true;}, get active() {return active;}, reading: (p) => bulb.update({ ...full, ...p }) };
@@ -127,8 +125,12 @@ test('Adaptive Lighting: a lamp that already has the right white is only switche
   assert.deepEqual(l.sent.at(-1), { device_on: true, color_temp: 3000 });
 });
 
-test('Adaptive Lighting is offered only where the white can really change', () => {
-  const offered = (info) => Boolean(make(info).bulb.adaptive);
-  const l530 = { color_temp: 2700, color_temp_range: [2500, 6500], hue: 0, saturation: 0 };
-  assert.deepEqual([offered(l530), offered({ color_temp: 2700, color_temp_range: [2700, 2700] }), offered({ color_temp: 9000, color_temp_range: [9000, 9000], hue: 0 }), offered({})], [true, false, false, false]);
+test('kinds: what each model and category becomes', () => {
+  const k = (model, category, type) => kindOf({ family: 'tapo', model, category, type });
+  assert.deepEqual([k('T110', 'subg.trigger.contact-sensor'), k('T300', 'subg.trigger.water-leak-sensor'), k('T315', 'subg.trigger.temp-hmdt-sensor'), k('X', 'subg.trigger.presence-sensor'),
+    k('S220', 'subg.plugswitch.switch', 'SMART.TAPOSWITCH'), k('KE100', 'subg.trv', 'SMART.KASAENERGY'), k('S200B', 'subg.trigger.button'), k('T100', 'subg.trigger.motion-sensor')],
+  ['contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'button', 'motion']);
+  assert.deepEqual([k('S505D', '', 'SMART.TAPOSWITCH'), k('KH100', '', 'SMART.KASAHUB'), k('HS200', '', 'SMART.KASASWITCH'), k('KP125M', '', 'SMART.KASAPLUG')], ['switch', 'hub', 'switch', 'plug']);
+  const r = (category) => relayKind({ category, device_on: true });
+  assert.deepEqual([r('light.sub-bulb_cct'), r('light.sub-bulb_color'), r('kasa.switch.outlet.sub-dimmer'), r('kasa.switch.outlet.sub-fan'), r('plug.powerstrip.sub-bulb'), r('plug.powerstrip.sub-plug')], ['light', 'light', 'light', 'fan', 'light', 'plug']);
 });

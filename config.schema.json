@@ -63,7 +63,7 @@
               "type": "boolean"
             },
             "matter": {
-              "title": "Show in Apple Home through Matter (power and energy)",
+              "title": "Show in Apple Home through Matter (plugs: power and energy; vacuums: as a vacuum)",
               "type": "boolean",
               "default": false
             },
@@ -71,6 +71,64 @@
               "title": "Also keep the HomeKit copy",
               "type": "boolean",
               "default": false
+            },
+            "alarm": {
+              "title": "Hub: show its siren as a switch",
+              "type": "boolean",
+              "default": false
+            },
+            "olderLogin": {
+              "title": "Allow the older login (old firmware only)",
+              "type": "boolean",
+              "default": false
+            },
+            "led": {
+              "title": "Status LED: part of the Status Lights tile in Home",
+              "type": "boolean",
+              "default": false
+            },
+            "effects": {
+              "title": "Light effects as switches: L1 (Party), L2 (Relax) of a bulb, effect (the last one) of a light strip, or all",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "childLock": {
+              "title": "Radiator valve: Child Lock as a switch",
+              "type": "boolean",
+              "default": false
+            },
+            "boost": {
+              "title": "Radiator valve KE110: Boost as a switch",
+              "type": "boolean",
+              "default": false
+            },
+            "emptyBin": {
+              "title": "Vacuum: Empty Bin as a button",
+              "type": "boolean",
+              "default": false
+            },
+            "findMe": {
+              "title": "Vacuum: Locate as a button (it calls out)",
+              "type": "boolean",
+              "default": false
+            },
+            "doorbell": {
+              "title": "Hub: the button of its doorbell, for automations",
+              "type": "boolean",
+              "default": false
+            },
+            "garage": {
+              "title": "S110E in pulse mode: id of the door sensor, to show it as a garage door",
+              "type": "string"
+            },
+            "keys": {
+              "title": "Infrared remote (H110): keys in Home",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
@@ -247,6 +305,46 @@
               "type": "boolean",
               "default": true
             },
+            "privacy": {
+              "title": "Privacy mode as a switch",
+              "description": "Covers the lens. Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
+            "light": {
+              "title": "Lamp in Home",
+              "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
+            "siren": {
+              "title": "Siren as a switch",
+              "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
+            "tracking": {
+              "title": "Auto Tracking as a switch",
+              "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "boolean",
+              "default": false
+            },
+            "positions": {
+              "title": "Viewpoints as buttons: their ids, or all",
+              "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "homeSettings": {
+              "title": "In the settings of the camera in the Home app: statusLight, nightVision",
+              "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app. Needs recording.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "stream": {
               "title": "Picture",
               "type": "string",
@@ -303,6 +401,11 @@
         "description": "Motion, HomeKit Secure Video recordings and camera stream trouble in the log, without debug mode.",
         "type": "boolean",
         "default": true
+      },
+      "relayLog": {
+        "title": "Relay log",
+        "description": "What devices with several relays (S112, power strips) report and answer, in the log. On in beta versions when not set. Holds no names, ids or addresses.",
+        "type": "boolean"
       },
       "ffmpegPath": {
         "title": "ffmpeg path",

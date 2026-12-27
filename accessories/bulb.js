@@ -1,5 +1,6 @@
 'use strict';
 const { BaseAccessory, WriteMerger } = require('./base');
+const { isKasa } = require('../lib/device');
 
 const kelvinToMired = (k) => Math.round(1e6 / k);
 const miredToKelvin = (m) => Math.round(1e6 / m);
@@ -9,7 +10,7 @@ const ANSWER_MS = 100; // Home gets its answer after this, also when the lamp ta
 const TRIES = 3; // a lamp that can't do the white it is asked for is left alone until Home asks for another
 
 /**
- * Tapo L5xx / Kasa KL bulb or light strip → Lightbulb with brightness and, if supported, colour + white temperature.
+ * A bulb, light strip or dimmer → Lightbulb with brightness and, if supported, colour + white temperature.
  * Lamps with a white temperature get Apple's Adaptive Lighting: Home then writes a new temperature every
  * minute, also while the lamp is off, and Tapo lamps switch on when they get one. So it waits until the lamp is on.
  */
@@ -17,10 +18,10 @@ class BulbAccessory extends BaseAccessory {
   constructor(platform, accessory, device, info) {
     super(platform, accessory, device);
     const { Service, Characteristic } = this.hap;
-    const kasa = device.rec.family === 'kasa';
-    this.hasColor = kasa ? Boolean(info.is_color) : info.hue !== undefined;
+    const kasa = isKasa(device.rec);
+    this.hasColor = kasa ? Boolean(info.is_color) : info.hue !== undefined && !/_cct$/.test(info.category || ''); // white half of an L730
     this.hasBrightness = info.brightness !== undefined;
-    const range = Array.isArray(info.color_temp_range) && info.color_temp_range[0] ? info.color_temp_range : (kasa ? [2500, 9000] : [2500, 6500]);
+    const range = Array.isArray(info.color_temp_range) && info.color_temp_range[0] ? info.color_temp_range : [2500, 6500];
     this.kRange = range;
     // some report a "range" of one value: an L510 is always 2700 K, an L900 mixes its white from colours
     this.hasTemp = range[0] < range[1] && (kasa ? Boolean(info.is_variable_color_temp) : info.color_temp !== undefined || Array.isArray(info.color_temp_range));
@@ -82,7 +83,7 @@ class BulbAccessory extends BaseAccessory {
     // switched on: with the right white at once, unless the lamp already has it (it answers a lot sooner then)
     const has = this.state.white && Math.abs(miredToKelvin(this.state.mired) - this.wantK) <= OFF_BY;
     if (this.adapting && params.device_on && this.wantK && !has && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
-    if (this.device.rec.family === 'kasa' && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
+    if (isKasa(this.device.rec) && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
     this.writing = (this.writing || 0) + 1;
     const t0 = Date.now();
     const sent = this.device.setInfo(params).finally(() => {this.writing--;}).then(() => {

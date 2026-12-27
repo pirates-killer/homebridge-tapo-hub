@@ -12,8 +12,8 @@ const pick = (xml, name) => {
 };
 
 class OnvifSim {
-  constructor({ username = 'cam', password = 'secret', mac = 'A8:6E:84:00:00:01', model = 'Tapo C200' } = {}) {
-    Object.assign(this, { username, password, mac, model });
+  constructor({ username = 'cam', password = 'secret', mac = 'A8:6E:84:00:00:01', model = 'Tapo C200', host = '127.0.0.1' } = {}) {
+    Object.assign(this, { username, password, mac, model, host });
     this.subscriptions = 0;
     this.live = new Set();
     this.queue = [];
@@ -43,11 +43,11 @@ class OnvifSim {
     if (!events) {
       if (/GetDeviceInformation/.test(xml)) {return send(200, ok(`<tds:GetDeviceInformationResponse><tds:Manufacturer>tp-link</tds:Manufacturer><tds:Model>${this.model}</tds:Model><tds:FirmwareVersion>1.5.7 Build 1</tds:FirmwareVersion><tds:SerialNumber>sim</tds:SerialNumber><tds:HardwareId>5.0</tds:HardwareId></tds:GetDeviceInformationResponse>`));}
       if (/GetNetworkInterfaces/.test(xml)) {return send(200, ok(`<tds:GetNetworkInterfacesResponse><tds:NetworkInterfaces token="eth0"><tt:Info><tt:HwAddress>${this.mac.toLowerCase()}</tt:HwAddress></tt:Info></tds:NetworkInterfaces></tds:GetNetworkInterfacesResponse>`));}
-      if (/GetCapabilities/.test(xml)) {return send(200, ok(`<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Events><tt:XAddr>http://127.0.0.1:${this.port}/onvif/service</tt:XAddr></tt:Events></tds:Capabilities></tds:GetCapabilitiesResponse>`));}
+      if (/GetCapabilities/.test(xml)) {return send(200, ok(`<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Events><tt:XAddr>http://${this.host}:${this.port}/onvif/service</tt:XAddr></tt:Events></tds:Capabilities></tds:GetCapabilitiesResponse>`));}
       if (/CreatePullPointSubscription/.test(xml)) {
         const id = `/event-${++this.subscriptions}`;
         this.live.add(id);
-        return send(200, ok(`<tev:CreatePullPointSubscriptionResponse><tev:SubscriptionReference><wsa5:Address>http://127.0.0.1:${this.eventPort}${id}</wsa5:Address></tev:SubscriptionReference></tev:CreatePullPointSubscriptionResponse>`));
+        return send(200, ok(`<tev:CreatePullPointSubscriptionResponse><tev:SubscriptionReference><wsa5:Address>http://${this.host}:${this.eventPort}${id}</wsa5:Address></tev:SubscriptionReference></tev:CreatePullPointSubscriptionResponse>`));
       }
       return send(400, fault('ter:ActionNotSupported', 'not supported'));
     }
@@ -65,7 +65,7 @@ class OnvifSim {
       const answer = () => {
         clearTimeout(timer);
         this.waiting = this.waiting.filter((w) => w !== answer);
-        const notes = (deaf ? [] : this.queue.splice(0)).map((m) => `<wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic><wsnt:Message><tt:Message UtcTime="${new Date().toISOString()}" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="IsMotion" Value="${m}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`).join('');
+        const notes = (deaf ? [] : this.queue.splice(0)).map((m) => (m.topic ? `<wsnt:NotificationMessage><wsnt:Topic>${m.topic}</wsnt:Topic><wsnt:Message><tt:Message><tt:Data><tt:SimpleItem Name="${m.name}" Value="${m.value}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>` : `<wsnt:NotificationMessage><wsnt:Topic>tns1:RuleEngine/CellMotionDetector/Motion</wsnt:Topic><wsnt:Message><tt:Message UtcTime="${new Date().toISOString()}" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="IsMotion" Value="${m}"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`)).join('');
         send(200, ok(`<tev:PullMessagesResponse>${notes}</tev:PullMessagesResponse>`));
       };
       const quiet = () => {
@@ -93,7 +93,7 @@ class OnvifSim {
   }
 
   async start() {
-    const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
+    const listen = (srv) => new Promise((r) => srv.listen(0, this.host, () => r(srv.address().port)));
     this.dev = this.server(false);
     this.ev = this.server(true);
     this.port = await listen(this.dev);
@@ -103,6 +103,12 @@ class OnvifSim {
 
   motion(on) {
     this.queue.push(on ? 'true' : 'false');
+    for (const w of [...this.waiting]) {w();}
+  }
+
+  /** An event of newer cameras, such as IsPet. */
+  smart(name, value) {
+    this.queue.push({ topic: 'tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent', name, value });
     for (const w of [...this.waiting]) {w();}
   }
 

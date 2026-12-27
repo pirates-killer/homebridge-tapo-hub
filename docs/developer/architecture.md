@@ -7,6 +7,8 @@ lib/discovery.js      UDP broadcast + subnet sweep (Tapo 20002, Kasa 9999)
 lib/transport/klap.js KLAP v1/v2 session, account matching, request queue, re-handshake
 lib/transport/xor.js  legacy Kasa (TCP 9999)
 lib/device.js         TapoDevice / KasaDevice: getInfo, setInfo, energy, hub children
+lib/relays.js         devices with several relays (S112, power strips): one accessory per relay
+lib/relay-log.js      the relay log: what gets in, and that nothing personal does
 lib/hubwatch.js       polls hub trigger logs, turns them into button/motion events
 lib/rotation.js       dial bindings: level (step a value) and press (switch per notch)
 lib/homekit-remote.js reads other bridges' accessories over Homebridge's insecure HAP API
@@ -30,7 +32,7 @@ homebridge-ui/        settings page (server.js runs inside the Homebridge UI)
 - **One request at a time per device.** The transport queues requests (KLAP sequence numbers must
   stay in order), and HomeKit writes that arrive together (On + Brightness + Hue) are merged into
   one request.
-- **Stable HomeKit identity.** Accessory UUID = `uuid.generate(device_id)`.
+- **Stable HomeKit identity.** Accessory UUID = `uuid.generate(device_id)`; for a relay, its own child id.
 
 ## Matter
 

@@ -34,20 +34,34 @@ function qrRows(text) {
 // Demo data: example addresses and the Matter spec's example payload, nothing real.
 const DEVICES = [
   { id: 'l1', name: 'Desk Light', model: 'L510', kind: 'bulb', status: 'ok', ip: '127.0.0.5', account: 'me@example.com', family: 'tapo' },
-  { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
+  { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', can: ['led'], status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
   { id: 'p2', name: 'Washing Machine', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.7', account: 'me@example.com', family: 'tapo' },
   { id: 'p3', name: 'Desk Plug', model: 'P115', kind: 'plug', status: 'ok', ip: '127.0.0.8', account: 'partner@example.com', family: 'tapo' },
-  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
-  { id: 'h1', name: 'Hub', model: 'H100', kind: 'hub', status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
+  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', effects: [{ id: 'L1', name: 'Party' }, { id: 'L2', name: 'Relax' }], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
+  { id: 'h1', name: 'Hub', model: 'H110', kind: 'hub', can: ['led'], status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
     { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
     { id: 'c3', name: 'Hallway Motion', model: 'T100', kind: 'motion', online: true },
+    { id: 'c4', name: 'Garden Door', model: 'T110', kind: 'contact', online: true },
+    { id: 'c5', name: 'Bathroom Climate', model: 'T315', kind: 'climate', online: true },
+    { id: 'c6', name: 'Radiator', model: 'KE100', kind: 'valve', online: true, lowBattery: true, can: ['childLock'] },
+    { id: 'c7', name: 'Living Room TV', model: 'TV', kind: 'remote', online: true, keys: ['POWER', 'VOL+', 'VOL-', 'MUTE', 'HDMI'].map((k) => ({ id: k, name: k })) },
+  ] },
+  { id: 'v1', name: 'Robot', model: 'RV30 Max', kind: 'vacuum', can: ['matter', 'emptyBin', 'findMe'], status: 'ok', ip: '127.0.0.21', account: 'me@example.com', family: 'tapo' },
+  { id: 'k1', name: 'Front Lock', model: 'DL110', kind: 'lock', status: 'ok', ip: '127.0.0.22', account: 'me@example.com', family: 'tapo' },
+  { id: 'g1', name: 'Garage', model: 'S110E', kind: 'switch', can: ['garage'], status: 'ok', ip: '127.0.0.23', account: 'me@example.com', family: 'tapo' },
+  { id: 's1', name: 'Hall Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.11', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's11', name: 'Hall Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+    { id: 's12', name: 'Porch Light', model: 'S112', kind: 'switch', relay: true, online: true, energy: true },
+  ] },
+  { id: 's2', name: 'Bedroom Module', model: 'S112', kind: 'switch', status: 'ok', ip: '127.0.0.12', account: 'me@example.com', family: 'tapo', relays: true, children: [
+    { id: 's21', name: 'Bedroom Shutter', model: 'S112', kind: 'blind', relay: true, online: true, energy: false },
   ] },
 ];
 const CONFIG = {
   platform: 'TapoHub', name: 'Tapo Hub',
   accounts: [{ name: 'Me', email: 'me@example.com', password: 'x' }, { name: 'Partner', email: 'partner@example.com', password: 'x' }],
-  devices: [{ id: 'p3', matter: false }],
+  devices: [{ id: 'p3', matter: false }, { id: 'c7', keys: ['POWER', 'MUTE'] }, { id: 'g1', garage: 'c4' }],
   matterAllPlugs: true,
   matterFastLane: { enabled: true },
   buttons: [{ id: 'c2', turnButtons: true, rotate: { mode: 'level', step: 10, targets: [{ type: 'tapo', id: 'l1' }] } }],
@@ -61,9 +75,9 @@ const CAMERAS = {
     { ip: '127.0.0.9', port: 2020, mac: '00:00:5E:00:53:01', model: 'C200', firmware: '1.5.7 Build 260918', account: 'camuser', status: 'ok' },
     { ip: '127.0.0.10', port: 2020, model: 'C110', status: 'refused' },
   ],
-  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on' }] },
+  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on', viewpoints: [{ id: '1', name: 'Door' }, { id: '2', name: 'Bed' }] }] },
 };
-const LANE = { state: 'running', hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
+const LANE = { state: 'running', paired: true, hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
 
 // The Homebridge UI's look, close enough for screenshots (Bootstrap-like, purple primary).
 const CSS = `
@@ -90,8 +104,8 @@ const { unsupportedReason, WRONG_LOGIN } = require('../lib/device');
 const TROUBLE = [
   DEVICES[1],
   { id: 't1', name: 'Garden Plug', model: 'P115', kind: 'plug', status: 'login', error: WRONG_LOGIN, ip: '127.0.0.11', account: 'me@example.com', family: 'tapo' },
-  { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
-  { id: 't3', name: null, model: 'H200', kind: 'hub', status: 'unsupported', error: unsupportedReason({ protocol: 'tpap', https: true, family: 'tapo', model: 'H200', type: 'SMART.TAPOHUB' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
+  { id: 't2', name: null, model: 'P100', kind: 'plug', status: 'unsupported', olderLogin: true, error: unsupportedReason({ protocol: 'aes', family: 'tapo', model: 'P100', type: 'SMART.TAPOPLUG' }), ip: '127.0.0.12', account: 'me@example.com', family: 'tapo' },
+  { id: 't3', name: null, model: 'DL100', kind: 'lock', status: 'unsupported', error: unsupportedReason({ protocol: 'dlklap', family: 'tapo', model: 'DL100', type: 'SMART.TAPOLOCK' }), ip: '127.0.0.13', account: 'me@example.com', family: 'tapo' },
 ];
 
 // open: names of device boxes to open
@@ -116,19 +130,22 @@ function page(only, { devices = DEVICES, ffmpeg = { ok: true, restart: false }, 
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}${css}</style><script>${stub}</script>${hide}</head><body>${body}
 <script>${fs.readFileSync(path.join(ui, 'app.js'), 'utf8')}</script>
 <script>setTimeout(() => document.querySelectorAll('.th-flash').forEach((e) => e.classList.remove('th-flash')), 50);
-setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th-box').forEach((b) => {
+setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th-box, #th-devices .th-box').forEach((b) => {
   if (${JSON.stringify(open)}.includes(b.querySelector('.th-box-title').textContent)) {b.querySelector('.th-box-btn').click();}
 }), 300);</script></body></html>`;
 }
 
 // card element id -> screenshot name
-const CARDS = { 'th-steps': 'settings-checklist', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
+const CARDS = { 'th-steps': 'settings-checklist', 'th-acc-card': 'settings-accounts', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
-for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam'] }));}
+for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam', 'Reading Lamp', 'Kettle'] }));}
 // the ffmpeg help: only the top of the Cameras card
 fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
 fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));
 fs.writeFileSync(path.join(out, 'settings-login.html'), page('th-dev-card', { devices: TROUBLE }));
+// what can be ticked per device
+const pick = (id, ...children) => {const d = DEVICES.find((x) => x.id === id); return children.length ? { ...d, children: d.children.filter((c) => children.includes(c.id)) } : d;};
+fs.writeFileSync(path.join(out, 'settings-options.html'), page('th-dev-card', { devices: [pick('l2'), pick('p1'), pick('h1', 'c6', 'c7'), pick('v1')], open: ['Reading Lamp', 'Kettle', 'Robot'] }));
 fs.writeFileSync(path.join(out, 'full-trouble.html'), page(null, { devices: TROUBLE }));
 console.log(`preview pages in ${out}`);
 
@@ -138,10 +155,10 @@ if (shots) {
   });
   if (!chrome) {throw new Error('no Chrome found: set CHROME=/path/to/chrome');}
   const images = path.join(root, 'docs', 'images');
-  for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login']) {
+  for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login', 'settings-options']) {
     const raw = path.join(out, `${name}-raw.png`);
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
-      '--window-size=768,1600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });
+      '--window-size=768,2600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });
     execFileSync('magick', [raw, '-trim', '-bordercolor', 'white', '-border', '2', path.join(images, `${name}.png`)]);
     console.log(`docs/images/${name}.png`);
   }

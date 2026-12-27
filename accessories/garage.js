@@ -1,0 +1,94 @@
+'use strict';
+const { BaseAccessory } = require('./base');
+
+const TRAVEL_MS = 30_000; // no news from the door sensor for this long: the door did not get there
+
+/**
+ * An S110E in pulse mode at a garage door opener, together with a door sensor (T110) → Garage Door. The relay only
+ * presses the opener's button, so nothing is sent without knowing where the door is: never when it is there already,
+ * never while it moves, never while the sensor is away.
+ */
+class GarageAccessory extends BaseAccessory {
+  constructor(platform, accessory, device, sensorId) {
+    super(platform, accessory, device);
+    const { Service, Characteristic } = this.hap;
+    const { CurrentDoorState: Now, TargetDoorState: Goal } = Characteristic;
+    this.sensorId = sensorId;
+    this.travelMs = platform.config._testTravelMs || TRAVEL_MS;
+    this.svc = this.service(Service.GarageDoorOpener, accessory.displayName);
+    this.svc.getCharacteristic(Now).onGet(() => this.known(this.now()));
+    this.svc.getCharacteristic(Goal).onGet(() => this.known(this.goal())).onSet((v) => this.move(Number(v)));
+    this.svc.getCharacteristic(Characteristic.ObstructionDetected).onGet(() => false);
+  }
+
+  /** true: open, false: closed, undefined: the sensor is not there. */
+  get open() {
+    const s = this.platform.handlers.get(this.sensorId);
+    return s && s.reachable && s.state.open !== undefined ? Boolean(s.state.open) : undefined;
+  }
+
+  known(v) {
+    if (this.open === undefined) {throw this.commFailure();}
+    return this.value(v);
+  }
+
+  now() {
+    const S = this.hap.Characteristic.CurrentDoorState;
+    if (this.moving) {return this.moving.open ? S.OPENING : S.CLOSING;}
+    return this.open ? S.OPEN : S.CLOSED;
+  }
+
+  goal() {
+    const G = this.hap.Characteristic.TargetDoorState;
+    return (this.moving ? this.moving.open : this.open) ? G.OPEN : G.CLOSED;
+  }
+
+  async move(target) {
+    const open = target === this.hap.Characteristic.TargetDoorState.OPEN;
+    if (this.open === undefined) {
+      this.log.warn(`[${this.name}] not moved: its door sensor doesn't answer, so nobody knows where the door is.`);
+      throw this.commFailure();
+    }
+    if (this.moving) {
+      if (this.moving.open === open) {return;}
+      this.log.warn(`[${this.name}] not turned back: the door is still moving.`);
+      throw this.commFailure();
+    }
+    if (this.open === open) {return;}
+    try {
+      await this.device.setInfo({ device_on: true }); // it lets go by itself (pulse mode)
+    } catch (err) {
+      this.log.warn(`[${this.name}] could not press the button: ${err.message}`);
+      throw this.commFailure();
+    }
+    this.moving = { open };
+    // the sensor sits at the closed door: it says "open" as soon as it starts, and "closed" only at the end
+    this.timer = setTimeout(() => {
+      this.moving = null;
+      if (this.open !== open) {this.log.warn(`${this.name}: the door did not ${open ? 'open' : 'close'} within ${this.travelMs / 1000} s.`);}
+      this.publish();
+    }, this.travelMs);
+    this.timer.unref();
+    this.publish();
+  }
+
+  /** Called when the door sensor reports. */
+  sensorChanged() {
+    if (this.moving && this.open === this.moving.open) {
+      clearTimeout(this.timer);
+      this.moving = null;
+    }
+    this.publish();
+  }
+
+  publish() {
+    if (this.open === undefined) {return;}
+    const { CurrentDoorState, TargetDoorState } = this.hap.Characteristic;
+    this.svc.updateCharacteristic(TargetDoorState, this.goal());
+    this.svc.updateCharacteristic(CurrentDoorState, this.now());
+  }
+
+  update() {}
+}
+
+module.exports = { GarageAccessory };

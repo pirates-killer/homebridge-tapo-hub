@@ -56,12 +56,18 @@
     return a ? (a.name || a.email) : null;
   };
   const override = (id) => cfg.devices.find((d) => d.id === id);
-  function setHidden(id, hidden) {
+  /** A yes/no option of one device; a device without options leaves the config. */
+  function setOption(id, key, on) {
     let o = override(id);
     if (!o) {o = { id }; cfg.devices.push(o);}
-    if (hidden) {o.hidden = true;} else {delete o.hidden;}
+    if (on) {o[key] = on;} else {delete o[key];}
     if (Object.keys(o).length === 1) {cfg.devices = cfg.devices.filter((d) => d !== o);}
     commit();
+  }
+
+  function setHidden(id, hidden) {
+    setOption(id, 'hidden', hidden);
+    if (found && found.devices.some((d) => d.relays && d.id === id)) {renderDevices();} // its relays follow
     renderMatterPlugs();
   }
   const buttonCfg = (id) => {
@@ -111,9 +117,32 @@
 
   // ------------------------------------------------------------ accounts
 
+  /** The fields for a login only show while somebody adds one. Closing empties them, so no password stays behind. */
+  function loginForm(prefix, fields) {
+    const show = (open) => {
+      $(`${prefix}-form`).classList.toggle('th-hidden', !open);
+      $(`${prefix}-open`).classList.toggle('th-hidden', open);
+      if (!open) {for (const f of fields) {$(`${prefix}-${f}`).value = '';}}
+    };
+    $(`${prefix}-open`).addEventListener('click', () => {
+      result($(`${prefix}-result`), '');
+      show(true);
+      $(`${prefix}-${fields[0]}`).focus();
+    });
+    $(`${prefix}-cancel`).addEventListener('click', () => {
+      result($(`${prefix}-result`), '');
+      show(false);
+    });
+    return show;
+  }
+  const showAccountForm = loginForm('th-a', ['name', 'email', 'pass']);
+  const showCameraForm = loginForm('th-c', ['name', 'user', 'pass']);
+
   function renderAccounts() {
     const t = clear($('th-accounts'));
+    $('th-a-cancel').classList.toggle('th-hidden', !cfg.accounts.length);
     if (!cfg.accounts.length) {
+      showAccountForm(true); // the first thing to do here
       t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No account yet. Add the one you use in the Tapo app.')));
       return;
     }
@@ -143,7 +172,7 @@
     }
     cfg.accounts.push({ name: name || undefined, email, password });
     await commit();
-    $('th-a-email').value = ''; $('th-a-pass').value = ''; $('th-a-name').value = '';
+    showAccountForm(false);
     result($('th-a-result'), 'Added. Press "Find devices" to check it.', 'ok');
     renderAccounts();
   });
@@ -155,11 +184,11 @@
     'no-account': () => badge('owner\'s account missing', 'bad'),
     login: () => badge('login refused', 'bad'),
     camera: () => badge('camera'),
-    unsupported: () => badge('not supported yet', 'warn'),
+    unsupported: (d) => badge(d.olderLogin ? 'needs your OK' : 'not supported yet', 'warn'),
     error: (d) => badge(d.error || 'error', 'bad'),
   };
-  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor' };
-  const CHILD_OK = ['button', 'motion'];
+  const KIND = { plug: 'Plug', bulb: 'Light', 'kasa-bulb': 'Light (Kasa)', 'kasa-plug': 'Plug (Kasa)', 'kasa-camera': 'Camera (Kasa)', hub: 'Hub', camera: 'Camera', button: 'Button', 'button-h100': 'Button (needs an H100)', motion: 'Motion sensor', switch: 'Switch', contact: 'Contact sensor', leak: 'Water leak sensor', climate: 'Temperature + humidity', presence: 'Presence sensor', 'hub-switch': 'Switch', valve: 'Radiator valve', dimmer: 'Dimmer', vacuum: 'Vacuum', chime: 'Chime', remote: 'Infrared remote', lock: 'Door lock (shows its state)', light: 'Light', fan: 'Fan', blind: 'Roller shutter' };
+  const CHILD_OK = ['button', 'motion', 'contact', 'leak', 'climate', 'presence', 'hub-switch', 'valve', 'remote', 'light', 'fan', 'plug', 'switch', 'blind'];
 
   function inHome(id, name, disabled) {
     return h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${name} in Home`, checked: !disabled && !override(id)?.hidden, disabled, onchange: (e) => setHidden(id, !e.target.checked) }));
@@ -172,12 +201,80 @@
     return energyPlugs().some((x) => x.id === d.id) && goTo('Power in Apple Home', `power:${d.id}`, 'th-mp-card');
   }
 
+  const VACUUM_AT = (n) => `inside ${n}, or next to it when it is a vacuum in Home`;
+
+  /**
+   * Optional switches: setting → [label, what it does] for this very device. `n` is its name, `d` what the server found out.
+   * The words are those of the Tapo app. The page shows those the device can have (`can`).
+   */
+  const EXTRAS = {
+    matter: (n) => ['Show as a vacuum', `${n} becomes a real vacuum in the Home app, with start, pause and dock, instead of an on/off switch. It comes through Matter, which has to be on for this bridge (see Power in Apple Home), and is added to Home once with a code of its own, from the Homebridge log.`],
+    led: (n) => ['Status LED', `Puts the small light on ${n} itself into “Status Lights”: one tile in Home that switches the small lights of all devices where this is ticked. ${n} itself stays as it is.`],
+    childLock: (n) => ['Child Lock', `Adds the switch “Child Lock” inside ${n} in Home. On: the temperature can only be changed in an app, not on the valve.`],
+    boost: (n, d) => ['Boost', `Adds the switch “Boost” inside ${n} in Home. On heats up quickly${d.boostMinutes ? ` for ${d.boostMinutes} minutes, the time set in the Tapo app` : ' for the time set in the Tapo app'}, then goes back to the temperature you had.`],
+    emptyBin: (n) => ['Empty Bin', `Adds the button “Empty Bin” ${VACUUM_AT(n)}. The dock empties the dustbin, which is loud. Only for docks that can do this, while the vacuum is docked.`],
+    findMe: (n) => ['Locate', `Adds the button “Locate” ${VACUUM_AT(n)}. The vacuum calls out, so you can find it.`],
+    doorbell: (n) => ['Doorbell button', `Adds a button to Home that is pressed when somebody rings the doorbell connected to ${n}, for automations. No picture.`],
+  };
+
+  /** Options that are ticked one by one are a list of ids in the config; "all" (or true) is every one, also later ones. */
+  const ticked = (list, id) => list === true || [].concat(list || []).some((x) => x === 'all' || String(x) === String(id));
+  /** The list after one of `ids` was ticked or unticked; undefined when nothing is left. */
+  function tick(list, ids, id, on) {
+    const next = ids.filter((x) => (x === id ? on : ticked(list, x)));
+    return next.length ? next : undefined;
+  }
+
+  /** The modes of a bulb (Party, Relax, or what they were renamed to), each with its own tick; a strip has the effect last chosen. */
+  function effectOptions(d, n) {
+    const ids = (d.effects || []).map((e) => e.id);
+    return (d.effects || []).map((e) => {
+      const [label, hint] = e.id !== 'effect'
+        ? [e.name, `Adds the switch “${e.name}” inside ${n} in Home. On starts the ${e.name} mode of the bulb, off goes back to normal light.`]
+        : e.chosen
+          ? [`Effect: ${e.name}`, `Adds the switch “${e.name}” inside ${n} in Home. On starts this effect, off goes back to normal light. It is the one last chosen in the Tapo app: choose another one there and the switch follows.`]
+          : ['Effect', `Adds a switch inside ${n} in Home that starts the effect last chosen in the Tapo app. None was chosen yet: start one there first.`];
+      return option(h('input', { type: 'checkbox', checked: ticked(override(d.id)?.effects, e.id), onchange: (ev) => setOption(d.id, 'effects', tick(override(d.id)?.effects, ids, e.id, ev.target.checked)) }), label, hint);
+    });
+  }
+
+  const extraOptions = (d) => {
+    const n = d.name || d.model;
+    return [effectOptions(d, n), Object.keys(EXTRAS).filter((key) => (d.can || []).includes(key)).map((key) => {
+      const [label, hint] = EXTRAS[key](n, d);
+      return option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint);
+    })];
+  };
+
+  /** An S110E that presses the button of a garage door: which door sensor says whether the door is open? */
+  function garageOption(d) {
+    if (!(d.can || []).includes('garage')) {return null;}
+    const sensors = found.devices.flatMap((x) => (x.kind === 'hub' ? x.children.filter((c) => c.kind === 'contact') : []));
+    const now = override(d.id)?.garage || '';
+    return h('label', { class: 'th-opt' }, h('span', {}, 'Garage door with the sensor ',
+      h('select', { class: 'form-control', 'aria-label': 'Door sensor', onchange: (e) => setOption(d.id, 'garage', e.target.value || false) },
+        h('option', { value: '', selected: !now }, 'none: a switch'), sensors.map((c) => h('option', { value: c.id, selected: c.id === now }, c.name))),
+      h('span', { class: 'th-muted' }, sensors.length ? `${d.name || d.model} becomes a garage door in Home, with open and close. It only moves when the sensor says where the door is.` : 'Needs a door sensor (T110) on a hub, at the garage door.')));
+  }
+
+  /** The keys of an infrared remote (H110). */
+  function keyOptions(c) {
+    if (!c.keys || !c.keys.length) {return null;}
+    const chosen = () => override(c.id)?.keys || [];
+    return h('details', { class: 'th-keys' }, h('summary', {}, `Keys in Home (${chosen().length} of ${c.keys.length})`),
+      h('div', { class: 'th-muted' }, `Each key you tick is a button inside ${c.name} in Home. It sends that key once.`),
+      c.keys.map((k) => h('label', { class: 'th-key' }, h('input', { type: 'checkbox', checked: chosen().includes(k.id), onchange: (e) => {
+        const next = chosen().filter((x) => x !== k.id).concat(e.target.checked ? [k.id] : []);
+        setOption(c.id, 'keys', next.length ? next : false);
+      } }), ` ${k.name}`)));
+  }
+
   function childRow(d, c) {
     const known = CHILD_OK.includes(c.kind);
     return h('div', { class: 'th-child' },
-      h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)]),
+      h('div', { class: 'th-child-text' }, h('b', {}, c.name), ' ', h('span', { class: 'th-muted' }, `${KIND[c.kind] || c.kind} · ${c.model}`), known && [' ', settingsOf(c)], extraOptions(c), keyOptions(c)),
       h('div', {}, known ? badge(c.online ? 'ready' : 'offline', c.online ? 'ok' : 'warn') : badge('not supported yet', 'warn'), c.lowBattery ? badge('low battery', 'warn') : null),
-      inHome(c.id, c.name, !known));
+      inHome(c.id, c.name, !known || (d.relays && Boolean(override(d.id)?.hidden))));
   }
 
   function renderDevices() {
@@ -190,17 +287,24 @@
       const children = d.children || [];
       const why = d.error && ['login', 'unsupported'].includes(d.status) ? d.error.charAt(0).toUpperCase() + d.error.slice(1) : '';
       const account = d.protocol === 'xor' ? 'no login needed' : accountLabel(d.account) || (d.kind === 'camera' ? 'maybe shared with you' : 'not in the list');
+      const inside = d.relays ? 'relay' : 'device';
       t.append(deviceBox({
         key: `dev:${d.id}`,
         title: name,
         sub: `${KIND[d.kind] || d.kind} · ${d.model}`,
-        note: children.length ? `${children.length} device${children.length > 1 ? 's' : ''} on it` : null,
+        note: children.length ? `${children.length} ${inside}${children.length > 1 ? 's' : ''} ${d.relays ? 'in it' : 'on it'}` : null,
         badges: (STATUS[d.status] || STATUS.error)(d),
         side: d.kind !== 'hub' && d.kind !== 'camera' && inHome(d.id, name, !ok),
         open: Boolean(why) || children.length > 0,
         body: [
           why && h('div', { class: 'th-why' }, /\.$/.test(why) ? why : `${why}.`, ' ', h('a', { href: GUIDE_HELP, target: '_blank', rel: 'noopener' }, 'More help')),
+          why && d.olderLogin && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.olderLogin), onchange: (e) => setOption(d.id, 'olderLogin', e.target.checked) }), 'Allow the older login',
+            'This device gets your TP-Link password without proving first that it is real, so do this only in a network you trust. Then press Find again.'),
           children.map((c) => childRow(d, c)),
+          ok && d.kind === 'hub' && option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.alarm), onchange: (e) => setOption(d.id, 'alarm', e.target.checked) }), 'Siren',
+            `Adds the switch “${name} Alarm” to Home. On sounds the siren of this hub, off stops it. It is loud.`),
+          ok && extraOptions(d),
+          ok && garageOption(d),
           h('div', { class: 'th-facts' }, h('span', {}, 'Address ', h('b', {}, d.ip)), h('span', {}, 'Account ', h('b', {}, account)), (ok || d.kind === 'camera') && settingsOf(d)),
         ],
       }).root);
@@ -215,7 +319,9 @@
 
   let bridgeInfo = null; // from /matter/bridge: Matter on/off, pairing code, connected apps
   let laneState = null;
-  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && d.kind === 'plug' && !override(d.id)?.hidden);
+  const energyPlugs = () => (found ? found.devices : []).filter((d) => d.status === 'ok' && !override(d.id)?.hidden)
+    .flatMap((d) => (d.relays ? d.children.filter((c) => c.energy) : d.kind === 'plug' || d.energy ? [d] : []))
+    .filter((d) => !override(d.id)?.hidden);
   const wantsMatter = (id) => {
     const o = override(id);
     return o && o.matter !== undefined ? Boolean(o.matter) : Boolean(cfg.matterAllPlugs);
@@ -264,8 +370,18 @@
     renderSteps();
   }
 
+  /** The Matter pairing of the bridge, next to the heading: needed for the plugs. */
+  function bridgeBadge() {
+    const b = bridgeInfo || {};
+    const m = cfg._bridge && cfg._bridge.matter;
+    if (cfg._bridge ? !(m && m.enabled !== false) : !b.enabled) {return badge('Matter is off');}
+    if (!b.running || !b.enabled) {return badge(b.commissioned ? 'paired, not running' : 'restart needed', 'warn');}
+    return b.commissioned ? badge(`✓ paired${b.apps && b.apps.length ? ` with ${b.apps.join(', ')}` : ''}`, 'ok') : badge('not paired yet', 'warn');
+  }
+
   function renderBridge() {
     const box = clear($('th-mp-bridge'));
+    clear($('th-mp-state')).append(bridgeBadge());
     const anyWanted = cfg.matterAllPlugs || energyPlugs().some((d) => wantsMatter(d.id));
     if (!anyWanted) {
       box.append(h('div', { class: 'th-muted' }, 'Tick a plug (or all of them) to start.'));
@@ -337,7 +453,10 @@
 
   function renderCamAccounts() {
     const t = clear($('th-cam-accounts'));
-    if (!cfg.cameraAccounts.length) {return;}
+    if (!cfg.cameraAccounts.length) {
+      t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No Camera Account yet.')));
+      return;
+    }
     t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Label'), h('th', {}, 'Camera Account'), h('th', {}, 'Cameras'), h('th', {})));
     cfg.cameraAccounts.forEach((a, i) => {
       const n = camFound ? camFound.cameras.filter((c) => c.account === a.username).length : null;
@@ -360,7 +479,7 @@
     if (cfg.cameraAccounts.some((a) => a.username === username)) {return result($('th-c-result'), 'That Camera Account is already in the list.', 'bad');}
     cfg.cameraAccounts.push({ name: name || undefined, username, password });
     await commit();
-    $('th-c-user').value = ''; $('th-c-pass').value = ''; $('th-c-name').value = '';
+    showCameraForm(false);
     result($('th-c-result'), 'Added. Press "Find cameras" to check it.', 'ok');
     renderCamAccounts();
     renderSteps();
@@ -441,6 +560,20 @@
     ['motion', 'Motion', true, 'A motion sensor in Home, for notifications and automations.'],
     ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
     ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
+    // these need the TP-Link account that owns the camera, not only its Camera Account
+    ['privacy', 'Privacy Mode', false, (n) => `Adds the switch “${n} Privacy” to Home. On covers the lens: no picture, no motion, no recording.`],
+    ['light', 'Floodlight or spotlight', false, (n) => `Adds the light “${n} Light” to Home, for cameras with a lamp.`],
+    ['siren', 'Siren', false, (n) => `Adds the switch “${n} Siren” to Home. On sounds the siren of the camera, off stops it. It is loud.`],
+    ['tracking', 'Auto Tracking', false, (n) => `Adds the switch “${n} Auto Tracking” to Home. On: the camera turns to follow what moves. For cameras that can turn.`],
+  ];
+
+  /** Options that are ticked one by one: [setting, id, label, explanation]. The viewpoints are known once the camera has told them. */
+  const camParts = (running, n) => [
+    ...(running && running.viewpoints && running.viewpoints.length
+      ? running.viewpoints.map((p) => ['positions', p.id, `Viewpoint: ${p.name}`, `Adds the button “${p.name}” to “${n} Viewpoints” in Home. The camera turns there.`])
+      : [['positions', 'all', 'Viewpoints', `Adds “${n} Viewpoints” to Home, with a button for each viewpoint saved in the Tapo app. The camera turns there. Save and restart this bridge: after that you can choose them here one by one.`]]),
+    ['homeSettings', 'statusLight', 'Status LED', `The small light on ${n} itself. Not a switch: a setting of the camera in the Home app (open the camera → its settings). Needs Recording.`],
+    ['homeSettings', 'nightVision', 'Night Vision', 'Seeing in the dark, automatic or off. Not a switch: a setting of the camera in the Home app, like the Status LED. Needs Recording.'],
   ];
 
   function cameraBox(c) {
@@ -448,9 +581,14 @@
     const o = own();
     const running = (camFound.running.cameras || []).find((r) => r.mac === c.mac);
     const ok = c.status === 'ok';
+    const h265 = ok && running && running.h265;
     const plain = (running && running.name) || `Tapo ${c.model}`;
     const value = (key, def) => (own()[key] === undefined ? def : own()[key]);
-    const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
+    const parts = camParts(running, o.name || plain);
+    const idsOf = (key) => parts.filter(([k]) => k === key).map(([, id]) => id);
+    // before the viewpoints are known there is one tick for all of them
+    const partOn = ([key, id]) => (id === 'all' ? Boolean(own()[key] && own()[key].length !== 0) : ticked(own()[key], id));
+    const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), ...parts.filter(partOn).map(([, , label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
     const set = (patch) => {setCam(c.mac, patch); box.setNote(note()); box.setTitle(own().name || plain);};
     const picture = h('div', {});
     const acc = cfg.cameraAccounts.find((a) => a.username === c.account);
@@ -461,19 +599,22 @@
       title: o.name || plain,
       sub: c.model,
       note: note(),
-      badges: [(CAM_STATUS[c.status] || CAM_STATUS.error)(c),
+      badges: [h265 ? badge('no video: H.265', 'bad') : (CAM_STATUS[c.status] || CAM_STATUS.error)(c),
         running && running.motion ? badge('motion now', 'warn') : null,
         running && running.recording === 'on' ? badge('recording on', 'ok') : null],
       side: ok && h('label', { class: 'th-inhome', title: 'Show in the Home app' }, 'In Home ', h('input', { type: 'checkbox', 'aria-label': `${o.name || plain} in Home`, checked: !o.hidden, onchange: (e) => set({ hidden: e.target.checked ? undefined : true }) })),
       open: camFound.cameras.length === 1,
       body: [
+        h265 && h('div', { class: 'th-why' }, 'Apple Home needs H.264: choose a lower video quality for this camera in the Tapo app.'),
         !ok && h('div', { class: 'th-why' }, c.status === 'error' ? 'This camera answered with an error. Its settings appear here once it works.' : 'Its settings appear here once a Camera Account for it is in the list above.'),
         ok && [
           h('div', { class: 'th-row' },
             field('Name', h('input', { class: 'form-control', placeholder: plain, value: o.name || '', onchange: (e) => set({ name: e.target.value.trim() || undefined }) }), true),
             field('Picture quality', stream, true)),
           h('div', { class: 'th-opts' }, CAM_OPTIONS.map(([key, label, def, hint]) => option(
-            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, hint))),
+            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, typeof hint === 'function' ? hint(o.name || plain) : hint)),
+          parts.map(([key, id, label, hint]) => option(h('input', { type: 'checkbox', checked: partOn([key, id]), onchange: (e) => set({ [key]: tick(own()[key], idsOf(key), id, e.target.checked) }) }), label, hint))),
+          h('div', { class: 'th-muted' }, 'Everything from Privacy Mode down needs the TP-Link account that ', h('b', {}, 'owns'), ' the camera (step 1), with Third-Party Compatibility on in the Tapo app of that account. What a camera doesn\'t have, the log says.'),
           running && running.recording === 'off' && h('div', { class: 'th-why' }, 'Recording is off in the Home app: camera → Recording Options. Option missing there? Restart the iPhone.'),
           acc && h('div', { style: 'margin-top:.5rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, picture, c.ip, acc) }, 'Show picture'), picture),
         ],
@@ -555,7 +696,7 @@
     $('th-find-state').textContent = 'Looking… (about 5 seconds)';
     result($('th-find-result'), '');
     try {
-      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [] });
+      found = await hb.request('/discover', { accounts: cfg.accounts, sweep: cfg.sweep !== false, hosts: cfg.hosts || [], olderLogin: cfg.devices.filter((d) => d.olderLogin).map((d) => d.id) });
       $('th-find-state').textContent = '';
       if (!found.devices.length) {result($('th-find-result'), 'Nothing answered. Is Homebridge on the same network as your Tapo devices?', 'bad');}
       renderAccounts();
@@ -594,11 +735,11 @@
     const cur = targetKey(current);
     sel.append(h('option', { value: '' }, placeholder));
     const lights = found.devices.filter((d) => d.status === 'ok' && !override(d.id)?.hidden
-      && ['bulb', 'kasa-bulb', 'plug', 'kasa-plug'].includes(d.kind));
+      && (d.kind.includes('bulb') || (['dimmer', 'plug', 'kasa-plug', 'switch'].includes(d.kind) && !d.relays))); // a box of relays has no on/off of its own
     const g1 = h('optgroup', { label: 'Tapo / Kasa (direct, fastest)' });
     for (const d of lights) {
       const t = { type: 'tapo', id: d.id, label: d.name };
-      const what = only === 'bool' ? 'switch on' : d.kind.includes('bulb') ? 'brightness' : 'on/off';
+      const what = only === 'bool' ? 'switch on' : /bulb|dimmer/.test(d.kind) ? 'brightness' : 'on/off';
       if (exclude && exclude.has(targetKey(t)) && targetKey(t) !== cur) {continue;}
       g1.append(h('option', { value: targetKey(t), selected: targetKey(t) === cur }, `${d.name} — ${what}`));
     }
@@ -830,7 +971,7 @@
       if (e.target.checked) {(cfg.matterFastLane = cfg.matterFastLane || {}).enabled = true;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.enabled;}
       tidy();
       commit();
-      result($('th-ml-status'), e.target.checked ? 'Press Save and restart the Tapo Hub bridge, then pair.' : 'Press Save and restart to turn it off.', '');
+      renderLane();
     });
     $('th-ml-pair').addEventListener('click', async () => {
       const code = $('th-ml-code').value.replace(/[^0-9]/g, '');
@@ -852,32 +993,60 @@
   }
 
   let laneTimer = null;
+  let lane = {}; // last /matter/status
+
+  /** [badge, its colour, what it means and what to do, is there a pairing code to enter] for the state of the fast lane. */
+  function laneView() {
+    const on = Boolean(cfg.matterFastLane && cfg.matterFastLane.enabled);
+    const hubs = lane.hubs || [];
+    const buttons = hubs.flatMap((x) => (x.buttons || []).map((b) => b.name));
+    const paired = Boolean(lane.paired || hubs.length);
+    const hub = hubs.length ? hubs.map((x) => x.name).join(', ') : 'the hub';
+    const live = Boolean(lane.state) && lane.state !== 'stopped';
+    if (!on) {
+      return live ? ['on until the restart', 'warn', 'Press Save and restart the Tapo Hub bridge to turn it off.']
+        : ['off', '', `Turns arrive the usual way, 1–3 seconds late.${paired ? ' The pairing with the hub is kept: tick it, save and restart to use it again.' : ''}`];
+    }
+    if (!live) {
+      return [paired ? 'paired, not running' : 'not running yet', 'warn', `Press Save and restart the Tapo Hub bridge.${paired ? ' It is paired with the hub already, there is no new code to enter.' : ' After that, pair it with the hub here.'}`];
+    }
+    const problem = lane.error ? ` Last problem: ${lane.error}` : '';
+    switch (lane.state) {
+      case 'running':
+        return buttons.length
+          ? ['✓ paired', 'ok', `Paired with ${hub}: ${buttons.join(', ')} ${buttons.length === 1 ? 'sends its' : 'send their'} turns directly. Nothing left to do.${problem}`, true]
+          : ['paired, no dial found', 'warn', `Paired with ${hub}, but it shares no dial button over Matter (an S200B does). Turns arrive the usual way.${problem}`, true];
+      case 'unpaired': return ['not paired yet', 'warn', `One step left: pair it with the hub. Enter the code of the hub below and press Pair now.${problem}`, true];
+      case 'pairing': return ['pairing…', '', 'Pairing with the hub… (up to a minute)'];
+      case 'starting': return ['starting…', '', paired ? 'Paired with the hub, connecting to it…' : 'Starting…'];
+      default: return paired
+        ? ['paired, not working', 'bad', `Paired with the hub, but: ${lane.error || lane.state}. Turns arrive the usual way until it works again.`]
+        : ['not working', 'bad', `${lane.error || lane.state}. Turns arrive the usual way.`];
+    }
+  }
+
+  function renderLane() {
+    const [name, colour, text, code] = laneView();
+    clear($('th-ml-state')).append(badge(name, colour));
+    result($('th-ml-status'), text, lane.error && colour !== '' ? 'bad' : colour === 'ok' ? 'ok' : '');
+    const box = $('th-ml-pairbox');
+    box.classList.toggle('th-hidden', !code);
+    if (box.dataset.state !== name) { // open while there is something to do, but never closed under somebody's fingers
+      box.dataset.state = name;
+      box.open = lane.state === 'unpaired';
+      $('th-ml-pairtitle').textContent = lane.state === 'unpaired' ? 'Pair with the hub' : 'Pair again, or with another hub';
+    }
+  }
+
   async function pollFastLane(fast) {
     clearTimeout(laneTimer);
-    let st = {};
-    try {
-      st = await hb.request('/matter/status');
-    } catch {}
-    const el = $('th-ml-status');
-    if (st && st.state !== laneState) {
-      laneState = st && st.state;
+    lane = await hb.request('/matter/status').catch(() => null) || {};
+    if (lane.state !== laneState) {
+      laneState = lane.state;
       renderSteps();
     }
-    if (st && st.state) {
-      const buttons = (st.hubs || []).flatMap((x) => x.buttons.map((b) => b.name));
-      const text = {
-        running: `Running: ${buttons.length ? buttons.join(', ') : 'no dial buttons found'} ${buttons.length === 1 ? 'sends its' : 'send their'} turns directly.`,
-        unpaired: 'Running, not paired with a hub yet: put the hub in pairing mode, enter its code, press Pair now.',
-        pairing: 'Pairing with the hub…',
-        starting: 'Starting…',
-        error: `Off: ${st.error}`,
-        stopped: 'Off (bridge stopped or restarting).',
-      }[st.state] || st.state;
-      const bad = st.state === 'error' || (st.error && st.state !== 'pairing');
-      result(el, st.error && st.state !== 'error' && st.state !== 'pairing' ? `${text} Last problem: ${st.error}` : text, st.state === 'running' && !st.error ? 'ok' : (bad ? 'bad' : ''));
-      $('th-ml-pairrow').classList.toggle('th-hidden', st.state === 'stopped');
-    }
-    laneTimer = setTimeout(() => pollFastLane(fast && st.state === 'pairing'), fast ? 2000 : 10000);
+    renderLane();
+    laneTimer = setTimeout(() => pollFastLane(fast && lane.state === 'pairing'), fast ? 2000 : 10000);
   }
 
   (async () => {

@@ -42,6 +42,8 @@
   .th-box-body { padding: .7rem .9rem .8rem; }
   .th-inhome { font-size: .85rem; white-space: nowrap; margin: 0; }
   .th-child { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .7rem; padding: .4rem 0; border-bottom: 1px solid rgba(127, 127, 127, .2); }
+  .th-keys summary { cursor: pointer; }
+  .th-key { display: inline-block; margin: .15rem .9rem .15rem 0; }
   .th-child-text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
   .th-child .th-inhome { margin-left: auto; }
   .th-why { font-size: .9rem; margin-bottom: .4rem; }
@@ -139,15 +141,17 @@
   <div id="th-kasa-result" class="th-result"></div>
 </div>
 
-<div class="th-card">
+<div class="th-card" id="th-acc-card">
   <h5 id="th-s-accounts">1. TP-Link accounts</h5>
   <div class="th-hint">The e-mail and password you use in the Tapo app. If someone shares devices with you (for example your partner), add their account too: each device is matched to the account that owns it automatically.</div>
   <table class="th-list" id="th-accounts"></table>
-  <div class="th-row" style="margin-top:.75rem">
+  <div class="th-row" style="margin-top:.75rem"><button id="th-a-open" class="btn btn-sm btn-outline-primary">Add another account</button></div>
+  <div class="th-row th-hidden" id="th-a-form" style="margin-top:.75rem">
     <div class="th-field" style="flex:0 1 8rem"><label for="th-a-name">Label</label><input id="th-a-name" class="form-control" placeholder="Me" autocomplete="off"></div>
     <div class="th-field th-grow"><label for="th-a-email">E-mail</label><input id="th-a-email" class="form-control" type="email" autocomplete="off" spellcheck="false"></div>
     <div class="th-field th-grow"><label for="th-a-pass">Password</label><input id="th-a-pass" class="form-control" type="password" autocomplete="new-password"></div>
     <button id="th-a-add" class="btn btn-primary">Add account</button>
+    <button id="th-a-cancel" class="btn btn-secondary">Cancel</button>
   </div>
   <div id="th-a-result" class="th-result"></div>
 </div>
@@ -161,7 +165,7 @@
 </div>
 
 <div class="th-card th-hidden" id="th-mp-card">
-  <h5 id="th-s-power">3. Power in Apple Home <span class="th-badge">Matter</span></h5>
+  <h5 id="th-s-power">3. Power in Apple Home <span class="th-badge">Matter</span> <span id="th-mp-state"></span></h5>
   <div class="th-hint">See each plug's live watts on its tile in Apple Home (iOS 27+) and in the Energy view (iOS 27.3+). This only works through <b>Matter</b>, so ticked plugs move to this bridge's Matter side.
     They appear in Apple Home as new accessories (give them their room again; automations that used them need the new ones).</div>
   <div class="th-row" style="margin-bottom:.5rem">
@@ -180,18 +184,21 @@
 </div>
 
 <div class="th-card th-hidden" id="th-ml-card">
-  <h5 id="th-s-lane">5. Faster dial <span class="th-badge">Matter</span></h5>
+  <h5 id="th-s-lane">5. Faster dial <span class="th-badge">Matter</span> <span id="th-ml-state"></span></h5>
   <div class="th-hint">Without it, the hub reports dial turns 1–3 seconds late. With the fast lane, the hub sends each turn straight to this plugin over Matter, as it happens.
     Needs Homebridge 2.0 or newer and a hub that is already in Apple Home (or another Matter app) through Matter. Only buttons the hub shares over Matter get it (S200B). Turning keeps working the usual way if the fast lane is down.</div>
   <div class="th-row">
     <div class="th-field"><label><input id="th-ml-on" type="checkbox"> Use the Matter fast lane</label></div>
   </div>
+  <div class="th-result" id="th-ml-status"></div>
+  <details id="th-ml-pairbox" class="th-hidden">
+  <summary id="th-ml-pairtitle"></summary>
   <div class="th-row" id="th-ml-pairrow">
     <div class="th-field"><label for="th-ml-code">Hub pairing code</label><input id="th-ml-code" type="text" inputmode="numeric" placeholder="1234-567-8901" class="form-control" style="width:12rem"></div>
     <div class="th-field"><label>&nbsp;</label><button id="th-ml-pair" class="btn btn-primary btn-sm">Pair now</button></div>
   </div>
   <div class="th-hint">Get a code: Apple Home → the hub → settings → <i>Turn On Pairing Mode</i> (or Tapo app → the hub → Matter → share with another app), then press <b>Pair now</b>. No restart needed; the code is used once and not saved.</div>
-  <div class="th-result" id="th-ml-status"></div>
+  </details>
 </div>
 
 <div class="th-card" id="th-cam-card">
@@ -203,11 +210,13 @@
   <div class="th-group">
   <h6>Camera Accounts (the logins)</h6>
   <table class="th-list" id="th-cam-accounts"></table>
-  <div class="th-row" style="margin-top:.75rem">
+  <div class="th-row" style="margin-top:.75rem"><button id="th-c-open" class="btn btn-sm btn-outline-primary">Add a Camera Account</button></div>
+  <div class="th-row th-hidden" id="th-c-form" style="margin-top:.75rem">
     <div class="th-field" style="flex:0 1 8rem"><label for="th-c-name">Label</label><input id="th-c-name" class="form-control" placeholder="Nursery" autocomplete="off"></div>
     <div class="th-field th-grow"><label for="th-c-user">Camera Account user name</label><input id="th-c-user" class="form-control" autocomplete="off" spellcheck="false"></div>
     <div class="th-field th-grow"><label for="th-c-pass">Password</label><input id="th-c-pass" class="form-control" type="password" autocomplete="new-password"></div>
     <button id="th-c-add" class="btn btn-primary">Add Camera Account</button>
+    <button id="th-c-cancel" class="btn btn-secondary">Cancel</button>
   </div>
   <div id="th-c-result" class="th-result"></div>
   </div>

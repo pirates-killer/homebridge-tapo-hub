@@ -33,7 +33,7 @@ hand.
 | Option | Default | What it does |
 |---|---|---|
 | `accounts` | — | TP-Link accounts: `email`, `password`, optional `name`. Each device is matched to its owner. |
-| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug or relay: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too). |
+| `devices` | — | Per device: `id`, `name` (name in Home on first add), `hidden` (keep out of Home), `matter` (plug or relay: power in Apple Home, overrides `matterAllPlugs`), `keepHomeKit` (keep the HomeKit copy of a Matter plug too), `alarm` (hub: its siren as a switch), the optional switches below, `olderLogin` (allow the older login for this device, [read this first](guide/troubleshooting.md)). |
 | `matterAllPlugs` | `false` | Every energy plug shows its power in Apple Home through Matter ([details](advanced/matter-power.md)). Needs `_bridge.matter.enabled`. |
 | `matterFastLane` | — | `enabled`, `port` (5560): dial turns straight from the hub ([details](advanced/matter-fast-lane.md)). |
 | `buttons` | — | Per S200 button: `id`, `turnButtons`, `rotate` (below). |
@@ -43,12 +43,27 @@ hand.
 | `discoverySeconds` | `120` | How often the network is searched for new or moved devices (min. 30). |
 | `sweep` | `true` | Also ask every address of the local network directly (mesh Wi-Fi). |
 | `powerThreshold` | `2` | Watts above which a plug shows *In Use*. |
-| `relayLog` <span class="badge beta">beta 1.0.0</span> | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
+| `relayLog` | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
 | `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears. |
 | `homebridgeConfigPath` | Homebridge's own | Where to find the bridges for [dial targets](advanced/dial.md). |
 
 Device and button ids are shown by the settings page (it writes them for you); they are the ids the
 devices report themselves.
+
+## `devices[]`: optional switches
+
+| Option | For | |
+|---|---|---|
+| `led` | plugs, switches, hubs | `true`: its small light belongs to the *Status Lights* switch |
+| `effects` | Tapo bulbs and light strips | the ones to show as switches: `["L1"]` is *Party*, `["L2"]` *Relax*, `["effect"]` the last effect of a strip, `["all"]` all |
+| `childLock`, `boost` | radiator valves | `true`: a switch for each |
+| `emptyBin`, `findMe` | robot vacuums | `true`: a switch for each |
+| `matter` | robot vacuums | `true`: a vacuum in Matter instead of a switch (`keepHomeKit`: keep the switch too) |
+| `garage` | S110E in pulse mode | the id of the door sensor |
+| `keys` | infrared remotes on an H110 | the keys to show, e.g. `["POWER", "MUTE"]` |
+| `doorbell` | H200, H500 | `true`: the button of the doorbell on it |
+
+What they do: [Using it in the Home app](guide/home-app.md).
 
 ## `buttons[].rotate`
 
@@ -78,6 +93,9 @@ devices report themselves.
 | `cameras[].mac` | — | The camera this entry is for (MAC address, shown in the settings page). |
 | `cameras[].name` | `Tapo <model>` | Name in Apple Home. |
 | `cameras[].hidden` | `false` | Keep the camera out of Apple Home. |
+| `cameras[].privacy`, `light`, `siren`, `tracking` | `false` | Privacy Mode, floodlight, Siren and Auto Tracking as switches ([details](guide/cameras.md)). |
+| `cameras[].positions` | — | The viewpoints to show as buttons, by id, or `["all"]`. |
+| `cameras[].homeSettings` | — | What to show in the camera's settings in the Home app: `"statusLight"`, `"nightVision"`. |
 | `cameras[].motion` | `true` | Motion sensor from the camera's motion detection (ONVIF events). |
 | `cameras[].audio` | `true` | Sound in live view. |
 | `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |

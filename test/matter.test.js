@@ -113,10 +113,11 @@ test('fast lane starts on the dev Homebridge matter.js and waits for a pairing c
 
 test('energy counter: lifetime total from "today" readings, survives day change and restarts', () => {
   const { EnergyCounter } = require('../lib/matter/energy');
+  const HOUR = 3600e3;
   const c = new EnergyCounter(null);
-  assert.equal(c.update({ todayWh: 100, monthWh: 5000 }), 5000); // starts from this month
-  assert.equal(c.update({ todayWh: 160, monthWh: 5060 }), 5060);
-  assert.equal(c.update({ todayWh: 20, monthWh: 5080 }), 5080); // new day
+  assert.equal(c.update({ todayWh: 100, monthWh: 5000 }, 0), 5000); // starts from this month
+  assert.equal(c.update({ todayWh: 160, monthWh: 5060 }, HOUR), 5060);
+  assert.equal(c.update({ todayWh: 20, monthWh: 5080 }, 9 * HOUR), 5080); // new day
   assert.equal(c.update({ todayWh: null }), 5080);
   const again = new EnergyCounter(JSON.parse(JSON.stringify(c)));
   assert.equal(again.update({ todayWh: 50 }), 5110);
@@ -166,7 +167,7 @@ test('platform: a Matter plug replaces its HomeKit copy; with Matter off it stay
     const removed = [];
     Object.assign(p, {
       api, log: { warn: () => {}, debug: () => {}, info: () => {} }, PLUGIN: 'p', PLATFORM: 'P',
-      matterPlugs: new Map(), matterCached: new Map(), handlers: new Map(), accounts: [],
+      matterPlugs: new Map(), matterTwins: new Map(), matterCached: new Map(), handlers: new Map(), accounts: [],
       energy: { counter: () => new (require('../lib/matter/energy').EnergyCounter)(null) },
       overrides: new Map([['d1', { id: 'd1', matter: true }]]),
       unregister: (uuid) => removed.push(uuid), uuid: (id) => `hap-${id}`,
@@ -199,4 +200,41 @@ test('wantsMatter: per plug, or all plugs with a per-plug opt-out', () => {
   p.config = {};
   assert.equal(p.wantsMatter('x'), false);
   assert.equal(p.wantsMatter('on'), true);
+});
+
+test('vacuum over Matter: its states, and what each button of Apple Home sends', async () => {
+  const { MatterVacuum, operationalState, runMode, IDLE, CLEANING, OP } = require('../accessories/matter-vacuum');
+  // standby, cleaning, mapping, on its way home, charging, charged, paused, asleep, looked after in its base
+  assert.deepEqual([0, 1, 2, 4, 5, 6, 7, 8, 15].map(operationalState), [OP.stopped, OP.running, OP.running, OP.seekingDock, OP.charging, OP.docked, OP.paused, OP.stopped, OP.docked]);
+  assert.deepEqual([1, 7, 4, 6].map(runMode), [CLEANING, CLEANING, IDLE, IDLE], 'a pause is still a cleaning');
+  const sent = [], did = [];
+  let acc;
+  const api = { matter: {
+    uuid: { generate: (s) => s }, deviceTypes: { RoboticVacuumCleaner: 'RVC' },
+    registerPlatformAccessories: async (_p, _n, [a]) => {acc = a;}, updateAccessoryState: async (_id, cluster, attrs) => {sent.push([cluster, attrs]);},
+  } };
+  const vacuum = { device: { id: 'v' }, state: { status: 6, battery: 100 }, run: async (on) => {did.push(on ? 'clean' : 'dock'); vacuum.state.status = on ? 1 : 4;}, pause: async () => {did.push('pause'); vacuum.state.status = 7;} };
+  const mv = new MatterVacuum({ api, log: { debug() {} } }, vacuum, { name: 'Robot', hkId: 'X', model: 'RV30' });
+  await mv.register();
+  assert.equal(acc.clusters.rvcOperationalState.operationalState, OP.docked);
+  assert.deepEqual(acc.clusters.powerSource, { batPercentRemaining: 200, batChargeLevel: 0, batChargeState: 2 });
+  await acc.handlers.rvcRunMode.changeToMode({ newMode: CLEANING });
+  await acc.handlers.rvcOperationalState.pause();
+  await acc.handlers.rvcOperationalState.resume();
+  await acc.handlers.rvcRunMode.changeToMode({ newMode: IDLE });
+  await acc.handlers.rvcOperationalState.goHome();
+  assert.deepEqual(did, ['clean', 'pause', 'clean', 'dock', 'dock']);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(sent.filter(([c]) => c === 'rvcOperationalState').map(([, a]) => a.operationalState), [OP.running, OP.paused, OP.running, OP.seekingDock]);
+});
+
+test('why a plug switched itself off: once per reason, again after it was over', () => {
+  const { newReasons } = require('../lib/protection');
+  const seen = new Set();
+  assert.deepEqual(newReasons({ overheat_status: 'normal', power_protection_status: 'normal' }, seen), []);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated' }, seen), ['it is too hot']);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated' }, seen), []);
+  assert.deepEqual(newReasons({ overheat_status: 'cool_down' }, seen), ['it is cooling down']);
+  newReasons({ overheat_status: 'normal' }, seen);
+  assert.deepEqual(newReasons({ overheat_status: 'overheated', charging_status: 'finished' }, seen), ['it is too hot', 'charging has finished']);
 });

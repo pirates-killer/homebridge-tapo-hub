@@ -12,7 +12,7 @@ function battery(acc) {
 
 function updateBattery(acc, child) {
   const { Characteristic } = acc.hap;
-  acc.state.lowBattery = Boolean(child.at_low_battery);
+  acc.state.lowBattery = Boolean(child.at_low_battery || child.is_low); // wall switches say is_low
   if (typeof child.battery_percentage === 'number') {acc.state.batteryPercent = child.battery_percentage;}
   acc.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, acc.state.lowBattery ? 1 : 0);
   acc.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, acc.state.batteryPercent ?? (acc.state.lowBattery ? 10 : 100));
@@ -113,7 +113,7 @@ class ButtonAccessory extends BaseAccessory {
   }
 }
 
-/** T100 → Motion Sensor. Trigger-log events make it fast; "detected" from the child list clears it. */
+/** T100 → Motion Sensor. Trigger-log events make it fast; it clears by itself after a while. */
 class MotionAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child) {
     super(platform, accessory, device);
@@ -140,7 +140,9 @@ class MotionAccessory extends BaseAccessory {
 
   updateChild(child) {
     updateBattery(this, child);
+    // a hub without logs (H200): the list says it all
+    if (!this.device.hasLogs && typeof child.detected === 'boolean' && child.detected !== Boolean(this.state.motion)) {this.setMotion(child.detected);}
   }
 }
 
-module.exports = { ButtonAccessory, MotionAccessory, labelButton };
+module.exports = { ButtonAccessory, MotionAccessory, labelButton, battery, updateBattery };
