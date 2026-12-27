@@ -21,8 +21,9 @@ New, all of it off until you tick it:
 - **S110E as a garage door**, together with a door sensor. It is never moved without knowing where the door is.
 - **Status Lights**: one switch for the small lights on all the plugs, switches and hubs you tick.
 - **Party and Relax** of a bulb, the **last effect** of a light strip, and a radiator valve's **Child Lock** and **Boost** as switches, inside the device in Home
-  and with the names they have in the Tapo app. The settings page says for each device what a tick adds.
+  and with the names they have in the Tapo app. Each has its own tick (only *Relax*, for example), and the settings page says for each device what a tick adds.
 - **Presence sensors** also show how light it is.
+- **Settings page**: a badge says whether the Matter fast lane and the bridge for *Power in Apple Home* are paired, not paired yet, or need a restart.
 - The log says why a plug switched itself off (too hot, too much power, charging finished), and when a radiator valve notices an open window.
 
 ## 1.0.0-beta.1 (2026-12-25)

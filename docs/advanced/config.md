@@ -55,7 +55,7 @@ devices report themselves.
 | Option | For | |
 |---|---|---|
 | `led` | plugs, switches, hubs | `true`: its small light belongs to the *Status Lights* switch |
-| `effects` | Tapo bulbs and light strips | `true`: the modes of a bulb (Party, Relax) or the last effect of a strip as switches |
+| `effects` | Tapo bulbs and light strips | the ones to show as switches: `["L1"]` is *Party*, `["L2"]` *Relax*, `["effect"]` the last effect of a strip, `["all"]` all |
 | `childLock`, `boost` | radiator valves | `true`: a switch for each |
 | `emptyBin`, `findMe` | robot vacuums | `true`: a switch for each |
 | `matter` | robot vacuums | `true`: a vacuum in Matter instead of a switch (`keepHomeKit`: keep the switch too) |
@@ -93,8 +93,9 @@ What they do: [Using it in the Home app](guide/home-app.md).
 | `cameras[].mac` | — | The camera this entry is for (MAC address, shown in the settings page). |
 | `cameras[].name` | `Tapo <model>` | Name in Apple Home. |
 | `cameras[].hidden` | `false` | Keep the camera out of Apple Home. |
-| `cameras[].privacy`, `light`, `siren`, `tracking`, `positions` | `false` | Privacy mode, lamp, siren, tracking and saved positions as switches ([details](guide/cameras.md)). |
-| `cameras[].homeSettings` | `false` | Status light and night vision in the camera's settings in the Home app. |
+| `cameras[].privacy`, `light`, `siren`, `tracking` | `false` | Privacy Mode, floodlight, Siren and Auto Tracking as switches ([details](guide/cameras.md)). |
+| `cameras[].positions` | — | The viewpoints to show as buttons, by id, or `["all"]`. |
+| `cameras[].homeSettings` | — | What to show in the camera's settings in the Home app: `"statusLight"`, `"nightVision"`. |
 | `cameras[].motion` | `true` | Motion sensor from the camera's motion detection (ONVIF events). |
 | `cameras[].audio` | `true` | Sound in live view. |
 | `cameras[].recording` | `true` | Offer HomeKit Secure Video (turned on in the Home app). Needs `motion`. |

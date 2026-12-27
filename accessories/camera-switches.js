@@ -30,14 +30,15 @@ class CameraSwitchAccessory extends BaseAccessory {
 
 /** The saved positions of a camera that can turn → a switch for each, which goes back to off by itself. */
 class CameraPositionsAccessory extends BaseAccessory {
-  constructor(platform, accessory, controls) {
+  constructor(platform, accessory, controls, wanted) {
     super(platform, accessory, null);
     this.controls = controls;
+    for (const svc of this.positions()) {if (!wanted(svc.subtype)) {accessory.removeService(svc);}}
     this.setReachable(false);
     for (const svc of this.positions()) {this.wire(svc);} // from the last time, so Home keeps them while the camera is away
     controls.use('presets', (_, reachable) => {
       this.setReachable(reachable);
-      if (reachable) {this.show(controls.presets || []);}
+      if (reachable) {this.show((controls.presets || []).filter((p) => wanted(p.id)));}
     });
   }
 
@@ -77,9 +78,14 @@ class CameraPositionsAccessory extends BaseAccessory {
 }
 
 /** Status light and night vision, where Home has them: in the settings of the camera (part of HomeKit Secure Video). */
-function homeSettings(hap, svc, controls, log) {
+function homeSettings(hap, svc, controls, log, wanted) {
   const { Characteristic } = hap;
-  const pairs = [['statusLight', Characteristic.CameraOperatingModeIndicator], ['nightVision', Characteristic.NightVision]];
+  const all = [['statusLight', Characteristic.CameraOperatingModeIndicator], ['nightVision', Characteristic.NightVision]];
+  for (const [name, type] of all) { // Homebridge keeps what was there before
+    if (!wanted(name) && svc.testCharacteristic(type)) {svc.removeCharacteristic(svc.getCharacteristic(type));}
+  }
+  const pairs = all.filter(([name]) => wanted(name));
+  if (!pairs.length) {return;}
   controls.use(pairs.map(([name]) => name), (state, reachable) => {
     for (const [name, type] of pairs) {
       if (!reachable || state[name] === undefined) {continue;}

@@ -37,7 +37,7 @@ const DEVICES = [
   { id: 'p1', name: 'Kettle', model: 'P110', kind: 'plug', can: ['led'], status: 'ok', ip: '127.0.0.2', account: 'me@example.com', family: 'tapo' },
   { id: 'p2', name: 'Washing Machine', model: 'P110', kind: 'plug', status: 'ok', ip: '127.0.0.7', account: 'me@example.com', family: 'tapo' },
   { id: 'p3', name: 'Desk Plug', model: 'P115', kind: 'plug', status: 'ok', ip: '127.0.0.8', account: 'partner@example.com', family: 'tapo' },
-  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', can: ['effects'], effects: [{ id: 'L1', name: 'Party' }, { id: 'L2', name: 'Relax' }], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
+  { id: 'l2', name: 'Reading Lamp', model: 'L530', kind: 'bulb', effects: [{ id: 'L1', name: 'Party' }, { id: 'L2', name: 'Relax' }], status: 'ok', ip: '127.0.0.3', account: 'partner@example.com', family: 'tapo' },
   { id: 'h1', name: 'Hub', model: 'H110', kind: 'hub', can: ['led'], status: 'ok', ip: '127.0.0.4', account: 'me@example.com', family: 'tapo', children: [
     { id: 'c1', name: 'Front Door Button', model: 'S200B', kind: 'button', online: true },
     { id: 'c2', name: 'Bedside Dimmer', model: 'S200D', kind: 'button', online: true },
@@ -75,9 +75,9 @@ const CAMERAS = {
     { ip: '127.0.0.9', port: 2020, mac: '00:00:5E:00:53:01', model: 'C200', firmware: '1.5.7 Build 260918', account: 'camuser', status: 'ok' },
     { ip: '127.0.0.10', port: 2020, model: 'C110', status: 'refused' },
   ],
-  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on' }] },
+  running: { ffmpeg: { path: 'ffmpeg', aacEld: true }, cameras: [{ mac: '00:00:5E:00:53:01', name: 'Nursery Cam', motion: true, recording: 'on', viewpoints: [{ id: '1', name: 'Door' }, { id: '2', name: 'Bed' }] }] },
 };
-const LANE = { state: 'running', hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
+const LANE = { state: 'running', paired: true, hubs: [{ name: 'Hub', buttons: [{ name: 'Front Door Button' }] }] };
 
 // The Homebridge UI's look, close enough for screenshots (Bootstrap-like, purple primary).
 const CSS = `

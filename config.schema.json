@@ -88,9 +88,11 @@
               "default": false
             },
             "effects": {
-              "title": "Light effects as switches: Party and Relax of a bulb, the last effect of a light strip",
-              "type": "boolean",
-              "default": false
+              "title": "Light effects as switches: L1 (Party), L2 (Relax) of a bulb, effect (the last one) of a light strip, or all",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "childLock": {
               "title": "Radiator valve: Child Lock as a switch",
@@ -328,16 +330,20 @@
               "default": false
             },
             "positions": {
-              "title": "Viewpoints as buttons",
+              "title": "Viewpoints as buttons: their ids, or all",
               "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app.",
-              "type": "boolean",
-              "default": false
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "homeSettings": {
-              "title": "Status LED and Night Vision in the settings of the camera in the Home app",
+              "title": "In the settings of the camera in the Home app: statusLight, nightVision",
               "description": "Needs the TP-Link account that owns the camera, and Third-Party Compatibility on in the Tapo app. Needs recording.",
-              "type": "boolean",
-              "default": false
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "stream": {
               "title": "Picture",

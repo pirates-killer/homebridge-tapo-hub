@@ -33,7 +33,15 @@ joins the hub as an extra Matter controller and receives these turns directly.
    pairs within a minute and the status line follows along. The code is used once and not saved.
    (Headless setups can still put `"pairingCode"` in the config and restart.)
 4. The log shows `Matter fast lane: paired with the hub.` and `<button> now sends its turns directly.`
-   The settings page shows the status.
+   The settings page shows **✓ paired** next to *Faster dial*, with the hub and the buttons that use it.
+
+   | Next to *Faster dial* | Meaning |
+   |---|---|
+   | ✓ paired | Done: the buttons named there send their turns directly |
+   | not paired yet | It runs, and waits for the code of the hub |
+   | not running yet | Ticked, but the bridge has to be saved and restarted |
+   | paired, not working | The hub is paired but doesn't answer. The dial works the usual way meanwhile |
+   | off | Not used |
 
 ![Faster dial](../images/settings-fastlane.png)
 

@@ -119,28 +119,30 @@ function statusLight(device) {
 /**
  * Bulbs have two effects of their own: Party and Relax, or what they were renamed to in the Tapo app. An L530 sends no name for
  * them until then, others do. Strips keep the effect last chosen in the Tapo app (Sunset, Aurora …): on = that one again.
+ * `wanted`(id): which of them get a switch.
  */
-function lightEffects(device) {
+function lightEffects(device, wanted = () => true) {
   let strip = null;
+  let current; // the mode of a bulb that is on now; null: none
   // without an effect chosen yet the name is something like "station"
   const stripName = () => (strip && strip.id && strip.name) || 'Effect';
   return {
-    renamed: (known) => Boolean(strip) && known[0].name !== stripName(),
+    renamed: (known) => Boolean(strip && known.length) && known[0].name !== stripName(),
     list: async (info) => {
       if (info.lighting_effect) {
         strip = strip || await device.request('get_lighting_effect');
-        return [{ id: 'effect', name: stripName(), chosen: Boolean(strip.id) }];
+        return [{ id: 'effect', name: stripName(), chosen: Boolean(strip.id) }].filter((e) => wanted(e.id));
       }
       const { rule_list: rules = [] } = await device.request('get_dynamic_light_effect_rules', { start_index: 0 });
-      return rules.map((r, i) => ({ id: String(r.id), name: b64(r.scene_name) || ['Party', 'Relax'][i] || `Effect ${i + 1}` }));
+      return rules.map((r, i) => ({ id: String(r.id), name: b64(r.scene_name) || ['Party', 'Relax'][i] || `Effect ${i + 1}` })).filter((e) => wanted(e.id));
     },
     read: async (info) => {
       if (info.lighting_effect) {
         strip = await device.request('get_lighting_effect');
         return { effect: Boolean(strip.enable) };
       }
-      const now = info.dynamic_light_effect_enable ? String(info.dynamic_light_effect_id) : null;
-      return { L1: now === 'L1', L2: now === 'L2' };
+      current = info.dynamic_light_effect_enable ? String(info.dynamic_light_effect_id) : null;
+      return { L1: current === 'L1', L2: current === 'L2' };
     },
     set: async (id, on) => {
       if (id === 'effect') {
@@ -149,7 +151,15 @@ function lightEffects(device) {
         await device.request('set_lighting_effect', { ...strip, enable: on ? 1 : 0 });
         return { effect: on };
       }
-      await device.request('set_dynamic_light_effect_rule_enable', on ? { enable: true, id } : { enable: false });
+      // "Relax off" is not "Party off": a scene can switch one on and the other off
+      if (!on && typeof current === 'string' && current !== id) {return { [id]: false };}
+      current = on ? id : null;
+      try {
+        await device.request('set_dynamic_light_effect_rule_enable', on ? { enable: true, id } : { enable: false });
+      } catch (err) {
+        current = undefined;
+        throw err;
+      }
       return { L1: false, L2: false, [id]: on };
     },
   };

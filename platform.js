@@ -5,7 +5,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { cleanSettings } = require('./lib/settings');
+const { anyTicked, cleanSettings, isTicked } = require('./lib/settings');
 const crypto = require('node:crypto');
 const { discover } = require('./lib/discovery');
 const { createDevice, kindOf, isKasa, unsupportedReason } = require('./lib/device');
@@ -430,7 +430,7 @@ class TapoHubPlatform {
     const hkId = info.device_id || dev.id;
     const tapo = !isKasa(dev.rec);
     const sources = {
-      effects: o.effects === true && dev.kind === 'bulb' && tapo && lightEffects(dev),
+      effects: anyTicked(o.effects) && dev.kind === 'bulb' && tapo && lightEffects(dev, (id) => isTicked(o.effects, id)),
       vacuum: dev.kind === 'vacuum' && (o.emptyBin === true || o.findMe === true) && vacuumButtons(dev, o),
     };
     const host = this.hostOf(dev.id);

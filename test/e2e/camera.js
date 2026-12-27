@@ -38,7 +38,7 @@ function hap(method, p, body) {
       platform: 'TapoHub', accounts: [{ email: 'me@example.com', password: 'cloud-pw' }], _testPrivacyPort: app.port, _testRingPort: RING, sweep: false, discoverySeconds: 3600, _testDevices: [],
       cameraAccounts: [{ name: 'Wrong', username: 'cam', password: 'nope' }, { name: 'Nursery', username: 'cam', password: 'secret' }],
       _testCameras: [{ ip: '127.0.0.1', port: cam.port }, { ip: '127.0.0.2', port: bell.port, hardware: 'D130', name: 'D130' }],
-      cameras: [{ mac: 'A8:6E:84:00:00:42', name: 'Nursery Cam', privacy: true, light: true, positions: true, homeSettings: true }, { mac: 'A8:6E:84:00:00:43', name: 'Front Door' }],
+      cameras: [{ mac: 'A8:6E:84:00:00:42', name: 'Nursery Cam', privacy: true, light: true, positions: ['all'], homeSettings: ['statusLight', 'nightVision'] }, { mac: 'A8:6E:84:00:00:43', name: 'Front Door' }],
       cameraMotionHoldSeconds: 0,
     }],
   };

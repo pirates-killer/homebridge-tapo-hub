@@ -220,7 +220,6 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
     }
     if (kind === 'bulb' && (info.lighting_effect || info.dynamic_light_effect_enable !== undefined)) {
       more.effects = await lightEffects(dev).list(info).catch(() => []); // by the names they have in the Tapo app
-      if (more.effects.length) {can.push('effects');}
     }
     if (kind === 'vacuum') {can.push('matter', 'emptyBin', 'findMe');}
     if (kind === 'switch' && Number(info.is_pulse_mode) === 1) {can.push('garage');}

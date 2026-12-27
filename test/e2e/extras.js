@@ -32,7 +32,7 @@ run('EXTRAS E2E', async (t) => {
   const hb = t.hb = await startHomebridge({
     accounts: [ME], pollSeconds: 1, _testTravelMs: 2500, _testDevices: [plug, old, bulb, strip, vac, opener, hub].map(record),
     devices: [
-      { id: id(hub), led: true }, { id: id(plug), led: true }, { id: id(old), led: true }, { id: id(bulb), effects: true }, { id: id(strip), effects: true }, { id: id(vac), emptyBin: true, findMe: true },
+      { id: id(hub), led: true }, { id: id(plug), led: true }, { id: id(old), led: true }, { id: id(bulb), effects: ['L2'] }, { id: id(strip), effects: ['all'] }, { id: id(vac), emptyBin: true, findMe: true },
       { id: id(opener), garage: kid(0) }, { id: kid(1), childLock: true, boost: true }, { id: kid(2), keys: ['POWER', 'm8B637k'] },
     ],
   });
@@ -43,7 +43,7 @@ run('EXTRAS E2E', async (t) => {
   assert.match(hb.log, /Air Con: an infrared remote with 3 keys\. Tick the ones you want/);
   assert.match(hb.log, /Old Plug.*not something the P100 can do/);
   // inside the device, which stays the main thing of its tile
-  for (const [n, main, count] of [['Heater', 'Outlet', 0], ['Old Plug', 'Outlet', 0], ['Lamp', 'Lightbulb', 2], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
+  for (const [n, main, count] of [['Heater', 'Outlet', 0], ['Old Plug', 'Outlet', 0], ['Lamp', 'Lightbulb', 1], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
     const { services } = (await hb.accessories()).get(n);
     assert.ok(services.some((x) => x.type === main), n);
     assert.equal(services.filter((x) => x.type === 'Switch').length, count, n);
@@ -75,7 +75,7 @@ run('EXTRAS E2E', async (t) => {
     const r = await hb.hap('PUT', '/characteristics', { characteristics: [{ aid, iid, value }] });
     assert.ok(r.status === 204 || r.json.characteristics.every((c) => !c.status), `${n} ${label}`);
   };
-  assert.deepEqual((await switches('Lamp')).map((s) => s.name), ['Party', 'Calm']);
+  assert.deepEqual((await switches('Lamp')).map((s) => s.name), ['Calm']);
   await press('Lamp', 'Calm', true);
   assert.deepEqual([bulb.state.dynamic_light_effect_enable, bulb.state.dynamic_light_effect_id], [true, 'L2']);
   await press('Lamp', 'Calm', false);

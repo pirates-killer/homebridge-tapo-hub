@@ -38,7 +38,7 @@ open its settings there and choose *Show as Separate Tiles*. The switches of a c
 | Option | For | In Apple Home |
 |---|---|---|
 | Status LED | Plugs, switches, hubs | **One** tile, *Status Lights*, for the small lights on all devices you ticked, for a *Good Night* scene for example. On when any of them is on. A night mode set in the Tapo app comes back when you switch them on. |
-| Party and Relax | L530, L535, L630 … | A switch for each of the bulb's two modes, with the names they have in the Tapo app |
+| Party and Relax | L530, L535, L630 … | A switch for each mode you tick, with the name it has in the Tapo app |
 | Effect: *Sunset* … | L900, L920, L930 | One switch with the name of the effect last chosen in the Tapo app. Choose another one there and it follows. |
 | Child Lock, Boost | KE100, KE110 (Boost) | Switches |
 | Empty Bin, Locate | Robot vacuums | Buttons (switches that go back to off) |

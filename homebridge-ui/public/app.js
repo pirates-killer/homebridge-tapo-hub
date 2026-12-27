@@ -178,7 +178,6 @@
     return energyPlugs().some((x) => x.id === d.id) && goTo('Power in Apple Home', `power:${d.id}`, 'th-mp-card');
   }
 
-  const quoted = (names) => names.map((n) => `“${n}”`).join(names.length > 2 ? ', ' : ' and ');
   const VACUUM_AT = (n) => `inside ${n}, or next to it when it is a vacuum in Home`;
 
   /**
@@ -188,15 +187,6 @@
   const EXTRAS = {
     matter: (n) => ['Show as a vacuum', `${n} becomes a real vacuum in the Home app, with start, pause and dock, instead of an on/off switch. It comes through Matter, which has to be on for this bridge (see Power in Apple Home), and is added to Home once with a code of its own, from the Homebridge log.`],
     led: (n) => ['Status LED', `Puts the small light on ${n} itself into “Status Lights”: one tile in Home that switches the small lights of all devices where this is ticked. ${n} itself stays as it is.`],
-    effects: (n, d) => {
-      const names = (d.effects || []).map((e) => e.name);
-      if (d.effects && d.effects[0]?.id !== 'effect') {
-        return [names.join(' and '), `Adds ${names.length > 1 ? 'the switches' : 'the switch'} ${quoted(names)} inside ${n} in Home. On starts that mode of the bulb, off goes back to normal light.`];
-      }
-      return d.effects?.[0]?.chosen
-        ? [`Effect: ${names[0]}`, `Adds the switch ${quoted(names)} inside ${n} in Home. On starts this effect, off goes back to normal light. It is the one last chosen in the Tapo app: choose another one there and the switch follows.`]
-        : ['Effect', `Adds a switch inside ${n} in Home that starts the effect last chosen in the Tapo app. None was chosen yet: start one there first.`];
-    },
     childLock: (n) => ['Child Lock', `Adds the switch “Child Lock” inside ${n} in Home. On: the temperature can only be changed in an app, not on the valve.`],
     boost: (n, d) => ['Boost', `Adds the switch “Boost” inside ${n} in Home. On heats up quickly${d.boostMinutes ? ` for ${d.boostMinutes} minutes, the time set in the Tapo app` : ' for the time set in the Tapo app'}, then goes back to the temperature you had.`],
     emptyBin: (n) => ['Empty Bin', `Adds the button “Empty Bin” ${VACUUM_AT(n)}. The dock empties the dustbin, which is loud. Only for docks that can do this, while the vacuum is docked.`],
@@ -204,10 +194,34 @@
     doorbell: (n) => ['Doorbell button', `Adds a button to Home that is pressed when somebody rings the doorbell connected to ${n}, for automations. No picture.`],
   };
 
-  const extraOptions = (d) => Object.keys(EXTRAS).filter((key) => (d.can || []).includes(key)).map((key) => {
-    const [label, hint] = EXTRAS[key](d.name || d.model, d);
-    return option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint);
-  });
+  /** Options that are ticked one by one are a list of ids in the config; "all" (or true) is every one, also later ones. */
+  const ticked = (list, id) => list === true || [].concat(list || []).some((x) => x === 'all' || String(x) === String(id));
+  /** The list after one of `ids` was ticked or unticked; undefined when nothing is left. */
+  function tick(list, ids, id, on) {
+    const next = ids.filter((x) => (x === id ? on : ticked(list, x)));
+    return next.length ? next : undefined;
+  }
+
+  /** The modes of a bulb (Party, Relax, or what they were renamed to), each with its own tick; a strip has the effect last chosen. */
+  function effectOptions(d, n) {
+    const ids = (d.effects || []).map((e) => e.id);
+    return (d.effects || []).map((e) => {
+      const [label, hint] = e.id !== 'effect'
+        ? [e.name, `Adds the switch “${e.name}” inside ${n} in Home. On starts the ${e.name} mode of the bulb, off goes back to normal light.`]
+        : e.chosen
+          ? [`Effect: ${e.name}`, `Adds the switch “${e.name}” inside ${n} in Home. On starts this effect, off goes back to normal light. It is the one last chosen in the Tapo app: choose another one there and the switch follows.`]
+          : ['Effect', `Adds a switch inside ${n} in Home that starts the effect last chosen in the Tapo app. None was chosen yet: start one there first.`];
+      return option(h('input', { type: 'checkbox', checked: ticked(override(d.id)?.effects, e.id), onchange: (ev) => setOption(d.id, 'effects', tick(override(d.id)?.effects, ids, e.id, ev.target.checked)) }), label, hint);
+    });
+  }
+
+  const extraOptions = (d) => {
+    const n = d.name || d.model;
+    return [effectOptions(d, n), Object.keys(EXTRAS).filter((key) => (d.can || []).includes(key)).map((key) => {
+      const [label, hint] = EXTRAS[key](n, d);
+      return option(h('input', { type: 'checkbox', checked: Boolean(override(d.id)?.[key]), onchange: (e) => setOption(d.id, key, e.target.checked) }), label, hint);
+    })];
+  };
 
   /** An S110E that presses the button of a garage door: which door sensor says whether the door is open? */
   function garageOption(d) {
@@ -333,8 +347,18 @@
     renderSteps();
   }
 
+  /** The Matter pairing of the bridge, next to the heading: needed for the plugs. */
+  function bridgeBadge() {
+    const b = bridgeInfo || {};
+    const m = cfg._bridge && cfg._bridge.matter;
+    if (cfg._bridge ? !(m && m.enabled !== false) : !b.enabled) {return badge('Matter is off');}
+    if (!b.running || !b.enabled) {return badge(b.commissioned ? 'paired, not running' : 'restart needed', 'warn');}
+    return b.commissioned ? badge(`✓ paired${b.apps && b.apps.length ? ` with ${b.apps.join(', ')}` : ''}`, 'ok') : badge('not paired yet', 'warn');
+  }
+
   function renderBridge() {
     const box = clear($('th-mp-bridge'));
+    clear($('th-mp-state')).append(bridgeBadge());
     const anyWanted = cfg.matterAllPlugs || energyPlugs().some((d) => wantsMatter(d.id));
     if (!anyWanted) {
       box.append(h('div', { class: 'th-muted' }, 'Tick a plug (or all of them) to start.'));
@@ -515,8 +539,15 @@
     ['light', 'Floodlight or spotlight', false, (n) => `Adds the light “${n} Light” to Home, for cameras with a lamp.`],
     ['siren', 'Siren', false, (n) => `Adds the switch “${n} Siren” to Home. On sounds the siren of the camera, off stops it. It is loud.`],
     ['tracking', 'Auto Tracking', false, (n) => `Adds the switch “${n} Auto Tracking” to Home. On: the camera turns to follow what moves. For cameras that can turn.`],
-    ['positions', 'Viewpoints', false, (n) => `Adds “${n} Viewpoints” to Home, with a button for each viewpoint saved in the Tapo app, by its name there. The camera turns to it.`],
-    ['homeSettings', 'Status LED and Night Vision', false, () => 'Two settings of the camera in the Home app (open the camera → its settings), not switches. Needs Recording.'],
+  ];
+
+  /** Options that are ticked one by one: [setting, id, label, explanation]. The viewpoints are known once the camera has told them. */
+  const camParts = (running, n) => [
+    ...(running && running.viewpoints && running.viewpoints.length
+      ? running.viewpoints.map((p) => ['positions', p.id, `Viewpoint: ${p.name}`, `Adds the button “${p.name}” to “${n} Viewpoints” in Home. The camera turns there.`])
+      : [['positions', 'all', 'Viewpoints', `Adds “${n} Viewpoints” to Home, with a button for each viewpoint saved in the Tapo app. The camera turns there. Save and restart this bridge: after that you can choose them here one by one.`]]),
+    ['homeSettings', 'statusLight', 'Status LED', `The small light on ${n} itself. Not a switch: a setting of the camera in the Home app (open the camera → its settings). Needs Recording.`],
+    ['homeSettings', 'nightVision', 'Night Vision', 'Seeing in the dark, automatic or off. Not a switch: a setting of the camera in the Home app, like the Status LED. Needs Recording.'],
   ];
 
   function cameraBox(c) {
@@ -527,7 +558,11 @@
     const h265 = ok && running && running.h265;
     const plain = (running && running.name) || `Tapo ${c.model}`;
     const value = (key, def) => (own()[key] === undefined ? def : own()[key]);
-    const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
+    const parts = camParts(running, o.name || plain);
+    const idsOf = (key) => parts.filter(([k]) => k === key).map(([, id]) => id);
+    // before the viewpoints are known there is one tick for all of them
+    const partOn = ([key, id]) => (id === 'all' ? Boolean(own()[key] && own()[key].length !== 0) : ticked(own()[key], id));
+    const note = () => (ok ? [...CAM_OPTIONS.filter(([key, , def]) => value(key, def)).map(([, label]) => label), ...parts.filter(partOn).map(([, , label]) => label), STREAMS[value('stream', 'auto')]].join(' · ') : null);
     const set = (patch) => {setCam(c.mac, patch); box.setNote(note()); box.setTitle(own().name || plain);};
     const picture = h('div', {});
     const acc = cfg.cameraAccounts.find((a) => a.username === c.account);
@@ -551,7 +586,8 @@
             field('Name', h('input', { class: 'form-control', placeholder: plain, value: o.name || '', onchange: (e) => set({ name: e.target.value.trim() || undefined }) }), true),
             field('Picture quality', stream, true)),
           h('div', { class: 'th-opts' }, CAM_OPTIONS.map(([key, label, def, hint]) => option(
-            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, typeof hint === 'function' ? hint(o.name || plain) : hint))),
+            h('input', { type: 'checkbox', checked: value(key, def), onchange: (e) => set({ [key]: e.target.checked === def ? undefined : e.target.checked }) }), label, typeof hint === 'function' ? hint(o.name || plain) : hint)),
+          parts.map(([key, id, label, hint]) => option(h('input', { type: 'checkbox', checked: partOn([key, id]), onchange: (e) => set({ [key]: tick(own()[key], idsOf(key), id, e.target.checked) }) }), label, hint))),
           h('div', { class: 'th-muted' }, 'Everything from Privacy Mode down needs the TP-Link account that ', h('b', {}, 'owns'), ' the camera (step 1), with Third-Party Compatibility on in the Tapo app of that account. What a camera doesn\'t have, the log says.'),
           running && running.recording === 'off' && h('div', { class: 'th-why' }, 'Recording is off in the Home app: camera → Recording Options. Option missing there? Restart the iPhone.'),
           acc && h('div', { style: 'margin-top:.5rem' }, h('button', { class: 'btn btn-sm btn-outline-primary', onclick: (e) => showPicture(e.target, picture, c.ip, acc) }, 'Show picture'), picture),
@@ -909,7 +945,7 @@
       if (e.target.checked) {(cfg.matterFastLane = cfg.matterFastLane || {}).enabled = true;} else if (cfg.matterFastLane) {delete cfg.matterFastLane.enabled;}
       tidy();
       commit();
-      result($('th-ml-status'), e.target.checked ? 'Press Save and restart the Tapo Hub bridge, then pair.' : 'Press Save and restart to turn it off.', '');
+      renderLane();
     });
     $('th-ml-pair').addEventListener('click', async () => {
       const code = $('th-ml-code').value.replace(/[^0-9]/g, '');
@@ -931,32 +967,60 @@
   }
 
   let laneTimer = null;
+  let lane = {}; // last /matter/status
+
+  /** [badge, its colour, what it means and what to do, is there a pairing code to enter] for the state of the fast lane. */
+  function laneView() {
+    const on = Boolean(cfg.matterFastLane && cfg.matterFastLane.enabled);
+    const hubs = lane.hubs || [];
+    const buttons = hubs.flatMap((x) => (x.buttons || []).map((b) => b.name));
+    const paired = Boolean(lane.paired || hubs.length);
+    const hub = hubs.length ? hubs.map((x) => x.name).join(', ') : 'the hub';
+    const live = Boolean(lane.state) && lane.state !== 'stopped';
+    if (!on) {
+      return live ? ['on until the restart', 'warn', 'Press Save and restart the Tapo Hub bridge to turn it off.']
+        : ['off', '', `Turns arrive the usual way, 1–3 seconds late.${paired ? ' The pairing with the hub is kept: tick it, save and restart to use it again.' : ''}`];
+    }
+    if (!live) {
+      return [paired ? 'paired, not running' : 'not running yet', 'warn', `Press Save and restart the Tapo Hub bridge.${paired ? ' It is paired with the hub already, there is no new code to enter.' : ' After that, pair it with the hub here.'}`];
+    }
+    const problem = lane.error ? ` Last problem: ${lane.error}` : '';
+    switch (lane.state) {
+      case 'running':
+        return buttons.length
+          ? ['✓ paired', 'ok', `Paired with ${hub}: ${buttons.join(', ')} ${buttons.length === 1 ? 'sends its' : 'send their'} turns directly. Nothing left to do.${problem}`, true]
+          : ['paired, no dial found', 'warn', `Paired with ${hub}, but it shares no dial button over Matter (an S200B does). Turns arrive the usual way.${problem}`, true];
+      case 'unpaired': return ['not paired yet', 'warn', `One step left: pair it with the hub. Enter the code of the hub below and press Pair now.${problem}`, true];
+      case 'pairing': return ['pairing…', '', 'Pairing with the hub… (up to a minute)'];
+      case 'starting': return ['starting…', '', paired ? 'Paired with the hub, connecting to it…' : 'Starting…'];
+      default: return paired
+        ? ['paired, not working', 'bad', `Paired with the hub, but: ${lane.error || lane.state}. Turns arrive the usual way until it works again.`]
+        : ['not working', 'bad', `${lane.error || lane.state}. Turns arrive the usual way.`];
+    }
+  }
+
+  function renderLane() {
+    const [name, colour, text, code] = laneView();
+    clear($('th-ml-state')).append(badge(name, colour));
+    result($('th-ml-status'), text, lane.error && colour !== '' ? 'bad' : colour === 'ok' ? 'ok' : '');
+    const box = $('th-ml-pairbox');
+    box.classList.toggle('th-hidden', !code);
+    if (box.dataset.state !== name) { // open while there is something to do, but never closed under somebody's fingers
+      box.dataset.state = name;
+      box.open = lane.state === 'unpaired';
+      $('th-ml-pairtitle').textContent = lane.state === 'unpaired' ? 'Pair with the hub' : 'Pair again, or with another hub';
+    }
+  }
+
   async function pollFastLane(fast) {
     clearTimeout(laneTimer);
-    let st = {};
-    try {
-      st = await hb.request('/matter/status');
-    } catch {}
-    const el = $('th-ml-status');
-    if (st && st.state !== laneState) {
-      laneState = st && st.state;
+    lane = await hb.request('/matter/status').catch(() => null) || {};
+    if (lane.state !== laneState) {
+      laneState = lane.state;
       renderSteps();
     }
-    if (st && st.state) {
-      const buttons = (st.hubs || []).flatMap((x) => x.buttons.map((b) => b.name));
-      const text = {
-        running: `Running: ${buttons.length ? buttons.join(', ') : 'no dial buttons found'} ${buttons.length === 1 ? 'sends its' : 'send their'} turns directly.`,
-        unpaired: 'Running, not paired with a hub yet: put the hub in pairing mode, enter its code, press Pair now.',
-        pairing: 'Pairing with the hub…',
-        starting: 'Starting…',
-        error: `Off: ${st.error}`,
-        stopped: 'Off (bridge stopped or restarting).',
-      }[st.state] || st.state;
-      const bad = st.state === 'error' || (st.error && st.state !== 'pairing');
-      result(el, st.error && st.state !== 'error' && st.state !== 'pairing' ? `${text} Last problem: ${st.error}` : text, st.state === 'running' && !st.error ? 'ok' : (bad ? 'bad' : ''));
-      $('th-ml-pairrow').classList.toggle('th-hidden', st.state === 'stopped');
-    }
-    laneTimer = setTimeout(() => pollFastLane(fast && st.state === 'pairing'), fast ? 2000 : 10000);
+    renderLane();
+    laneTimer = setTimeout(() => pollFastLane(fast && lane.state === 'pairing'), fast ? 2000 : 10000);
   }
 
   (async () => {
