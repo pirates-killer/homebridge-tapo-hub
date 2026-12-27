@@ -26,7 +26,7 @@ Tapo and Kasa in Apple Home, all in one plugin: **local, fast and simple**. Sign
 
 👨‍👩‍👧 **One home, several accounts.** Your partner's lamps, your parents' plugs, your own hub: add everyone's TP-Link account, and each device finds [the account it belongs to](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/accounts) by itself. No sharing back and forth.
 
-⚡ **Live watts in Apple Home.** Plugs that measure power show it on their tile and in the Energy view, [through Matter](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/matter-power). Tick them, restart, scan the code: done. Needs iOS 27 or newer.
+⚡ **Live watts in Apple Home, even for plugs without Matter.** A P110 doesn't speak Matter; Tapo Hub does it for the plug. Plugs that measure power show their watts on the tile and in the Energy view, [no new hardware needed](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/matter-power). Tick them, restart, scan the code: done. Needs Homebridge 2 and iOS 27 or newer.
 
 📹 **Cameras with HomeKit Secure Video, light on your computer.** Live view with sound, motion alerts and recordings. The video is passed on as it is: with a C200 on a Raspberry Pi 5, being ready to record all day takes under 5 % of one processor core.
 
