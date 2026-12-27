@@ -50,7 +50,8 @@ hand.
 Device and button ids are shown by the settings page (it writes them for you); they are the ids the
 devices report themselves.
 
-## `devices[]`: optional switches <span class="badge beta">beta 1.0.0</span>
+## `devices[]`: optional switches
+<span class="badge beta">beta 1.0.0</span>
 
 | Option | For | |
 |---|---|---|

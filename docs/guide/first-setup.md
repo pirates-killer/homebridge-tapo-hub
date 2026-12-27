@@ -37,6 +37,8 @@ are its address, its account and only its own settings. Links there lead to the 
 
 Untick **In Home** for anything you don't want in the Home app. A hub's box lists the devices on it.
 
+The <span class="badge beta">beta 1.0.0</span> has [more options per device](guide/home-app.md#more-switches-per-device): the modes of a bulb, status lights, child lock and others.
+
 ![Settings page](../images/settings.png)
 
 When something is wrong, the page says what to do. After changing something in the Tapo app, press **Find

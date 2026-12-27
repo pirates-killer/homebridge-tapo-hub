@@ -18,7 +18,7 @@ partner's account), ask them to make the Camera Account and tell you the user na
 
 Homebridge UI → Tapo Hub → **6. Cameras**:
 
-1. Enter the Camera Account user name and password, press **Add Camera Account** (hidden fields? Press **Add a Camera Account** first).
+1. Enter the Camera Account user name and password, press **Add Camera Account** (in the <span class="badge beta">beta 1.0.0</span>, **Add a Camera Account** shows the fields).
    Several cameras with different Camera Accounts? Add each one; every camera is matched to the
    account it accepts.
 2. Press **Find cameras**. Every camera gets its own box; yours says *ready*. Click it to see its settings.
@@ -82,7 +82,8 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
 - Recording can be switched off per camera in the plugin settings (*Recording*); then the camera has
   live view and motion only.
 
-## More switches <span class="badge beta">beta 1.0.0</span>
+## More switches
+<span class="badge beta">beta 1.0.0</span>
 
 Tick them per camera in the settings. A camera only gets what it has; the log says what it lacks.
 
@@ -102,7 +103,8 @@ password; video and motion go on.
 Built from the Tapo app and other projects, tested with simulated cameras. If you try one, please
 [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues).
 
-## Doorbells <span class="badge beta">beta 1.0.0</span>
+## Doorbells
+<span class="badge beta">beta 1.0.0</span>
 
 A wired doorbell with a Camera Account (D130 …) is a video doorbell in Apple Home: pressing its button rings on your devices and HomePods. The
 button is heard on the home network (UDP port 20005), so Homebridge has to be in the same network as the doorbell. A battery doorbell

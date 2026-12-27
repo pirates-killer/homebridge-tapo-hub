@@ -28,7 +28,8 @@
 **No Response** means Tapo Hub can't reach the device right now (unplugged, out of Wi-Fi range).
 It keeps trying, and the tile works again as soon as the device answers.
 
-## More switches per device <span class="badge beta">beta 1.0.0</span>
+## More switches per device
+<span class="badge beta">beta 1.0.0</span>
 
 In the plugin settings, *Devices* → click the device. All of these are off until you tick them; a device only offers what it has.
 
@@ -46,6 +47,24 @@ open its settings there and choose *Show as Separate Tiles*. The switches of a c
 | Garage door | S110E in pulse mode + a door sensor (T110) | A garage door. It moves only when the sensor says where the door is, never twice at once, and says so when it didn't arrive within 30 seconds. |
 | Keys | Infrared remotes on an H110 | A switch per key. The hub sends the code and can't know what the TV did with it. |
 | Doorbell button | H200, H500 with a doorbell | A button for automations |
+
+### Turning one on
+
+1. Plugin settings → *Devices* → **Find devices**, then click the device. Under its name is what it can have, with the names from the Tapo app;
+   the text below each tick says what it adds to Home.
+2. Tick what you want. Modes are ticked one by one: only *Relax*, for example.
+3. Press **Save** and restart the Tapo Hub bridge.
+
+![The options of a lamp, a plug, a radiator valve, an infrared remote and a vacuum](../images/settings-options.png)
+
+- **Status LED**: the first tick adds the tile *Status Lights*, the others join it.
+- **Remote on an H110**: in the box of the hub, open **Keys in Home** under the remote and tick the keys.
+- **Garage door**: set the S110E to pulse mode in the Tapo app first, and put a door sensor (T110) on the door. Then choose that sensor under
+  **Garage door with the sensor** in the box of the S110E.
+- **Vacuum**: after the restart, the Homebridge log shows a code for it. Home app → **+** → *Add Accessory* → *More options…*, and type it.
+- **Cameras** have theirs in the *Cameras* step: [More switches](guide/cameras.md#more-switches).
+
+Untick it, save and restart, and it is gone from Home again.
 
 A garage door can hurt somebody. Keep the opener's own safety (light barrier, obstacle stop) working, and try it while you can see the door.
 
