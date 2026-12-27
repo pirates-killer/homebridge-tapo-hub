@@ -5,6 +5,9 @@ Apple Home shows a plug's **live watts on its tile** (iOS 27 and newer) and list
 HomeKit (HAP) there is no way to show power. Tapo Hub can put chosen plugs on its bridge's Matter
 side, as outlets with power and energy readings.
 
+**The plug itself doesn't need Matter.** A P110, for example, has none (the P110M does): Tapo Hub reads it on your network and speaks
+Matter with Apple Home for it.
+
 ## What you need
 
 - Homebridge 2.x with Matter switched on for the bridge Tapo Hub runs on (a child bridge is easiest).
