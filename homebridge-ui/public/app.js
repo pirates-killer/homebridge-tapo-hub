@@ -117,9 +117,32 @@
 
   // ------------------------------------------------------------ accounts
 
+  /** The fields for a login only show while somebody adds one. Closing empties them, so no password stays behind. */
+  function loginForm(prefix, fields) {
+    const show = (open) => {
+      $(`${prefix}-form`).classList.toggle('th-hidden', !open);
+      $(`${prefix}-open`).classList.toggle('th-hidden', open);
+      if (!open) {for (const f of fields) {$(`${prefix}-${f}`).value = '';}}
+    };
+    $(`${prefix}-open`).addEventListener('click', () => {
+      result($(`${prefix}-result`), '');
+      show(true);
+      $(`${prefix}-${fields[0]}`).focus();
+    });
+    $(`${prefix}-cancel`).addEventListener('click', () => {
+      result($(`${prefix}-result`), '');
+      show(false);
+    });
+    return show;
+  }
+  const showAccountForm = loginForm('th-a', ['name', 'email', 'pass']);
+  const showCameraForm = loginForm('th-c', ['name', 'user', 'pass']);
+
   function renderAccounts() {
     const t = clear($('th-accounts'));
+    $('th-a-cancel').classList.toggle('th-hidden', !cfg.accounts.length);
     if (!cfg.accounts.length) {
+      showAccountForm(true); // the first thing to do here
       t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No account yet. Add the one you use in the Tapo app.')));
       return;
     }
@@ -149,7 +172,7 @@
     }
     cfg.accounts.push({ name: name || undefined, email, password });
     await commit();
-    $('th-a-email').value = ''; $('th-a-pass').value = ''; $('th-a-name').value = '';
+    showAccountForm(false);
     result($('th-a-result'), 'Added. Press "Find devices" to check it.', 'ok');
     renderAccounts();
   });
@@ -430,7 +453,10 @@
 
   function renderCamAccounts() {
     const t = clear($('th-cam-accounts'));
-    if (!cfg.cameraAccounts.length) {return;}
+    if (!cfg.cameraAccounts.length) {
+      t.append(h('tr', {}, h('td', { class: 'th-muted' }, 'No Camera Account yet.')));
+      return;
+    }
     t.append(h('tr', { class: 'th-head' }, h('th', {}, 'Label'), h('th', {}, 'Camera Account'), h('th', {}, 'Cameras'), h('th', {})));
     cfg.cameraAccounts.forEach((a, i) => {
       const n = camFound ? camFound.cameras.filter((c) => c.account === a.username).length : null;
@@ -453,7 +479,7 @@
     if (cfg.cameraAccounts.some((a) => a.username === username)) {return result($('th-c-result'), 'That Camera Account is already in the list.', 'bad');}
     cfg.cameraAccounts.push({ name: name || undefined, username, password });
     await commit();
-    $('th-c-user').value = ''; $('th-c-pass').value = ''; $('th-c-name').value = '';
+    showCameraForm(false);
     result($('th-c-result'), 'Added. Press "Find cameras" to check it.', 'ok');
     renderCamAccounts();
     renderSteps();

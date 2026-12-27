@@ -18,7 +18,7 @@ partner's account), ask them to make the Camera Account and tell you the user na
 
 Homebridge UI → Tapo Hub → **6. Cameras**:
 
-1. Enter the Camera Account user name and password, press **Add Camera Account**.
+1. Press **Add a Camera Account**, enter its user name and password, and press **Add Camera Account**.
    Several cameras with different Camera Accounts? Add each one; every camera is matched to the
    account it accepts.
 2. Press **Find cameras**. Every camera gets its own box; yours says *ready*. Click it to see its settings.

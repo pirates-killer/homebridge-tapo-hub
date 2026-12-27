@@ -17,7 +17,7 @@ optional and only show when you have the devices for them.
 ## 1. TP-Link accounts
 
 Type the **e-mail and password** you use in the Tapo app and press **Add account**. If someone
-shares devices with you, add their account too ([why](guide/accounts.md)).
+shares devices with you, press **Add another account** and add theirs too ([why](guide/accounts.md)).
 
 ![Accounts](../images/settings-accounts.png)
 

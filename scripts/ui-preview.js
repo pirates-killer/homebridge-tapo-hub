@@ -136,7 +136,7 @@ setTimeout(() => document.querySelectorAll('#th-buttons .th-box, #th-cameras .th
 }
 
 // card element id -> screenshot name
-const CARDS = { 'th-steps': 'settings-checklist', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
+const CARDS = { 'th-steps': 'settings-checklist', 'th-acc-card': 'settings-accounts', 'th-dev-card': 'settings', 'th-mp-card': 'settings-power', 'th-buttons-card': 'settings-buttons', 'th-ml-card': 'settings-fastlane', 'th-cam-card': 'settings-cameras' };
 fs.writeFileSync(path.join(out, 'full.html'), page(null));
 for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out, `${name}.html`), page(id, { open: ['Bedside Dimmer', 'Nursery Cam', 'Reading Lamp', 'Kettle'] }));}
 // the ffmpeg help: only the top of the Cameras card

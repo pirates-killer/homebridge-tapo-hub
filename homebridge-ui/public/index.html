@@ -141,15 +141,17 @@
   <div id="th-kasa-result" class="th-result"></div>
 </div>
 
-<div class="th-card">
+<div class="th-card" id="th-acc-card">
   <h5 id="th-s-accounts">1. TP-Link accounts</h5>
   <div class="th-hint">The e-mail and password you use in the Tapo app. If someone shares devices with you (for example your partner), add their account too: each device is matched to the account that owns it automatically.</div>
   <table class="th-list" id="th-accounts"></table>
-  <div class="th-row" style="margin-top:.75rem">
+  <div class="th-row" style="margin-top:.75rem"><button id="th-a-open" class="btn btn-sm btn-outline-primary">Add another account</button></div>
+  <div class="th-row th-hidden" id="th-a-form" style="margin-top:.75rem">
     <div class="th-field" style="flex:0 1 8rem"><label for="th-a-name">Label</label><input id="th-a-name" class="form-control" placeholder="Me" autocomplete="off"></div>
     <div class="th-field th-grow"><label for="th-a-email">E-mail</label><input id="th-a-email" class="form-control" type="email" autocomplete="off" spellcheck="false"></div>
     <div class="th-field th-grow"><label for="th-a-pass">Password</label><input id="th-a-pass" class="form-control" type="password" autocomplete="new-password"></div>
     <button id="th-a-add" class="btn btn-primary">Add account</button>
+    <button id="th-a-cancel" class="btn btn-secondary">Cancel</button>
   </div>
   <div id="th-a-result" class="th-result"></div>
 </div>
@@ -208,11 +210,13 @@
   <div class="th-group">
   <h6>Camera Accounts (the logins)</h6>
   <table class="th-list" id="th-cam-accounts"></table>
-  <div class="th-row" style="margin-top:.75rem">
+  <div class="th-row" style="margin-top:.75rem"><button id="th-c-open" class="btn btn-sm btn-outline-primary">Add a Camera Account</button></div>
+  <div class="th-row th-hidden" id="th-c-form" style="margin-top:.75rem">
     <div class="th-field" style="flex:0 1 8rem"><label for="th-c-name">Label</label><input id="th-c-name" class="form-control" placeholder="Nursery" autocomplete="off"></div>
     <div class="th-field th-grow"><label for="th-c-user">Camera Account user name</label><input id="th-c-user" class="form-control" autocomplete="off" spellcheck="false"></div>
     <div class="th-field th-grow"><label for="th-c-pass">Password</label><input id="th-c-pass" class="form-control" type="password" autocomplete="new-password"></div>
     <button id="th-c-add" class="btn btn-primary">Add Camera Account</button>
+    <button id="th-c-cancel" class="btn btn-secondary">Cancel</button>
   </div>
   <div id="th-c-result" class="th-result"></div>
   </div>
