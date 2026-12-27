@@ -16,23 +16,31 @@
 
 <p align="center"><b><a href="https://pirates-killer.github.io/homebridge-tapo-hub/">Guide</a></b> · <a href="https://github.com/pirates-killer/homebridge-tapo-hub/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/pirates-killer/homebridge-tapo-hub/issues">Report a problem</a></p>
 
-Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **local, fast and simple**.
+Tapo and Kasa in Apple Home, all in one plugin: **local, fast and simple**. Sign in once, and your devices are found by themselves.
 
-## Why Tapo Hub?
+## What makes it special
 
-- **One plugin for all of it.** Tapo plugs, bulbs, light strips, buttons, motion sensors and cameras, plus Kasa plugs, switches and bulbs.
-- **Ready in minutes.** Sign in once with your TP-Link account and your devices are found automatically. No config files to edit.
-- **Settings that make sense.** Every device has its own box with only its own options. When something doesn't work, it says why and what to do.
-- **Local and private.** Your devices are controlled on your own network. Your password isn't sent to TP-Link.
-- **Dependable.** Devices that lose Wi-Fi or get a new address come back by themselves, without a restart.
-- **Buttons that do more.** Press and double press start any Home automation. The dial dims lights smoothly, and can also adjust fans, speakers,
-  thermostats, blinds and more, including accessories from your other Homebridge plugins.
-- **Cameras in Apple Home.** Live view with sound, motion alerts and HomeKit Secure Video, light enough for a Raspberry Pi.
-- **See your energy use.** Live power and consumption in Apple Home, for plugs that measure it (Matter, iOS 27 or newer).
-- **Adaptive Lighting.** Cooler light by day, warmer in the evening, for lamps with adjustable white.
-- **Made for the whole household.** Devices that belong to somebody else's account work too, once that account is added.
-- **Easy to switch.** Coming from homebridge-kasa-python? One button moves your devices, and rooms, scenes and automations can stay as they are.
-- **Open about testing.** The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) shows which models are tested, in which version.
+🎛️ **A dial for your whole home.** Turn an S200 button to dim the lights smoothly, or to adjust fans, speakers, thermostats and blinds, also those of your *other* Homebridge plugins. The hub reports turns 1–3 seconds late; our [Matter fast lane](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/matter-fast-lane) gets them while you turn.
+
+✨ **The parts of the Tapo app that Apple Home doesn't have.** *(beta)* [Tick what you want](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/home-app?id=more-switches-per-device), one by one: the *Party* and *Relax* modes of a bulb, the last effect of a light strip, one *Status Lights* switch that makes all those small lights go dark at night, child lock and boost of a radiator valve, the keys of an infrared remote, the siren, tracking and viewpoints of a camera.
+
+⚡ **Live watts in Apple Home.** Plugs that measure power show it on their tile and in the Energy view, [through Matter](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/matter-power). Tick them, restart, scan the code: done. Needs iOS 27 or newer.
+
+📹 **Cameras with HomeKit Secure Video, light on your computer.** Live view with sound, motion alerts and recordings. The video is passed on as it is: with a C200 on a Raspberry Pi 5, being ready to record all day takes under 5 % of one processor core.
+
+🔐 **Ready for TP-Link's new login.** *(beta)* It works with Third-Party Compatibility on *or* off, and follows within seconds when you change it. No restart.
+
+🧭 **A settings page that tells you what to do.** A checklist to start with, a box for every device with only its own options, and plain words when something is wrong. No config files.
+
+🏠 **Private.** Everything stays on your own network. Your password is never sent to TP-Link, and the camera's password is kept out of the process list.
+
+🔁 **Leave homebridge-kasa-python with one button.** Rooms, scenes and automations can stay as they are, and there is a way back.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/pirates-killer/homebridge-tapo-hub/main/docs/images/settings-options.png" width="440" alt="The settings page: every device has its own box, and each option says what it adds to Apple Home">
+</p>
+
+**And also:** devices from several accounts, for the whole household · Adaptive Lighting · devices that lose Wi-Fi or change their address come back by themselves · an [open list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) of what is tested and what is not.
 
 **For example, with your Tapo and Kasa devices:**
 
@@ -41,6 +49,8 @@ Tapo and Kasa plugs, bulbs, hub buttons, sensors and cameras in Apple Home: **lo
 - *"Tell me when the camera sees something, and let me watch the recording."*
 - *"How much power is the washing machine using right now?"*
 - *"Make the lights warmer in the evening."*
+- *"Good night: all status lights off."* *(beta)*
+- *"Movie time: put the lamp on Relax."* *(beta)*
 
 **And with your other Homebridge plugins:**
 
@@ -74,9 +84,12 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 | Power strips, Tapo and Kasa | an outlet per socket; watts and kWh through Matter (models with a meter) |
 | On an H100 hub | also doors, water leaks, temperature and humidity (T310, T315), presence, battery switches, radiator valves |
 | Hubs H200 and H500 | the same, without buttons |
+| Hub H110 | like an H100, plus the keys of its infrared remotes |
+| Robot vacuums, S110E as a garage door, wired doorbells | start, pause and dock; open and close with a door sensor; the button rings in Home |
+| [More switches per device](https://pirates-killer.github.io/homebridge-tapo-hub/#/guide/home-app?id=more-switches-per-device) | bulb modes, light strip effects, status lights, child lock, boost, camera switches |
 | Dimmers, fan switch, L730, Kasa light strips | brightness, speed, both lamps, colour |
 | Kasa with newer firmware | as with the older one, with your TP-Link account |
-| Robot vacuums, chime, door locks | start and dock, ring, locked or not (read only) |
+| Chime, door locks | ring; locked or not (read only) |
 
 Not every model was tested on a real one. The [device list](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says for each model and version
 whether it is *tested*, *checked* against recordings of a real one, or *built from the app*. Something missing, or do you want to help test?

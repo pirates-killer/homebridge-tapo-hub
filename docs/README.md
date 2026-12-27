@@ -30,6 +30,7 @@ TP-Link.
 - **Settings that make sense**: every device has its own box, which says what to do when something is wrong.
 - **Local and private**: your devices are controlled on your own network.
 - **Buttons that do more**: the [dial](guide/buttons.md) dims lights, and can also adjust fans, speakers, thermostats and blinds, including those of your other plugins.
+- **More of the Tapo app** <span class="badge beta">beta 1.0.0</span>: [bulb modes, status lights, child lock, infrared keys and camera switches](guide/home-app.md#more-switches-per-device), each with its own tick.
 - **Cameras** with [HomeKit Secure Video](guide/cameras.md), and [energy use](advanced/matter-power.md) in Apple Home.
 
 **For example, with your Tapo and Kasa devices:**
