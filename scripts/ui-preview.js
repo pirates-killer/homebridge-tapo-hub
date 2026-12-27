@@ -143,6 +143,9 @@ for (const [id, name] of Object.entries(CARDS)) {fs.writeFileSync(path.join(out,
 fs.writeFileSync(path.join(out, 'settings-ffmpeg.html'), page('th-cam-card', { ffmpeg: NO_FFMPEG, css: '#th-cam-card > *:not(h5):not(#th-ff) { display: none !important; }' }));
 fs.writeFileSync(path.join(out, 'full-no-ffmpeg.html'), page(null, { ffmpeg: NO_FFMPEG }));
 fs.writeFileSync(path.join(out, 'settings-login.html'), page('th-dev-card', { devices: TROUBLE }));
+// what can be ticked per device
+const pick = (id, ...children) => {const d = DEVICES.find((x) => x.id === id); return children.length ? { ...d, children: d.children.filter((c) => children.includes(c.id)) } : d;};
+fs.writeFileSync(path.join(out, 'settings-options.html'), page('th-dev-card', { devices: [pick('l2'), pick('p1'), pick('h1', 'c6', 'c7'), pick('v1')], open: ['Reading Lamp', 'Kettle', 'Robot'] }));
 fs.writeFileSync(path.join(out, 'full-trouble.html'), page(null, { devices: TROUBLE }));
 console.log(`preview pages in ${out}`);
 
@@ -152,7 +155,7 @@ if (shots) {
   });
   if (!chrome) {throw new Error('no Chrome found: set CHROME=/path/to/chrome');}
   const images = path.join(root, 'docs', 'images');
-  for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login']) {
+  for (const name of [...Object.values(CARDS), 'settings-ffmpeg', 'settings-login', 'settings-options']) {
     const raw = path.join(out, `${name}-raw.png`);
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
       '--window-size=768,2600', '--virtual-time-budget=4000', `--screenshot=${raw}`, `file://${path.join(out, `${name}.html`)}`], { stdio: 'ignore' });

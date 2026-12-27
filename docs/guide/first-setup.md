@@ -36,8 +36,10 @@ are its address, its account and only its own settings. Links there lead to the 
 | **needs your OK** | Old firmware with a login that is less safe. Its box explains it; allow the older login only in a network you trust. |
 | **not supported yet** | Its box says why and what to do. |
 
-Untick **In Home** for anything you don't want in the Home app. A hub's box lists the devices on it, and has a switch for its
-siren (*Siren as a switch in Home*, off by default).
+Untick **In Home** for anything you don't want in the Home app. A hub's box lists the devices on it.
+
+Many devices can do more than on and off: the modes of a bulb, status lights, child lock, a hub's siren and others. Click the device to see
+its options, all off by default: [More switches per device](guide/home-app.md#more-switches-per-device).
 
 ![Settings page](../images/settings.png)
 
@@ -57,6 +59,8 @@ Apple Home can show a plug's live watts and its energy use, but only for plugs t
    **+ → Add Accessory** and scan it (or *More options…* and type the code). The page shows ✓ when
    Apple Home has added the bridge.
 
+The badge next to *Power in Apple Home* says how it stands: **✓ paired**, **not paired yet**, or **restart needed** after a change.
+
 Ticked plugs move from HomeKit to Matter: they appear as **new accessories**, so give them their rooms
 again and update automations that used them.
 
@@ -75,6 +79,7 @@ watch the events arrive. Choose what turning the dial does here: see
 The hub normally reports dial turns 1–3 seconds late. If the hub is in Apple Home through Matter, the
 plugin can pair with it and get each turn as it happens: tick *Use the Matter fast lane*, Save and
 restart once, then put the hub in pairing mode, paste its code and press **Pair now** (no restart).
+When it is done, the badge next to *Faster dial* says **✓ paired**.
 Details: [Matter fast lane](advanced/matter-fast-lane.md).
 
 ![Faster dial](../images/settings-fastlane.png)

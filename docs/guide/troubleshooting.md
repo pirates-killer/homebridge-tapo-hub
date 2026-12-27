@@ -112,6 +112,22 @@ Check it with the next command: it must print a version. Then restart Homebridge
 
 This is for a Pi with a 64-bit system (`uname -m` says `aarch64`). Leave *ffmpeg path* empty in the settings.
 
+**A switch I ticked isn't in Home.**
+Press **Save** and restart the Tapo Hub bridge. The switches of a light, radiator valve or vacuum are inside its tile: open it to see them.
+If the log says that a switch *is not something the … can do*, this model or its firmware doesn't have it: untick it. The switches of a camera
+say *No Response* until they can use the [account that owns it](guide/cameras.md#more-switches).
+
+**The switch of a light strip's effect does nothing.**
+The log says *no effect to start*: the strip repeats its last effect, and has none yet. Start one in the Tapo app once.
+
+**Status Lights is on again by itself, or one light didn't follow.**
+A device that was unplugged comes back with its light as it was, and the tile is on when any of them is on. Switch it again. When a device
+didn't answer, the log names it.
+
+**The vacuum is gone after ticking "Show as a vacuum".**
+Its switch makes room for the vacuum, which has to be added to Home once: **+** → *Add Accessory*, with the code from the Homebridge log.
+Matter has to be on for this bridge.
+
 **Is my password sent to TP-Link?**
 No. Tapo Hub logs in to each device directly on your network. It never contacts TP-Link's servers.
 
