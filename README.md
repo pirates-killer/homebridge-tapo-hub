@@ -34,7 +34,7 @@ Tapo and Kasa in Apple Home, all in one plugin: **local, fast and simple**. Sign
 
 🏠 **Private.** Everything stays on your own network. Your password is never sent to TP-Link, and the camera's password is kept out of the process list.
 
-🔁 **Leave homebridge-kasa-python with one button.** Rooms, scenes and automations can stay as they are, and there is a way back.
+🔁 **Migrate from homebridge-kasa-python with one button.** Rooms, scenes and automations can stay as they are, and there is a way back.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/pirates-killer/homebridge-tapo-hub/main/docs/images/settings-options.png" width="440" alt="The settings page: every device has its own box, and each option says what it adds to Apple Home">
