@@ -67,6 +67,25 @@ the account **without proving first that it knows it**. KLAP, TPAP and the camer
 that answers discovery as "your plug, older login" would get the password, so it is only used for devices with `olderLogin: true`.
 A known device that suddenly asks for it is not followed.
 
+### TPAP of cameras, H200 and H500
+
+The same exchange inside HTTPS on port 443 (`transport/camera-tpap.js`). Differences, from the Tapo app, pytapo, tapo and tapo-v4-protocol:
+
+- What is offered stands in the discovery answer (`tpap: { pake, tls, port, user_hash_type }`). Asked in the login itself, many cameras refuse (`-40209`).
+- The user is always `admin`; the credential is a hash of the TP-Link password alone. Seen on real cameras: MD5, lower case (C510W, C120, C220);
+  SHA-256, upper case, inside SHA-256-crypt (`passwd_id` 5; C200 1.4.6); the plain password inside SHA-256-crypt (C120 1.9.4 after an update).
+  A wrong form counts as a wrong password, so two are tried at most, and the one that worked is kept in `cameras.json`.
+- A refused login is `-40401`, also for a moment after a session has ended. With Third-Party Compatibility off, cameras hold a token of TP-Link's
+  cloud instead of the password and refuse the password in every form.
+- Every request must be a `multipleRequest` (a bare one: `-40209`, and the session is gone). The token goes into the address unencoded (`-40421` otherwise).
+- An older login that answers `-40211` means: this firmware wants TPAP. `transport/camera.js` then changes over, in both directions.
+
+### Finding them
+
+Cameras, H200 and H500 don't answer the 16-byte probe. They want one with a public key: header `02 00 0001`, length, flags `11 00`, a random number,
+CRC-32 (computed with `5A6B7C8D` in its place), then `{"params":{"rsa_key":"<PEM>"}}`. Part of the answer (`encrypt_info`) is sealed with that key: RSA-OAEP
+(SHA-1) gives an AES-128-CBC key and IV; inside is among others `owner`, the MD5 of the account the camera belongs to. Seen on a real C200 (1.5.7).
+
 ## Cameras and the H200
 
 HTTPS with the user `admin`. The device sends a nonce and `device_confirm = SHA256(cnonce + hash + nonce) + nonce + cnonce`, with
@@ -110,3 +129,8 @@ switching and all three energy requests. Roller mode and power strips are not co
 `control_child` with `{ device_id, requestData: { method: "multipleRequest", params: { requests: [...] } } }`.
 `get_trigger_logs` (`page_size`, `start_id`) returns events newest first with an increasing `id`:
 `singleClick`, `doubleClick`, `rotation` (`params.rotate_deg`, positive = clockwise), `motion`.
+
+### Doorbells
+
+When somebody presses the button, the doorbell (or its hub) broadcasts to UDP port 20005, several times. The content isn't read; the sender's address
+tells which one it is (`camera/rings.js`).
