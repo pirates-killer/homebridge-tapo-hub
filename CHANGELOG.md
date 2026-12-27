@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.0.0-beta.2 (not released yet)
-Every setting in the Tapo app was compared with what Tapo Hub does; this is what was worth adding. **Nobody has tried the new parts on a real
-device yet**, except where it says so: they follow the Tapo app and other projects, and were tested with simulated devices.
+## 1.0.0-beta.2 (2026-12-27)
+Every setting in the Tapo app was compared with what Tapo Hub does; this is what was worth adding. It runs on the author's Homebridge (P110, L510E,
+L530E, H100 with S200B and T100, C200), but **nobody has confirmed the new switches on a real device yet**: they follow the Tapo app and other
+projects, and were tested with simulated devices.
 
 Fixed:
 - **H200 and H500 were never found**: like cameras, they only answer a longer search packet (seen on a real C200, whose answer Tapo Hub now reads).
