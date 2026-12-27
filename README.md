@@ -138,9 +138,16 @@ new accessories. See the docs (Configuration → Power in Apple Home).
 https://pirates-killer.github.io/homebridge-tapo-hub/: setup, buttons and dial, shared accounts,
 every option, and how it works inside.
 
-## Credits
+## Say hello
 
-Protocol knowledge from the open-source Tapo community: see [NOTICE](NOTICE). Not affiliated with TP-Link.
+Something doesn't work, a device is missing, or you have an idea? [Open an issue](https://github.com/pirates-killer/homebridge-tapo-hub/issues), no question is too small. It also helps
+a lot to hear that something *does* work: that's how a device gets marked as tested.
+
+## Thank you
+
+Tapo Hub stands on the work of many others in the open-source Tapo and Kasa community, and on the people who test and report. That includes
+[homebridge-kasa-python](https://github.com/ZeliardM/homebridge-kasa-python), the plugin many of us started with. Everyone is named in the
+[credits](https://pirates-killer.github.io/homebridge-tapo-hub/#/credits) and in [NOTICE](NOTICE). Not affiliated with TP-Link.
 
 ## Licence
 
