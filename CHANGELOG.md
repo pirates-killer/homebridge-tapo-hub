@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.8 (not released yet)
+## 0.3.8 (2026-12-29)
 - **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
   and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same
   could happen when a lamp was dimmed and switched off in Home at the same moment.
