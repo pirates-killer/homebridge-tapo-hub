@@ -265,6 +265,11 @@ class TapoHubPlatform {
     if (when === 'soon') {this.schedule(dev, 1200);}
   }
 
+  /** Called by the rotation engine when it sends an "off": nothing may switch the device on again behind it. */
+  deviceTurningOff(dev, write) {
+    this.handlers.get(dev.id)?.turningOff?.(write);
+  }
+
   /** Called by the rotation engine after it changed a device. */
   deviceChanged(dev, partial) {
     const h = this.handlers.get(dev.id);
