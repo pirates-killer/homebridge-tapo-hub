@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-beta.3 (not released yet)
+## 1.0.0-beta.3 (2026-12-29)
 Homebridge's review of our BroadLink plugin found tiles that showed something the device never did. So every accessory here was checked for the same:
 Home should only show what a device said, and only hear "done" when it was done.
 
