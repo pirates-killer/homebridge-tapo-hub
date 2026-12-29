@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.8 (not released yet)
+- **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
+  and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same
+  could happen when a lamp was dimmed and switched off in Home at the same moment.
+
+Nothing changes in your settings or in Apple Home.
+
 ## 0.3.7 (2026-12-25)
 Four fixes, found while testing 1.0.0:
 - **Energy in Apple Home**: the total was only saved at the start and at a clean stop, so a power cut lost everything in between. It is now saved
