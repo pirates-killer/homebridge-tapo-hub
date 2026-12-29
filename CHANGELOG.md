@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0-beta.3 (not released yet)
+Homebridge's review of our BroadLink plugin found tiles that showed something the device never did. So every accessory here was checked for the same:
+Home should only show what a device said, and only hear "done" when it was done.
+
+Fixed:
+- **Garage door**: asked twice at the same moment (a scene and a tap), it pressed the opener's button twice, which can stop or turn the door. Now once.
+- **Devices on a hub**: when the hub answers but doesn't give the state of its devices, they kept their last state without a word. Now they show
+  *No Response*, the log says so, and a garage door doesn't move on old news.
+- **Homebridge starts while a device is unplugged**: Home said "done" to a tap although nothing was sent, and showed the state from last time. Now *No Response*.
+- **A device whose login changes while it is failing** never became *No Response*.
+- **The dial and other plugins**: a refused command counted as done, and a missing value as the lowest one, so a turn could set a heater to its minimum.
+- **Robot vacuums**: one in Matter was never set up when it missed one answer at the start. "Back to the dock" did nothing while it was paused.
+- **T310, T315, T300, T110, presence**: no reading yet is *No Response*, not 0 °C, dry, closed or nobody there. A **T100** that is away is not "no motion".
+- **Plugs in Matter**: an unplugged one shows *No Response* in Apple Home and no longer the watts of its last reading.
+- **Plugs**: *In Use* goes off together with the plug, not up to 30 seconds later.
+- **Lamps**: a command that fails after Home got its answer is taken back at once.
+- A device on a hub that is away itself no longer shows its old state for a moment when the hub comes back.
+
 ## 1.0.0-beta.2 (2026-12-27)
 Every setting in the Tapo app was compared with what Tapo Hub does; this is what was worth adding. It runs on the author's Homebridge (P110, L510E,
 L530E, H100 with S200B and T100, C200), but **nobody has confirmed the new switches on a real device yet**: they follow the Tapo app and other

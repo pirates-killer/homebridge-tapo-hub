@@ -5,6 +5,7 @@ const { BaseAccessory } = require('./base');
 const CLEANING = 1, GOING_HOME = 4, CHARGING = 5, CHARGED = 6;
 const WORKING = new Set([CLEANING, 2, 11, 13]); // cleaning, making its map, going to a spot, exploring
 const PAUSED = new Set([7, 10, 12, 14]); // the same four, paused
+const AT_HOME = new Set([GOING_HOME, CHARGING, CHARGED, 9, 15, 16, 17, 18, 19]); // on its way, or looked after in its base
 const PAUSE_OF = { [CLEANING]: 7, 2: 10, 11: 12, 13: 14 };
 
 /**
@@ -42,7 +43,8 @@ class VacuumAccessory extends BaseAccessory {
   }
 
   async run(on) {
-    if (on === this.working) {return;}
+    // "off" sends it home from anywhere: paused or stopped in the middle of a room it isn't working either
+    if (on ? this.working : AT_HOME.has(this.state.status)) {return;}
     try {
       if (!on) {
         await this.device.request('setSwitchCharge', { switch_charge: true });

@@ -14,7 +14,7 @@ class PlugAccessory extends BaseAccessory {
           await this.device.setInfo({ device_on: Boolean(v) });
           this.state.on = Boolean(v);
           if (this.device.info) {this.device.info.device_on = Boolean(v);}
-          if (!this.hasEnergy) {this.svc.updateCharacteristic(Characteristic.OutletInUse, Boolean(v));}
+          this.switched();
           this.platform.devicePolled(this.device, 'soon');
         } catch (err) {
           this.log.warn(`[${this.name}] could not switch ${v ? 'on' : 'off'}: ${err.message}`);
@@ -26,13 +26,18 @@ class PlugAccessory extends BaseAccessory {
   }
 
   update(info) {
-    const { Characteristic } = this.hap;
+    const was = this.state.on;
     this.state.on = Boolean(info.device_on);
-    this.svc.updateCharacteristic(Characteristic.On, this.state.on);
-    if (!this.hasEnergy) {
-      this.state.inUse = this.state.on;
-      this.svc.updateCharacteristic(Characteristic.OutletInUse, this.state.inUse);
-    }
+    this.svc.updateCharacteristic(this.hap.Characteristic.On, this.state.on);
+    if (this.state.on !== was || !this.hasEnergy) {this.switched();}
+  }
+
+  /** Off is never in use. On: the meter says so, if there is one; it is asked at the next poll instead of in up to 30 s. */
+  switched() {
+    this.device.lastEnergy = 0;
+    if (this.state.on && this.hasEnergy) {return;}
+    this.state.inUse = this.state.on;
+    this.svc.updateCharacteristic(this.hap.Characteristic.OutletInUse, this.state.inUse);
   }
 
   updateEnergy(e) {

@@ -176,11 +176,12 @@ class TapoSim {
     c.logs.unshift({ id: ++this.nextLogId, event, params, timestamp: Math.floor(Date.now() / 1000), eventId: crypto.randomUUID() });
   }
 
-  start() {
+  /** `port`: the one it had before, for a device that is plugged in again. */
+  start(port = 0) {
     return new Promise((resolve) => {
       const handle = (req, res) => this.handle(req, res);
       this.server = this.tls ? https.createServer(certificate(), handle) : http.createServer(handle);
-      this.server.listen(0, this.host, () => {
+      this.server.listen(port, this.host, () => {
         this.port = this.server.address().port;
         resolve(this);
       });

@@ -85,6 +85,7 @@ class BulbAccessory extends BaseAccessory {
     if (this.adapting && params.device_on && this.wantK && !has && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
     if (isKasa(this.device.rec) && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
     this.writing = (this.writing || 0) + 1;
+    const before = { ...this.state };
     const t0 = Date.now();
     const sent = this.device.setInfo(params).finally(() => {this.writing--;}).then(() => {
       this.log.debug(`${this.name}: ${JSON.stringify(params)} confirmed in ${Date.now() - t0} ms`);
@@ -101,7 +102,8 @@ class BulbAccessory extends BaseAccessory {
         this.merge(params);
         sent.catch((err) => {
           failed(err);
-          this.platform.devicePolled(this.device, 'soon'); // shows the real state again
+          this.putBack(before);
+          this.platform.devicePolled(this.device, 'soon'); // and what it really is
         });
       }
     } catch (err) {
@@ -110,6 +112,13 @@ class BulbAccessory extends BaseAccessory {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** Home was told "done" and it wasn't: show again what was there, unless something newer is on its way. */
+  putBack(before) {
+    if (this.writing) {return;}
+    this.state = before;
+    this.update(before.white && before.mired ? { color_temp: miredToKelvin(before.mired) } : {});
   }
 
   merge(p) {

@@ -30,7 +30,7 @@ const server = (handler) => new Promise((resolve) => {
 });
 /** A platform without Homebridge around it: only what the tested method needs. */
 const platform = (extra) => Object.assign(Object.create(TapoHubPlatform.prototype), {
-  log: quiet, handlers: new Map(), matterPlugs: new Map(), matterTwins: new Map(), failures: new Map(), overrides: new Map(), loops: new Map(), pollMs: 3000, ...extra,
+  log: quiet, cached: new Map(), handlers: new Map(), matterPlugs: new Map(), matterTwins: new Map(), failures: new Map(), overrides: new Map(), loops: new Map(), pollMs: 3000, ...extra,
 });
 
 // ------------------------------------------------------------------ energy

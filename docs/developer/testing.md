@@ -4,6 +4,7 @@
 npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/login.js        # real Homebridge + devices with login troubles
+node test/e2e/away.js         # Homebridge starts while a device is unplugged
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
 node test/e2e/relays.js        # real Homebridge + simulated S112s and a power strip (--log shows the relay log)
 node test/e2e/hub-devices.js   # everything that can sit on a hub
@@ -37,6 +38,7 @@ keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` 
   protocols. They don't use the plugin's own code, so one mistake can't hide in both.
 - `test/regressions.test.js` plays problems again that were reported here, or for the same devices in python-kasa and Home Assistant. Each test
   names its report. Reading their new issues now and then is the cheapest way to find our next bug.
+- `test/shown-states.test.js`: Home only shows what a device said, and only hears "done" when it was done. New accessories belong in here.
 - `test/tpap.test.js` also compares SPAKE2+ with the test numbers in RFC 9383.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.

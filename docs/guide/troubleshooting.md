@@ -68,7 +68,11 @@ right away. The hub must already be in Apple Home (or another Matter app) throug
 
 **Tiles show No Response.**
 The device doesn't answer. Tapo Hub retries for ever, and looks for a new address when a device
-moved. Check the log for `is not answering` and `is reachable again`.
+moved. Check the log for `is not answering` and `is reachable again`. If only the devices on a hub do this, look for
+`doesn't give the state of its devices`: the hub is there but busy or stuck. It is asked again all the time; unplugging it for a moment helps when it stays that way.
+
+**The dial does nothing, and the log says `the accessory does not respond` or `refused it`.**
+The accessory it controls belongs to another plugin, and that one could not do it. Try the accessory itself in the Home app.
 
 **"Its firmware uses an older login".**
 First switch **Third-Party Compatibility off** in the Tapo app (Me → Third-Party Services): newer firmware then offers the new login, which is

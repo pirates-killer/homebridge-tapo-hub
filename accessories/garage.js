@@ -55,6 +55,24 @@ class GarageAccessory extends BaseAccessory {
       throw this.commFailure();
     }
     if (this.open === open) {return;}
+    // asked again before the relay has answered (a scene and a tap): the same press, never a second one
+    if (this.pressing) {
+      if (this.pressing.open === open) {
+        await this.pressing.done;
+        return;
+      }
+      this.log.warn(`[${this.name}] not turned back: the button was only just pressed.`);
+      throw this.commFailure();
+    }
+    this.pressing = { open, done: this.press(open) };
+    try {
+      await this.pressing.done;
+    } finally {
+      this.pressing = null;
+    }
+  }
+
+  async press(open) {
     try {
       await this.device.setInfo({ device_on: true }); // it lets go by itself (pulse mode)
     } catch (err) {

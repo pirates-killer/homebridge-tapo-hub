@@ -26,7 +26,8 @@
 | T100 motion | Motion sensor | Clears after 30 seconds without motion. Battery level. |
 
 **No Response** means Tapo Hub can't reach the device right now (unplugged, out of Wi-Fi range).
-It keeps trying, and the tile works again as soon as the device answers.
+It keeps trying, and the tile works again as soon as the device answers. You also see it for a sensor that has not
+given a reading yet, and when Homebridge starts while a device is unplugged: Tapo Hub never shows an old state as if it were new.
 
 ## More switches per device
 
