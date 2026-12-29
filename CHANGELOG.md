@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-beta.4 (not released yet)
+## 1.0.0-beta.4 (2026-12-29)
 Fixed:
 - **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
   and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same
