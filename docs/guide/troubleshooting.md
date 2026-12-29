@@ -71,6 +71,12 @@ The device doesn't answer. Tapo Hub retries for ever, and looks for a new addres
 moved. Check the log for `is not answering` and `is reachable again`. If only the devices on a hub do this, look for
 `doesn't give the state of its devices`: the hub is there but busy or stuck. It is asked again all the time; unplugging it for a moment helps when it stays that way.
 
+**A plug that shows its watts in Apple Home doesn't respond there, but works in the Tapo app.**
+These plugs reach Apple Home through Matter, by way of your home hub (Apple TV or HomePod). Restart the home hub, wait a few
+minutes, then close the Home app and open it again. It was seen once, after an Apple TV update, and that brought the plug back. If it doesn't
+help, restart the Tapo Hub bridge. Does it come back often? Please [open an issue](https://github.com/pirates-killer/homebridge-tapo-hub/issues)
+and say what you restarted.
+
 **The dial does nothing, and the log says `the accessory does not respond` or `refused it`.**
 The accessory it controls belongs to another plugin, and that one could not do it. Try the accessory itself in the Home app.
 

@@ -1,10 +1,12 @@
 # Changelog
 
-## 1.0.0-beta.4 (not released yet)
+## 1.0.0-beta.4 (2026-12-29)
 Fixed:
 - **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
   and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same
   could happen when a lamp was dimmed and switched off in Home at the same moment.
+
+New in the [troubleshooting guide](docs/guide/troubleshooting.md): a plug that shows its watts in Apple Home and doesn't respond there.
 
 ## 1.0.0-beta.3 (2026-12-29)
 Homebridge's review of our BroadLink plugin found tiles that showed something the device never did. So every accessory here was checked for the same:
