@@ -32,6 +32,7 @@ const { CameraManager } = require('./lib/camera/manager');
 const { RingListener } = require('./lib/camera/rings');
 const { RelayBox, Relay, mayHaveRelays } = require('./lib/relays');
 const { isBeta } = require('./lib/relay-log');
+const { hold, release } = require('./lib/waiting');
 const { version } = require('./package.json');
 
 const PLUGIN = 'homebridge-tapo-hub';
@@ -40,6 +41,7 @@ const INTERNAL_ERROR = -100001; // comes and goes on some firmware (L530 without
 // extra switches of a device: setting → [end of its accessory's id, its name in Home]
 const EXTRAS = { effects: 'Effects', vacuum: 'Extras' };
 const MAX_ACCESSORIES = 149; // plus the bridge itself: HomeKit's limit
+const LIST_TRIES = 3; // a hub that doesn't give its list this often: what its sensors showed last is no longer news
 
 class TapoHubPlatform {
   constructor(log, config, api) {
@@ -53,7 +55,7 @@ class TapoHubPlatform {
     this.devices = new Map(); // device id -> device
     this.loops = new Map();
     this.watchers = new Map();
-    this.failures = new Map();
+    this.failures = new Map(); // device id -> polls in a row that failed
     this.tapoCameras = new Map(); // MAC -> discovery answer: whose it is, and which login it wants
     this.garages = new Map(); // id of the door sensor -> its garage door
     this.rings = new RingListener({ log, port: this.config._testRingPort });
@@ -118,6 +120,7 @@ class TapoHubPlatform {
   // ------------------------------------------------------------------ lifecycle
 
   async start() {
+    for (const acc of this.cached.values()) {hold(this.api.hap, acc);}
     // Devices given by address (networks that block discovery) and test rigs.
     this.statusLights.start([...this.overrides.values()].some((o) => o.led === true && !o.hidden));
     for (const rec of this.config._testDevices || []) {this.upsertDevice(rec);}
@@ -336,15 +339,28 @@ class TapoHubPlatform {
     if (mp) {mp.update({ ...(dev.info || {}), ...partial });}
   }
 
+  /** Everything in Home that belongs to a device: "No Response" from now on. */
+  away(dev) {
+    dev.away = true;
+    for (const h of [this.handlers.get(dev.id), ...(dev.childHandlers || []), ...(dev.extras || [])]) {if (h) {h.setReachable(false);}}
+    for (const id of [dev.id, ...(dev.relays ? dev.relays.relays.keys() : [])]) {this.matterPlugs.get(id)?.setReachable(false);}
+  }
+
   async poll(dev) {
     let ok = false;
+    const back = dev.away || dev.refused || this.failures.get(dev.id) >= 2;
     try {
       // a box of relays: the relays have the state, the box itself only its name (read now and then)
       const boxDue = dev.relays && (this.handlers.has(dev.id) || Date.now() - dev.lastInfo > 5 * 60_000);
       const info = dev.relays && !boxDue ? dev.info : await dev.getInfo();
       if (!dev.relays || boxDue) {dev.lastInfo = Date.now();}
       if (!dev.ready) {
-        await this.setupDevice(dev, info);
+        try {
+          await this.setupDevice(dev, info);
+        } catch (err) {
+          dev.ready = false; // all of it again at the next poll
+          throw err;
+        }
         this.setupExtras(dev, info);
       } else if (dev.relays) {
         await dev.relays.poll();
@@ -357,7 +373,10 @@ class TapoHubPlatform {
         h.setReachable(true);
         h.update(info);
       }
-      if (mp) {mp.update(info);}
+      if (mp) {
+        mp.setReachable(true);
+        mp.update(info);
+      }
       if (dev.alarm) {dev.alarm.update(info);}
       if (['plug', 'switch', 'kasa-plug'].includes(dev.kind)) {this.explain(dev, info);}
       for (const x of dev.extras || []) {await this.refreshExtra(dev, x, info);}
@@ -376,25 +395,26 @@ class TapoHubPlatform {
         }
       }
       // doors, leaks, temperatures…: their state is in the list; otherwise it only has the batteries
-      if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > (dev.hasStates ? 1000 : 60_000))) {
+      if (dev.kind === 'hub' && (back || !dev.lastChildren || Date.now() - dev.lastChildren > (dev.hasStates ? 1000 : 60_000))) {
         await this.refreshChildren(dev);
       }
-      if (this.failures.get(dev.id) >= 2 || dev.refused) {
-        dev.refused = false;
+      if (back) {
+        dev.refused = dev.away = false;
         this.log.info(`${this.label(dev)} is reachable again.`);
-        for (const c of [...(dev.childHandlers || []), ...(dev.extras || [])]) {c.setReachable(true);}
+        // not the devices on a hub: one of them can be away itself, the hub's list says so (refreshChildren)
+        for (const c of [...(dev.childHandlers || []), ...(dev.extras || [])]) {if (!c.childId) {c.setReachable(true);}}
       }
       this.failures.set(dev.id, 0);
     } catch (err) {
       const n = (this.failures.get(dev.id) || 0) + 1;
       this.failures.set(dev.id, n);
-      const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || []), ...(dev.extras || [])].forEach((h) => h && h.setReachable(false));
       if (['NO_ACCOUNT', 'WRONG_LOGIN', 'BRIDGE_FULL'].includes(err.code)) {
         // the owner has to do something first: no point in asking every few seconds
         if (!dev.refused) {
           dev.refused = true;
           this.log.warn(`${this.label(dev)}: ${err.message}.`);
-          away();
+          this.away(dev);
+          dev.away = false; // still worth a line in the log when it stops answering at all
         }
         if (err.code === 'BRIDGE_FULL') {dev.ready = false;}
         this.schedule(dev, 10 * 60_000);
@@ -408,9 +428,10 @@ class TapoHubPlatform {
         return;
       }
       const why = unsupportedReason(dev.rec, dev) || (err.code === 'REFUSED' ? `${err.message}.` : null);
-      if (n === (err.code === 'LOGIN_CHANGED' ? 6 : 2)) {
+      // "at least", not "exactly": the errors can take turns
+      if (!dev.away && n >= (err.code === 'LOGIN_CHANGED' ? 6 : 2)) {
         this.log.warn(why ? `${this.label(dev)}: ${why}` : `${this.label(dev)} is not answering (${err.message}); keeps retrying and looks for a new IP address.`);
-        away();
+        this.away(dev);
       }
       if (n >= 2) {this.requestRediscovery();}
     }
@@ -525,6 +546,7 @@ class TapoHubPlatform {
       acc.context.parentId = parentId;
       this.api.updatePlatformAccessories?.([acc]);
     }
+    release(acc);
     return acc;
   }
 
@@ -583,10 +605,7 @@ class TapoHubPlatform {
       handler = asVacuum || new Type(this, this.accessoryFor(hkId, name, Categories.SWITCH), dev);
     } else if (dev.kind === 'hub') {
       dev.alarm = null;
-      await this.setupHub(dev).catch((err) => {
-        dev.ready = false; // all of it again at the next poll
-        throw err;
-      });
+      await this.setupHub(dev);
     } else {
       this.log.info(`${name} (${dev.rec.model}) is not supported yet.`);
     }
@@ -824,6 +843,7 @@ class TapoHubPlatform {
     if (!host) {x.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });}
     x.show(source.list());
     x.childId = child.device_id;
+    x.fromList = true;
     x.updateChild = (c) => x.take(source.states(c));
     x.updateChild(child);
     this.handlers.get(child.device_id).extras = x;
@@ -883,6 +903,8 @@ class TapoHubPlatform {
     hub.lastChildren = Date.now();
     try {
       const children = await hub.getChildren();
+      if (hub.listFails >= LIST_TRIES) {this.log.info(`Hub ${this.label(hub)}: its devices can be read again.`);}
+      hub.listFails = 0;
       this.addChildren(hub, children);
       for (const c of children) {
         const h = this.handlers.get(c.device_id);
@@ -901,6 +923,11 @@ class TapoHubPlatform {
       }
     } catch (err) {
       this.log.debug(`hub children refresh: ${err.message}`);
+      hub.lastChildren -= 50_000; // sooner than the usual minute
+      hub.listFails = (hub.listFails || 0) + 1;
+      if (hub.listFails !== LIST_TRIES) {return;}
+      this.log.warn(`Hub ${this.label(hub)} answers, but doesn't give the state of its devices (${err.message}): the ones that depend on it show No Response, retrying.`);
+      for (const h of hub.childHandlers || []) {if (h.fromList) {h.setReachable(false);}}
     }
   }
 

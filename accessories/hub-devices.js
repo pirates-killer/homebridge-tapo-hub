@@ -21,6 +21,7 @@ class ChildAccessory extends BaseAccessory {
   constructor(platform, accessory, device, child) {
     super(platform, accessory, device);
     this.childId = child.device_id;
+    this.fromList = true; // its state is in the hub's list: without that nobody knows it
     this.batterySvc = battery(this);
   }
 
@@ -50,10 +51,13 @@ class ChildAccessory extends BaseAccessory {
     this.read(Date.now() < (this.logUntil || 0) ? { ...child, ...this.logState } : child);
   }
 
-  /** A characteristic that shows state[key] ("No Response" while the device is away). */
+  /** A characteristic that shows state[key]: "No Response" while the device is away, and before its first reading when there is no `first`. */
   show(svc, characteristic, key, first) {
     if (this.state[key] === undefined) {this.state[key] = first;}
-    svc.getCharacteristic(characteristic).onGet(() => this.value(this.state[key]));
+    svc.getCharacteristic(characteristic).onGet(() => {
+      if (this.state[key] === undefined) {throw this.commFailure();}
+      return this.value(this.state[key]);
+    });
   }
 
   set(svc, characteristic, key, v) {
@@ -68,7 +72,7 @@ class ContactAccessory extends ChildAccessory {
     super(...a);
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.ContactSensor, this.name);
-    this.show(this.svc, Characteristic.ContactSensorState, 'open', 0);
+    this.show(this.svc, Characteristic.ContactSensorState, 'open');
   }
 
   read(child) {
@@ -85,7 +89,7 @@ class LeakAccessory extends ChildAccessory {
     super(...a);
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.LeakSensor, this.name);
-    this.show(this.svc, Characteristic.LeakDetected, 'leak', 0);
+    this.show(this.svc, Characteristic.LeakDetected, 'leak');
   }
 
   read(child) {
@@ -103,9 +107,9 @@ class ClimateAccessory extends ChildAccessory {
     this.temp = this.service(Service.TemperatureSensor, `${this.name} Temperature`);
     this.temp.getCharacteristic(Characteristic.CurrentTemperature).setProps({ minValue: -50, maxValue: 100 });
     this.hum = this.service(Service.HumiditySensor, `${this.name} Humidity`);
-    // a cached accessory keeps its last value until the first reading
-    this.show(this.temp, Characteristic.CurrentTemperature, 'temp', number(child.current_temp) ? toC(child.current_temp, child) : 0);
-    this.show(this.hum, Characteristic.CurrentRelativeHumidity, 'humidity', number(child.current_humidity) ? clamp(child.current_humidity, 0, 100) : 0);
+    // no reading is not 0 °C: that could switch a heater on
+    this.show(this.temp, Characteristic.CurrentTemperature, 'temp');
+    this.show(this.hum, Characteristic.CurrentRelativeHumidity, 'humidity');
   }
 
   read(child) {
@@ -121,7 +125,7 @@ class PresenceAccessory extends ChildAccessory {
     super(...a);
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.OccupancySensor, this.name);
-    this.show(this.svc, Characteristic.OccupancyDetected, 'present', 0);
+    this.show(this.svc, Characteristic.OccupancyDetected, 'present');
     const child = a[3] || {};
     if (number(child.illuminance)) {
       this.light = this.service(Service.LightSensor, `${this.name} Light`);

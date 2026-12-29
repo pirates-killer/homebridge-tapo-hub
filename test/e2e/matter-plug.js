@@ -71,6 +71,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 40 && !/Removed "Hall Light" from Matter/.test(log); i++) {await sleep(250);}
     assert.match(log, /Removed "Hall Light" from Matter/);
     assert.match(log, /Added "Shutter" to HomeKit/);
+    // unplugged: away in Apple Home, without the watts of its last reading; and back again
+    const told = (what) => new RegExp(`Updated ${what.cluster} state for Milk Warmer[^\\n]*${what.value}`).test(log);
+    const { port: plugPort } = plug;
+    await plug.stop();
+    for (let i = 0; i < 60 && !told({ cluster: 'electricalPowerMeasurement', value: 'null' }); i++) {await sleep(250);}
+    assert.ok(told({ cluster: 'bridgedDeviceBasicInformation', value: 'false' }), 'told that it is away');
+    assert.ok(told({ cluster: 'electricalPowerMeasurement', value: 'null' }), 'its watts are not known');
+    await plug.start(plugPort);
+    for (let i = 0; i < 140 && !told({ cluster: 'bridgedDeviceBasicInformation', value: 'true' }); i++) {await sleep(250);}
+    assert.ok(told({ cluster: 'bridgedDeviceBasicInformation', value: 'true' }), 'and that it is back');
+    assert.doesNotMatch(log, /Failed to update state|[Uu]nknown cluster/);
     const matterCache = fs.readdirSync(dir).join(' ');
     if (/TypeError|Unhandled|could not add it to Matter/.test(log)) {throw new Error('errors in the log');}
     console.log('storage:', matterCache);

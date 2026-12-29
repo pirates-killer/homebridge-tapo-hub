@@ -12,6 +12,7 @@ lib/relay-log.js      the relay log: what gets in, and that nothing personal doe
 lib/hubwatch.js       polls hub trigger logs, turns them into button/motion events
 lib/rotation.js       dial bindings: level (step a value) and press (switch per notch)
 lib/homekit-remote.js reads other bridges' accessories over Homebridge's insecure HAP API
+lib/waiting.js        accessories from the cache whose device has not answered yet: No Response instead of a lost tap
 lib/migrate.js        moving from homebridge-kasa-python
 lib/matter/load.js    imports the matter.js bundled with Homebridge (by file URL, no own copy)
 lib/matter/fastlane.js  hidden Matter node: pairs with the hub, binds dial buttons, emits turns
