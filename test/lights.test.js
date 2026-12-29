@@ -5,6 +5,7 @@ const hap = require('@homebridge/hap-nodejs');
 const { BulbAccessory } = require('../accessories/bulb');
 const { kindOf } = require('../lib/device');
 const { relayKind } = require('../lib/relays');
+const { RotationBinding } = require('../lib/rotation');
 
 /** A lamp with a stand-in for Homebridge; `adaptive` says whether Adaptive Lighting is running. */
 function lamp(info = {}) {
@@ -123,6 +124,56 @@ test('Adaptive Lighting: a lamp that already has the right white is only switche
   await l.bulb.apply({ color_temp: 3000 });
   await l.bulb.apply({ device_on: true });
   assert.deepEqual(l.sent.at(-1), { device_on: true, color_temp: 3000 });
+});
+
+test('Adaptive Lighting: a dial turned all the way down switches the lamp off, and it stays off', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const l = lamp({ device_on: true, brightness: 40 });
+  const real = { device_on: true };
+  let line = Promise.resolve();
+  l.bulb.device.setInfo = (p) => (line = line.then(async () => { // one request at a time; a white switches a Tapo lamp on
+    await wait(60);
+    l.sent.push(p);
+    real.device_on = p.device_on ?? (p.color_temp ? true : real.device_on);
+  }));
+  l.reading({ device_on: true, brightness: 40 });
+  l.start();
+  const { Brightness } = hap.Characteristic;
+  l.bulb.svc.getCharacteristic(Brightness).on('change', ({ newValue }) => setTimeout(() => l.bulb.merger.push({ color_temp: 2500 + newValue }), 0)); // what Homebridge does
+  const platform = { log: { warn: assert.fail }, tapoDevice: () => l.bulb.device, deviceTurningOff: (d, w) => l.bulb.turningOff(w), deviceChanged: (d, p) => {l.bulb.update(p); Object.assign(d.info, p);} };
+  const dial = new RotationBinding({ target: { type: 'tapo', id: 'x' }, platform, tickMs: 5 });
+  for (const deg of [-60, -60, -60, -30]) {
+    dial.rotate(deg);
+    await wait(90);
+  }
+  await wait(500);
+  assert.ok(l.sent.some((p) => p.color_temp), 'the white follows while it dims');
+  assert.deepEqual(l.sent.at(-1), { device_on: false }, 'nothing goes out after the off');
+  assert.equal(real.device_on, false);
+  assert.equal(l.bulb.state.on, false);
+  assert.deepEqual([l.bulb.goingOff, l.bulb.writing], [0, 0]);
+});
+
+test('Adaptive Lighting: switched off in Home, a white of the same moment is not sent after it', async () => {
+  const l = lamp({ device_on: true });
+  l.reading({ device_on: true });
+  l.start();
+  l.bulb.device.setInfo = (p) => new Promise((ok) => {setTimeout(() => {l.sent.push(p); ok();}, 30);});
+  const off = l.bulb.apply({ device_on: false });
+  await l.bulb.apply({ color_temp: 2700 });
+  l.bulb.update({ ...l.bulb.device.info, device_id: 'x', device_on: true, color_temp: 4000 }); // read before the off
+  await off;
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepEqual(l.sent, [{ device_on: false }]);
+  assert.equal(l.bulb.state.on, false);
+  // an off that fails: the lamp is on, and gets its white again
+  l.reading({ device_on: true });
+  l.sent.length = 0;
+  l.bulb.device.setInfo = async () => {throw new Error('refused');};
+  await assert.rejects(l.bulb.apply({ device_on: false }));
+  l.bulb.device.setInfo = async (p) => {l.sent.push(p);};
+  await l.bulb.apply({ color_temp: 2800 });
+  assert.deepEqual(l.sent, [{ color_temp: 2800 }]);
 });
 
 test('kinds: what each model and category becomes', () => {

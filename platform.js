@@ -330,6 +330,11 @@ class TapoHubPlatform {
     if (when === 'soon') {this.schedule(dev.parent || dev, 1200);} // a relay is read with its box
   }
 
+  /** Called by the rotation engine when it sends an "off": nothing may switch the device on again behind it. */
+  deviceTurningOff(dev, write) {
+    this.handlers.get(dev.id)?.turningOff?.(write);
+  }
+
   /** Called by the rotation engine after it changed a device. */
   deviceChanged(dev, partial) {
     const h = this.handlers.get(dev.id);

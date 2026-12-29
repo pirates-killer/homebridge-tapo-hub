@@ -78,7 +78,7 @@ class BulbAccessory extends BaseAccessory {
       this.wantK = params.color_temp;
       this.agreed = false;
       this.tries = 0;
-      if (Object.keys(params).length === 1 && !this.state.on) {return;} // off: see update()
+      if (Object.keys(params).length === 1 && (!this.state.on || this.goingOff)) {return;} // off: see update()
     }
     // switched on: with the right white at once, unless the lamp already has it (it answers a lot sooner then)
     const has = this.state.white && Math.abs(miredToKelvin(this.state.mired) - this.wantK) <= OFF_BY;
@@ -87,7 +87,9 @@ class BulbAccessory extends BaseAccessory {
     this.writing = (this.writing || 0) + 1;
     const before = { ...this.state };
     const t0 = Date.now();
-    const sent = this.device.setInfo(params).finally(() => {this.writing--;}).then(() => {
+    const write = this.device.setInfo(params);
+    if (params.device_on === false) {this.turningOff(write);}
+    const sent = write.finally(() => {this.writing--;}).then(() => {
       this.log.debug(`${this.name}: ${JSON.stringify(params)} confirmed in ${Date.now() - t0} ms`);
       this.merge(params);
       if (this.device.info) {Object.assign(this.device.info, params);}
@@ -112,6 +114,20 @@ class BulbAccessory extends BaseAccessory {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /**
+   * An "off" is on its way, from Home or from the dial. Dimming makes Adaptive Lighting write a new white, and
+   * one that is sent after the "off" switches the lamp on again. Readings from before the "off" don't count either.
+   */
+  turningOff(write) {
+    this.goingOff = (this.goingOff || 0) + 1;
+    this.writing = (this.writing || 0) + 1;
+    const done = () => {
+      this.goingOff--;
+      this.writing--;
+    };
+    write.then(done, done);
   }
 
   /** Home was told "done" and it wasn't: show again what was there, unless something newer is on its way. */
