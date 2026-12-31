@@ -1,21 +1,29 @@
 'use strict';
 const { BaseAccessory } = require('./base');
 
-/** Battery service shared by hub children (they only report "low battery"). */
+/** Battery service shared by hub children. Most only report "low battery": a percentage is shown when there is one. */
 function battery(acc) {
   const { Service, Characteristic } = acc.hap;
   const b = acc.service(Service.Battery, `${acc.accessory.displayName} Battery`);
-  b.getCharacteristic(Characteristic.StatusLowBattery).onGet(() => (acc.state.lowBattery ? 1 : 0));
-  b.getCharacteristic(Characteristic.BatteryLevel).onGet(() => acc.state.batteryPercent ?? (acc.state.lowBattery ? 10 : 100));
+  b.getCharacteristic(Characteristic.StatusLowBattery).onGet(() => acc.value(acc.state.lowBattery === undefined ? undefined : Number(acc.state.lowBattery)));
+  if (b.testCharacteristic(Characteristic.BatteryLevel)) {b.getCharacteristic(Characteristic.BatteryLevel).onGet(() => acc.value(acc.state.batteryPercent));}
   return b;
 }
 
 function updateBattery(acc, child) {
   const { Characteristic } = acc.hap;
-  acc.state.lowBattery = Boolean(child.at_low_battery);
-  if (typeof child.battery_percentage === 'number') {acc.state.batteryPercent = child.battery_percentage;}
-  acc.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, acc.state.lowBattery ? 1 : 0);
-  acc.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, acc.state.batteryPercent ?? (acc.state.lowBattery ? 10 : 100));
+  if (child.at_low_battery !== undefined || child.is_low !== undefined) { // wall switches say is_low
+    acc.state.lowBattery = Boolean(child.at_low_battery || child.is_low);
+    acc.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, Number(acc.state.lowBattery));
+  }
+  if (typeof child.battery_percentage === 'number') {
+    acc.state.batteryPercent = Math.min(100, Math.max(0, child.battery_percentage));
+    acc.batterySvc.getCharacteristic(Characteristic.BatteryLevel).onGet(() => acc.value(acc.state.batteryPercent));
+    acc.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, acc.state.batteryPercent);
+  } else if (acc.state.batteryPercent === undefined && acc.batterySvc.testCharacteristic(Characteristic.BatteryLevel)) {
+    // older versions showed 100 % or 10 % here, which nobody had measured
+    acc.batterySvc.removeCharacteristic(acc.batterySvc.getCharacteristic(Characteristic.BatteryLevel));
+  }
 }
 
 /**
@@ -120,10 +128,16 @@ class MotionAccessory extends BaseAccessory {
     const { Service, Characteristic } = this.hap;
     this.childId = child.device_id;
     this.svc = this.service(Service.MotionSensor, accessory.displayName);
-    this.svc.getCharacteristic(Characteristic.MotionDetected).onGet(() => Boolean(this.state.motion));
+    this.svc.getCharacteristic(Characteristic.MotionDetected).onGet(() => this.value(this.deaf ? undefined : this.state.motion));
     this.batterySvc = battery(this);
     this.clearAfterMs = (platform.config.motionClearSeconds ?? 30) * 1000;
     this.timer = null;
+  }
+
+  /** Whether the hub's event log can be read. Without it nobody knows if something moves. */
+  setListening(ok) {
+    this.deaf = !ok;
+    if (ok) {this.setMotion(this.state.motion ?? false);} else {this.svc.updateCharacteristic(this.hap.Characteristic.MotionDetected, this.commFailure());}
   }
 
   setMotion(on) {

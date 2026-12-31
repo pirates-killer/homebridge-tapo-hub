@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.9 (unreleased)
+Checked against [Homebridge's requirements](https://github.com/homebridge/plugins/blob/latest/CHECKS.md) for certified plugins and its list of
+[common mistakes](https://developers.homebridge.io/#/certification/common-mistakes). Home should only show what a device said, and only hear
+"done" when it was done. Most of this was already in 1.0.0-beta.3. Homebridge's own checks now run on every change.
+
+- **Homebridge starts while a device is unplugged**: Home said "done" to a tap although nothing was sent, and showed the state from last time.
+  Now *No Response*.
+- **Lamps**: a command that fails after Home got its answer is taken back at once.
+- **The dial and other plugins**: a refused command counted as done, and a missing value as the lowest one, so a turn could set a heater to its minimum.
+- **Hub**: when its list of devices could not be read at the start, its buttons and sensors only worked after a restart of Homebridge.
+- **Motion** (T100 and cameras) is *No Response* while the hub or the camera can't tell. It said "no motion".
+- **Batteries**: S200 and T100 only tell whether the battery is low. Home showed 100 % or 10 %, which nobody had measured; now it shows
+  the low-battery warning only.
+- **Plugs**: *In Use* goes off together with the plug, not up to 30 seconds later. In Matter, an unplugged one shows *No Response* and no
+  longer the watts of its last reading.
+- **Cameras**: a network error at the wrong moment of a live view could stop the bridge.
+- The settings page gets its QR code library as a normal package, not from inside Homebridge.
+
 ## 0.3.8 (2026-12-29)
 - **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
   and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same

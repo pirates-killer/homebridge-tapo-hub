@@ -6,17 +6,17 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
+const QRCode = require('qrcode-terminal/vendor/QRCode');
+const QRErrorCorrectLevel = require('qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel');
 const { discover } = require('../lib/discovery');
 const { createDevice, kindOf, ownerIndex, unsupportedReason } = require('../lib/device');
 const { HubWatcher } = require('../lib/hubwatch');
 const { HomeKitRemote } = require('../lib/homekit-remote');
 const { findKasa, migrateConfig } = require('../lib/migrate');
-const { packageDir } = require('../lib/matter/load');
 const { wsDiscover, OnvifClient } = require('../lib/camera/onvif');
 const { CameraStreamer, probeFfmpeg, ffmpegHelp } = require('../lib/camera/stream');
 const { installCommand } = require('../lib/camera/ffmpeg-fix');
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 const cleanCam = (accounts) => (accounts || []).filter((a) => a && a.username && a.password)
   .map((a) => ({ name: a.name || a.username, username: String(a.username).trim(), password: String(a.password) }));
@@ -91,7 +91,7 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
         out.running = true;
         out.commissioned = Boolean(c.commissioned);
         out.manualPairingCode = c.manualPairingCode;
-        out.qr = qrMatrix(c.qrCode, this.homebridgeStoragePath);
+        out.qr = qrMatrix(c.qrCode);
         const vendors = { 4937: 'Apple Home', 4996: 'Apple Home', 24582: 'Google Home', 4362: 'SmartThings', 4631: 'Alexa', 4939: 'Home Assistant' };
         out.apps = [...new Set((c.fabrics || []).map((f) => vendors[f.rootVendorId] || f.label || `app ${f.rootVendorId}`))];
       } catch {}
@@ -245,23 +245,13 @@ class TapoHubUiServer extends HomebridgePluginUiServer {
   }
 }
 
-/** QR modules (rows of 0/1) for a Matter "MT:…" payload, using Homebridge's own QR code library. */
-function qrMatrix(text, storagePath) {
+/** QR modules (rows of 0/1) for a Matter "MT:…" payload. */
+function qrMatrix(text) {
   if (!text) {return null;}
-  const dirs = [path.join(storagePath, 'node_modules', 'homebridge'), packageDir(path.dirname(fileURLToPath(import.meta.url)), 'homebridge')].filter(Boolean);
-  for (const hb of dirs) {
-    const q = packageDir(hb, 'qrcode-terminal');
-    if (!q) {continue;}
-    try {
-      const QRCode = require(path.join(q, 'vendor', 'QRCode'));
-      const ECL = require(path.join(q, 'vendor', 'QRCode', 'QRErrorCorrectLevel'));
-      const code = new QRCode(-1, ECL.M);
-      code.addData(text);
-      code.make();
-      return code.modules.map((row) => row.map((m) => (m ? 1 : 0)).join(''));
-    } catch {}
-  }
-  return null;
+  const code = new QRCode(-1, QRErrorCorrectLevel.M);
+  code.addData(text);
+  code.make();
+  return code.modules.map((row) => row.map((m) => (m ? 1 : 0)).join(''));
 }
 
 (() => new TapoHubUiServer())();

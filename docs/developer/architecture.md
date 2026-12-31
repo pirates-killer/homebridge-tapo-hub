@@ -3,6 +3,7 @@
 ```
 index.js              registers the platform; adopts kasa-python's cache (lib/migrate.js)
 platform.js           discovery loop, per-device polling, accessories, hubs
+lib/waiting.js        accessories from the cache whose device has not answered yet: No Response instead of a lost tap
 lib/discovery.js      UDP broadcast + subnet sweep (Tapo 20002, Kasa 9999)
 lib/transport/klap.js KLAP v1/v2 session, account matching, request queue, re-handshake
 lib/transport/xor.js  legacy Kasa (TCP 9999)

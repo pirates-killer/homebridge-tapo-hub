@@ -70,6 +70,17 @@ class MatterPlug {
     this.send('onOff', { onOff: on });
   }
 
+  /** Unplugged: Apple Home shows No Response, and not the watts of the last reading. */
+  setReachable(ok) {
+    if (!this.registered || ok === (this.reachable ?? true)) {return;}
+    this.reachable = ok;
+    this.send('bridgedDeviceBasicInformation', { reachable: ok });
+    if (ok) {return;}
+    this.state.mw = undefined; // sent again with the first reading
+    this.device.lastEnergy = 0;
+    this.send('electricalPowerMeasurement', { activePower: null });
+  }
+
   /** Power every reading (when it changed); the energy total at most once a minute. */
   updateEnergy(e) {
     if (!this.registered) {return;}

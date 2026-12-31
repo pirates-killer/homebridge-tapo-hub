@@ -5,8 +5,12 @@ npm test                      # unit + protocol tests (node --test)
 node test/e2e/hb-smoke.js     # real Homebridge + simulated devices
 node test/e2e/login.js        # real Homebridge + devices with login troubles
 node test/e2e/matter-plug.js  # real Homebridge with Matter on + a simulated energy plug
+node test/e2e/away.js         # Homebridge starts while a device is unplugged
 npm run lint
 ```
+
+On GitHub every push also goes through [Homebridge's own checks](https://github.com/homebridge/plugins/blob/latest/CHECKS.md)
+(`.github/workflows/homebridge-checks.yml`). Don't release a version unless they all pass, also the "points to review".
 
 - `test/sim/tapo-sim.js` is a **device simulator**: a real KLAP server on 127.0.0.1 that behaves like a
   plug, a bulb or a hub with children, including button and motion logs. Tests use it with several
