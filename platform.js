@@ -19,6 +19,7 @@ const { ButtonAccessory, MotionAccessory } = require('./accessories/sensors');
 const { MatterPlug } = require('./accessories/matter-plug');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
+const { hold, release } = require('./lib/waiting');
 
 const PLUGIN = 'homebridge-tapo-hub';
 const PLATFORM = 'TapoHub';
@@ -88,6 +89,7 @@ class TapoHubPlatform {
   // ------------------------------------------------------------------ lifecycle
 
   async start() {
+    for (const acc of this.cached.values()) {hold(this.api.hap, acc);}
     // Devices given by address (networks that block discovery) and test rigs.
     for (const rec of this.config._testDevices || []) {this.upsertDevice(rec);}
     const known = this.loadCache();
@@ -281,17 +283,28 @@ class TapoHubPlatform {
 
   async poll(dev) {
     let ok = false;
+    const back = dev.refused || this.failures.get(dev.id) >= 2;
     try {
       const info = await dev.getInfo();
       ok = true;
-      if (!dev.ready) {await this.setupDevice(dev, info);}
+      if (!dev.ready) {
+        try {
+          await this.setupDevice(dev, info);
+        } catch (err) {
+          dev.ready = false; // all of it again at the next poll
+          throw err;
+        }
+      }
       const h = this.handlers.get(dev.id);
       const mp = this.matterPlugs.get(dev.id);
       if (h) {
         h.setReachable(true);
         h.update(info);
       }
-      if (mp) {mp.update(info);}
+      if (mp) {
+        mp.setReachable(true);
+        mp.update(info);
+      }
       // energy: every 30 s for HomeKit "In Use", every 10 s when Apple Home shows the watts (Matter)
       const every = mp ? 10_000 : 30_000;
       if ((h && h.updateEnergy || mp) && dev.energyCapable !== false && (!dev.lastEnergy || Date.now() - dev.lastEnergy > every - 500)) {
@@ -305,19 +318,18 @@ class TapoHubPlatform {
           if (dev.energyCapable === undefined) {dev.energyCapable = false;}
         }
       }
-      if (dev.kind === 'hub' && (!dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
+      if (dev.kind === 'hub' && (back || !dev.lastChildren || Date.now() - dev.lastChildren > 60_000)) {
         await this.refreshChildren(dev);
       }
-      if (this.failures.get(dev.id) >= 2 || dev.refused) {
+      if (back) {
         dev.refused = false;
-        this.log.info(`${this.label(dev)} is reachable again.`);
-        for (const c of dev.childHandlers || []) {c.setReachable(true);}
+        this.log.info(`${this.label(dev)} is reachable again.`); // what is on a hub can be away itself: refreshChildren
       }
       this.failures.set(dev.id, 0);
     } catch (err) {
       const n = (this.failures.get(dev.id) || 0) + 1;
       this.failures.set(dev.id, n);
-      const away = () => [this.handlers.get(dev.id), ...(dev.childHandlers || [])].forEach((h) => h && h.setReachable(false));
+      const away = () => [this.handlers.get(dev.id), this.matterPlugs.get(dev.id), ...(dev.childHandlers || [])].forEach((h) => h && h.setReachable(false));
       if (['NO_ACCOUNT', 'WRONG_LOGIN'].includes(err.code)) {
         // the owner has to do something first: no point in asking every few seconds
         if (!dev.refused) {
@@ -366,6 +378,7 @@ class TapoHubPlatform {
       this.cached.set(uuid, acc);
       this.log.info(`Added "${name}" to HomeKit.`);
     }
+    release(acc);
     return acc;
   }
 
@@ -470,6 +483,7 @@ class TapoHubPlatform {
       h.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });
       h.serial = normSerial(child.mac);
       if (h.serial) {this.childBySerial.set(h.serial, child.device_id);}
+      h.setReachable(child.status !== 'offline');
       h.updateChild(child);
       this.handlers.set(child.device_id, h);
       hub.childHandlers.push(h);
@@ -478,8 +492,16 @@ class TapoHubPlatform {
     if (hub.childHandlers.length) {
       watcher.on('event', (ev) => this.onHubEvent(ev));
       watcher.on('error', () => {});
-      watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
-      watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
+      const listening = (id, on) => this.handlers.get(id)?.setListening?.(on);
+      watcher.on('listening', (id) => listening(id, true));
+      watcher.on('offline', (err) => {
+        this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`);
+        for (const id of watcher.children.keys()) {listening(id, false);}
+      });
+      watcher.on('online', () => {
+        this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`);
+        for (const [id, st] of watcher.children) {if (st.at) {listening(id, true);}}
+      });
       this.watchers.set(hub.id, watcher);
       watcher.start();
       this.log.info(`Hub ${this.label(hub)}: watching ${hub.childHandlers.length} button(s)/sensor(s) every ${this.buttonPollMs} ms.`);

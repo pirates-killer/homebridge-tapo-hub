@@ -29,11 +29,11 @@ class BulbAccessory extends BaseAccessory {
     this.merger = new WriteMerger((p) => this.apply(p));
 
     this.svc.getCharacteristic(Characteristic.On)
-      .onGet(() => this.value(Boolean(this.state.on)))
+      .onGet(() => this.value(this.state.on))
       .onSet((v) => this.merger.push({ device_on: Boolean(v) }));
     if (this.hasBrightness) {
       this.svc.getCharacteristic(Characteristic.Brightness)
-        .onGet(() => this.value(this.state.brightness ?? 100))
+        .onGet(() => this.value(this.state.brightness))
         .onSet((v) => this.merger.push({ brightness: Math.max(1, Number(v)) }));
     }
     if (this.hasColor) {
@@ -84,6 +84,7 @@ class BulbAccessory extends BaseAccessory {
     if (this.adapting && params.device_on && this.wantK && !has && params.color_temp === undefined && params.hue === undefined) {params.color_temp = this.wantK;}
     if (this.device.rec.family === 'kasa' && params.color_temp === 0 && params.hue === undefined) {delete params.color_temp;}
     this.writing = (this.writing || 0) + 1;
+    const before = { ...this.state };
     const t0 = Date.now();
     const write = this.device.setInfo(params);
     if (params.device_on === false) {this.turningOff(write);}
@@ -102,7 +103,8 @@ class BulbAccessory extends BaseAccessory {
         this.merge(params);
         sent.catch((err) => {
           failed(err);
-          this.platform.devicePolled(this.device, 'soon'); // shows the real state again
+          this.putBack(before);
+          this.platform.devicePolled(this.device, 'soon'); // and what it really is
         });
       }
     } catch (err) {
@@ -127,6 +129,13 @@ class BulbAccessory extends BaseAccessory {
     write.then(done, done);
   }
 
+  /** Home was told "done" and it wasn't: show again what was there, unless something newer is on its way. */
+  putBack(before) {
+    if (this.writing) {return;}
+    this.state = before;
+    this.update(before.white && before.mired ? { color_temp: miredToKelvin(before.mired) } : {});
+  }
+
   merge(p) {
     if (p.device_on !== undefined) {this.state.on = Boolean(p.device_on);}
     if (p.brightness !== undefined) {this.state.brightness = p.brightness;}
@@ -143,7 +152,7 @@ class BulbAccessory extends BaseAccessory {
     const wasOn = this.state.on;
     this.merge(info);
     if (this.adapting && this.wantK && info.device_on && info.color_temp !== undefined) {this.followAdaptive(info, wasOn);}
-    this.svc.updateCharacteristic(Characteristic.On, Boolean(this.state.on));
+    if (this.state.on !== undefined) {this.svc.updateCharacteristic(Characteristic.On, this.state.on);}
     if (this.hasBrightness && this.state.brightness !== undefined) {this.svc.updateCharacteristic(Characteristic.Brightness, this.state.brightness);}
     if (this.hasColor && this.state.hue !== undefined) {
       // while it is white, a lamp still reports its last colour: show the white's own tint, like Home does

@@ -14,7 +14,7 @@ class CameraAccessory extends BaseAccessory {
     this.motionSvc = null;
     if (motion) {
       this.motionSvc = this.service(Service.MotionSensor, `${accessory.displayName} Motion`);
-      this.motionSvc.getCharacteristic(Characteristic.MotionDetected).onGet(() => Boolean(this.state.motion));
+      this.motionSvc.getCharacteristic(Characteristic.MotionDetected).onGet(() => this.value(this.state.motion));
     } else {
       const old = accessory.getService(Service.MotionSensor);
       if (old) {accessory.removeService(old);}
@@ -55,8 +55,21 @@ class CameraAccessory extends BaseAccessory {
   setReachable(ok) {
     super.setReachable(ok);
     if (this.motionSvc) {
-      this.motionSvc.updateCharacteristic(this.hap.Characteristic.StatusFault, ok ? 0 : 1);
+      const { StatusFault, MotionDetected } = this.hap.Characteristic;
+      this.motionSvc.updateCharacteristic(StatusFault, ok ? 0 : 1);
+      if (!ok || this.state.motion === undefined) {
+        this.motionSvc.updateCharacteristic(MotionDetected, this.commFailure()); // away is not "no motion"
+      } else {
+        this.motionSvc.updateCharacteristic(MotionDetected, this.state.motion);
+      }
     }
+  }
+
+  /** The camera tells about motion from now on: quiet means no motion. Before that nobody knew. */
+  listening() {
+    if (!this.motionSvc || this.state.motion !== undefined) {return;}
+    this.state.motion = false;
+    this.motionSvc.updateCharacteristic(this.hap.Characteristic.MotionDetected, false);
   }
 
   stop() {

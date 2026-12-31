@@ -54,10 +54,10 @@ class TapoSim {
     c.logs.unshift({ id: ++this.nextLogId, event, params, timestamp: Math.floor(Date.now() / 1000), eventId: crypto.randomUUID() });
   }
 
-  start() {
+  start(port = 0) {
     return new Promise((resolve) => {
       this.server = http.createServer((req, res) => this.handle(req, res));
-      this.server.listen(0, this.host, () => {
+      this.server.listen(port, this.host, () => {
         this.port = this.server.address().port;
         resolve(this);
       });

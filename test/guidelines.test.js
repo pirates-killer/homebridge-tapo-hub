@@ -1,5 +1,6 @@
 'use strict';
-// Homebridge's rules for plugins (https://github.com/homebridge/plugins/wiki/Verified-Plugins), as far as a test can see them.
+// Homebridge's requirements (https://github.com/homebridge/plugins/blob/latest/CHECKS.md), as far as a test can see them.
+// Their own checks run on every push: .github/workflows/homebridge-checks.yml
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -44,6 +45,7 @@ test('Homebridge guidelines: no telemetry, no shell, nothing written outside the
   for (const f of files) {
     const s = fs.readFileSync(f, 'utf8'), name = path.relative(root, f);
     assert.ok(!/\beval\(|new Function\(|\bexecSync\(|shell: *true|process\.exit\(/.test(s), `${name}: no eval, shell or process.exit`);
+    assert.ok(!/\brequire\((?!'[^']+'\))/.test(s.replace(/\.require\(/g, '')), `${name}: no code chosen while running`);
     assert.ok(!/google-analytics|sentry|mixpanel|segment\.io|posthog/i.test(s), `${name}: no tracking`);
     assert.ok(!/(writeFile|mkdir|appendFile|createWriteStream)(Sync)?\(\s*['"`]\//.test(s), `${name}: no fixed path on the disk`);
   }
