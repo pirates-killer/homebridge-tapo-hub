@@ -137,7 +137,7 @@ async function camera(seconds) {
     const sessionID = `s${++n}`;
     await new Promise((resolve, reject) => {st.prepareStream({ sessionID, targetAddress: '127.0.0.1', video: side(45678), audio: side(45680) }, (e) => (e ? reject(e) : resolve()));});
     await new Promise((resolve) => {st.handleStreamRequest({ sessionID, type: hap.StreamRequestTypes.START, video: { height: n % 2 ? 1080 : 360, pt: 99, mtu: 1316 }, audio: {} }, resolve);});
-    await sleep(700);
+    await sleep(1800); // the first picture waits about a second for the viewer
     await new Promise((resolve) => {st.handleStreamRequest({ sessionID, type: hap.StreamRequestTypes.STOP }, resolve);});
   };
   const recording = async () => {

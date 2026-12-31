@@ -435,6 +435,25 @@ test('shared stream: key frames found from the PMT, viewers start at a key frame
   src.close();
 });
 
+test('shared stream: a live view starts at the first key frame after its viewer is ready, not at an earlier one', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const { src, feed } = fakeSource();
+  const release = src.hold('a');
+  const got = [];
+  src.consume({ from: 1_001_000, write: (b) => got.push(b), onEnd() {} });
+  feed(PAT, PMT, KEY(), FRAME());
+  t.mock.timers.setTime(1_000_999);
+  feed(KEY(), FRAME());
+  assert.strictEqual(got.length, 0, 'too early: the viewer would lose it');
+  t.mock.timers.setTime(1_001_200);
+  feed(FRAME(), MORE());
+  assert.strictEqual(got.length, 0, 'ready, but a view can only start at a key frame');
+  feed(KEY(), MORE());
+  assert.strictEqual(Buffer.concat(got).length, 188 * 4, 'PAT, PMT, the key frame and what follows');
+  release();
+  src.close();
+});
+
 test('recording: MP4 boxes split across chunks, init = ftyp+moov, one fragment per moof+mdat', () => {
   const box = (type, n) => {const b = Buffer.alloc(8 + n, 1); b.writeUInt32BE(8 + n, 0); b.write(type, 4, 'latin1'); return b;};
   const all = Buffer.concat([box('ftyp', 12), box('moov', 40), box('moof', 20), box('mdat', 300), box('moof', 20), box('mdat', 50)]);

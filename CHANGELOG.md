@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta.6 (not released yet)
+- **Live view that stutters or stays broken for the first seconds**, mostly on an Apple TV. The video could start before the viewer was ready. The
+  first picture was then lost, and the camera sends the next one only 2 seconds later. It now waits until the viewer is ready (about a second).
+  With debug logging on, the line "live view stopped" tells how long the first picture took.
+
 ## 1.0.0-beta.5 (unreleased)
 Checked against [Homebridge's requirements](https://github.com/homebridge/plugins/blob/latest/CHECKS.md) for certified plugins and its list of
 [common mistakes](https://developers.homebridge.io/#/certification/common-mistakes). Their checks now run on every change.
