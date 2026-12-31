@@ -19,7 +19,7 @@ function operationalState(status) {
 
 const runMode = (status) => ([OP.running, OP.paused].includes(operationalState(status)) ? CLEANING : IDLE);
 /** HomeKit's percent → Matter's half percents, and its three levels. */
-const power = ({ status, battery }) => ({ batPercentRemaining: Math.round(battery * 2), batChargeLevel: battery <= 5 ? 2 : battery <= 15 ? 1 : 0, batChargeState: status === 5 ? 1 : status === FULL ? 2 : 3 });
+const power = ({ status, battery }) => ({ batPercentRemaining: battery === undefined ? null : Math.round(battery * 2), batChargeLevel: battery <= 5 ? 2 : battery <= 15 ? 1 : 0, batChargeState: status === 5 ? 1 : status === FULL ? 2 : 3 });
 
 class MatterVacuum {
   /** @param {object} vacuum { device, state: { status, battery }, run(on), pause() } (accessories/vacuum.js) */

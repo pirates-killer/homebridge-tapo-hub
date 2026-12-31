@@ -51,13 +51,9 @@ class ChildAccessory extends BaseAccessory {
     this.read(Date.now() < (this.logUntil || 0) ? { ...child, ...this.logState } : child);
   }
 
-  /** A characteristic that shows state[key]: "No Response" while the device is away, and before its first reading when there is no `first`. */
-  show(svc, characteristic, key, first) {
-    if (this.state[key] === undefined) {this.state[key] = first;}
-    svc.getCharacteristic(characteristic).onGet(() => {
-      if (this.state[key] === undefined) {throw this.commFailure();}
-      return this.value(this.state[key]);
-    });
+  /** A characteristic that shows state[key]: "No Response" while the device is away, and before its first reading. */
+  show(svc, characteristic, key) {
+    svc.getCharacteristic(characteristic).onGet(() => this.value(this.state[key]));
   }
 
   set(svc, characteristic, key, v) {
@@ -129,7 +125,7 @@ class PresenceAccessory extends ChildAccessory {
     const child = a[3] || {};
     if (number(child.illuminance)) {
       this.light = this.service(Service.LightSensor, `${this.name} Light`);
-      this.show(this.light, Characteristic.CurrentAmbientLightLevel, 'lux', LUX_MIN);
+      this.show(this.light, Characteristic.CurrentAmbientLightLevel, 'lux');
     }
   }
 
@@ -145,7 +141,6 @@ class HubSwitchAccessory extends ChildAccessory {
     super(...a);
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.Switch, this.name);
-    this.state.on = false;
     this.svc.getCharacteristic(Characteristic.On)
       .onGet(() => this.value(this.state.on))
       .onSet(async (v) => {
@@ -186,12 +181,14 @@ class ValveAccessory extends ChildAccessory {
     this.svc.getCharacteristic(Characteristic.CurrentTemperature).setProps({ minValue: -50, maxValue: 100 });
     this.svc.getCharacteristic(Mode).setProps({ validValues: [Mode.OFF, Mode.HEAT] });
     this.svc.getCharacteristic(Doing).setProps({ validValues: [Doing.OFF, Doing.HEAT] });
-    this.show(this.svc, Characteristic.CurrentTemperature, 'temp', 20);
-    this.show(this.svc, Characteristic.TargetTemperature, 'target', clamp(20, min, max));
-    this.show(this.svc, Mode, 'mode', Mode.HEAT);
-    this.show(this.svc, Doing, 'doing', Doing.OFF);
+    this.show(this.svc, Characteristic.CurrentTemperature, 'temp');
+    // a choice, not a reading: what "heat" asks for when the valve is off and only tells its frost temperature
+    this.state.target = clamp(20, min, max);
+    this.show(this.svc, Characteristic.TargetTemperature, 'target');
+    this.show(this.svc, Mode, 'mode');
+    this.show(this.svc, Doing, 'doing');
     this.svc.getCharacteristic(Characteristic.TemperatureDisplayUnits).onGet(() => (isF(this.child) ? 1 : 0)).onSet(() => {});
-    if (number(child.current_humidity)) {this.show(this.svc, Characteristic.CurrentRelativeHumidity, 'humidity', 0);}
+    if (number(child.current_humidity)) {this.show(this.svc, Characteristic.CurrentRelativeHumidity, 'humidity');}
     this.merger = new WriteMerger((p) => this.send(p), 100); // Home sends mode and temperature together
     target.onSet((v) => this.merger.push({ target: Number(v) }));
     this.svc.getCharacteristic(Mode).onSet((v) => this.merger.push({ mode: Number(v) }));
@@ -239,7 +236,6 @@ class HubAlarmAccessory extends BaseAccessory {
   constructor(platform, accessory, hub) {
     super(platform, accessory, hub);
     const { Service, Characteristic } = this.hap;
-    this.state.on = false;
     this.svc = this.service(Service.Switch, this.name);
     this.svc.getCharacteristic(Characteristic.On)
       .onGet(() => this.value(this.state.on))

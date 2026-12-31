@@ -18,7 +18,7 @@ class GarageAccessory extends BaseAccessory {
     this.svc = this.service(Service.GarageDoorOpener, accessory.displayName);
     this.svc.getCharacteristic(Now).onGet(() => this.known(this.now()));
     this.svc.getCharacteristic(Goal).onGet(() => this.known(this.goal())).onSet((v) => this.move(Number(v)));
-    this.svc.getCharacteristic(Characteristic.ObstructionDetected).onGet(() => false);
+    this.svc.getCharacteristic(Characteristic.ObstructionDetected).onGet(() => this.known(false)); // HomeKit asks for it; nothing here can see an obstruction
   }
 
   /** true: open, false: closed, undefined: the sensor is not there. */

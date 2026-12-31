@@ -16,19 +16,19 @@ class VacuumAccessory extends BaseAccessory {
   constructor(platform, accessory, device) {
     super(platform, accessory, device);
     const { Service, Characteristic } = this.hap;
-    this.state = { status: null, battery: 100 };
+    this.state = { status: null };
     this.svc = this.service(Service.Switch, accessory.displayName);
     this.svc.getCharacteristic(Characteristic.On)
-      .onGet(() => this.value(this.working))
+      .onGet(() => this.value(this.state.status === null ? null : this.working))
       .onSet((v) => this.run(Boolean(v)));
     this.batterySvc = this.service(Service.Battery, `${accessory.displayName} Battery`);
     this.batterySvc.getCharacteristic(Characteristic.BatteryLevel).onGet(() => this.value(this.state.battery));
     this.batterySvc.getCharacteristic(Characteristic.StatusLowBattery).onGet(() => this.value(this.low));
-    this.batterySvc.getCharacteristic(Characteristic.ChargingState).onGet(() => this.value(this.charging));
+    this.batterySvc.getCharacteristic(Characteristic.ChargingState).onGet(() => this.value(this.state.status === null ? null : this.charging));
   }
 
   get working() {return WORKING.has(this.state.status);}
-  get low() {return this.state.battery <= 15 ? 1 : 0;}
+  get low() {return this.state.battery === undefined ? undefined : Number(this.state.battery <= 15);}
   get charging() {return this.state.status === CHARGING ? 1 : 0;}
 
   async pause() {
@@ -73,10 +73,14 @@ class VacuumAccessory extends BaseAccessory {
       this.errors = errors.join();
       if (errors.length) {this.log.warn(`${this.name}: the vacuum reports a problem (${this.errors}). The Tapo app says what it is.`);}
     }
-    this.svc.updateCharacteristic(Characteristic.On, this.working);
-    this.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, this.state.battery);
-    this.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, this.low);
-    this.batterySvc.updateCharacteristic(Characteristic.ChargingState, this.charging);
+    if (this.state.status !== null) {
+      this.svc.updateCharacteristic(Characteristic.On, this.working);
+      this.batterySvc.updateCharacteristic(Characteristic.ChargingState, this.charging);
+    }
+    if (this.state.battery !== undefined) {
+      this.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, this.state.battery);
+      this.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, this.low);
+    }
     if (this.matter) {this.matter.update();}
   }
 

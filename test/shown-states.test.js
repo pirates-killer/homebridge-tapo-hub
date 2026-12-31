@@ -303,3 +303,113 @@ test('dial: an accessory that refuses is no success, and a missing value is not 
     fs.rmSync(dir, { recursive: true });
   }
 });
+
+// ------------------------------------------------------------------ a value nobody measured
+
+test('before the first reading every state is "No Response"', async () => {
+  const p = platform();
+  const { FanAccessory } = require('../accessories/fan');
+  const { LockAccessory } = require('../accessories/lock');
+  const { RelayAccessory } = require('../accessories/relay');
+  const acc = (n) => p.accessoryFor(n, n, Categories.OTHER);
+  const dev = plugOf();
+  const cases = [
+    [new PlugAccessory(p, acc('plug'), dev), Service.Outlet, [C.On, C.OutletInUse]],
+    [new BulbAccessory(p, acc('bulb'), dev, { brightness: 1 }), Service.Lightbulb, [C.On, C.Brightness]],
+    [new RelayAccessory(p, acc('relay'), dev), Service.Switch, [C.On]],
+    [new FanAccessory(p, acc('fan'), dev), Service.Fanv2, [C.Active, C.RotationSpeed]],
+    [new VacuumAccessory(p, acc('vacuum'), dev), Service.Switch, [C.On]],
+    [new VacuumAccessory(p, acc('vacuum2'), dev), Service.Battery, [C.BatteryLevel, C.StatusLowBattery, C.ChargingState]],
+    [new LockAccessory(p, acc('lock'), dev), Service.LockMechanism, [C.LockCurrentState, C.LockTargetState]],
+    [new LockAccessory(p, acc('lock2'), dev), Service.Battery, [C.BatteryLevel, C.StatusLowBattery]],
+  ];
+  for (const [h, service, chars] of cases) {for (const c of chars) {assert.equal(await get(h, service, c), NO_RESPONSE, `${h.name} ${c.name}`);}}
+});
+
+test('lock: a state this plugin does not know is not "should be locked"', async () => {
+  const { LockAccessory } = require('../accessories/lock');
+  const p = platform();
+  const dev = { ...plugOf(), request: async () => ({ lock_status: 2 }) };
+  const h = new LockAccessory(p, p.accessoryFor('l', 'Lock', Categories.DOOR_LOCK), dev);
+  await h.read();
+  assert.equal(await get(h, Service.LockMechanism, C.LockCurrentState), C.LockCurrentState.UNKNOWN);
+  assert.equal(await get(h, Service.LockMechanism, C.LockTargetState), NO_RESPONSE);
+});
+
+test('battery: a percentage only from devices that measure one, also when an older version made it up', async () => {
+  const p = platform();
+  const child = { device_id: 'm', category: 'subg.trigger.motion-sensor', model: 'T100', nickname: 'Hall', detected: false, status: 'online', at_low_battery: false };
+  const old = p.accessoryFor('m', 'Hall', Categories.SENSOR);
+  old.addService(Service.Battery, 'Hall Battery').getCharacteristic(C.BatteryLevel).updateValue(100);
+  const hub = hubWith([child]);
+  await polls(p, hub, 1);
+  const h = p.handlers.get('m');
+  assert.equal(await get(h, Service.Battery, C.StatusLowBattery), 0);
+  assert.equal(old.getService(Service.Battery).testCharacteristic(C.BatteryLevel), false);
+  hub.kids = [{ ...child, battery_percentage: 55 }];
+  await polls(p, hub, 1);
+  assert.equal(await get(h, Service.Battery, C.BatteryLevel), 55);
+  hub.kids = [{ ...child, status: 'offline' }];
+  await polls(p, hub, 1);
+  assert.equal(await get(h, Service.Battery, C.StatusLowBattery), NO_RESPONSE);
+});
+
+test('motion sensor on an H100: "no motion" only while the hub gives its event log', async () => {
+  const p = platform({ buttonPollMs: 150 });
+  let down = true;
+  const hub = Object.assign(hubWith([{ device_id: 'm', category: 'subg.trigger.motion-sensor', model: 'T100', nickname: 'Hall', status: 'online' }]), {
+    hasLogs: true, triggerLogs: async () => {if (down) {throw gone();} return [];},
+  });
+  await polls(p, hub, 1);
+  const h = p.handlers.get('m');
+  const w = p.watchers.get('hub');
+  const motion = () => get(h, Service.MotionSensor, C.MotionDetected);
+  try {
+    await w.pollOnce();
+    assert.equal(await motion(), NO_RESPONSE, 'not read yet');
+    down = false;
+    await w.pollOnce();
+    assert.equal(await motion(), false);
+    down = true;
+    for (let i = 0; i < 3; i++) {await w.pollOnce();}
+    assert.equal(await motion(), NO_RESPONSE);
+    down = false;
+    await w.pollOnce();
+    assert.equal(await motion(), false);
+  } finally {
+    p.stopped = true;
+    w.stop();
+  }
+});
+
+test('camera: motion is unknown until the camera reports it, and while it is away', async () => {
+  const { CameraAccessory } = require('../accessories/camera');
+  const p = platform();
+  const acc = p.accessoryFor('c', 'Cam', Categories.IP_CAMERA);
+  acc.configureController = () => {};
+  const streamer = { controllerOptions: () => ({ cameraStreamCount: 1, delegate: {}, streamingOptions: { supportedCryptoSuites: [0], video: { codec: { profiles: [0], levels: [0] }, resolutions: [[1280, 720, 15]] } } }), stopAll() {}, events() {} };
+  const h = new CameraAccessory(p, acc, {}, streamer, { motion: true });
+  const motion = () => get(h, Service.MotionSensor, C.MotionDetected);
+  assert.equal(await motion(), NO_RESPONSE);
+  h.listening();
+  assert.equal(await motion(), false);
+  h.setMotion(true);
+  h.listening(); // the subscription is made again every few minutes
+  assert.equal(await motion(), true);
+  h.setReachable(false);
+  assert.equal(await motion(), NO_RESPONSE);
+  h.setReachable(true);
+  assert.equal(await motion(), true);
+  h.stop();
+});
+
+test('relays: accessories only go after the same answer many times, for a while', () => {
+  const { seenAgain } = require('../lib/relays');
+  let s = null;
+  for (let i = 0; i < 20; i++) {s = seenAgain(s, 'A', undefined, i * 1000);}
+  assert.equal(s.sure, false, '20 answers within 20 s can be one hiccup');
+  s = seenAgain(s, 'A', undefined, 61_000);
+  assert.equal(s.sure, true);
+  assert.equal(seenAgain(s, 'B', undefined, 62_000).times, 1, 'something else: from the start');
+  assert.equal(seenAgain(seenAgain(null, 'A', undefined, 0), 'A', undefined, 90_000).sure, false, 'two answers are never enough');
+});

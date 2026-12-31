@@ -74,7 +74,7 @@ async function stop() {
   const rec = (sim) => ({ id: sim.state.device_id, ip: '127.0.0.1', port: sim.port, protocol: 'klap', family: 'tapo', model: sim.state.model, type: sim.state.type, mac: sim.state.mac });
   const config = {
     bridge: { name: 'TapoHub Relays', username: '0E:AA:BB:CC:EE:03', port: PORT, pin: PIN },
-    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 3600, pollSeconds: 1, relayLog: true, _testDevices: sims.map(rec), devices: [{ id: strip.relays[2].device_id, hidden: true }] }],
+    platforms: [{ platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 3600, pollSeconds: 1, relayLog: true, _testSureMs: 3000, _testDevices: sims.map(rec), devices: [{ id: strip.relays[2].device_id, hidden: true }] }],
   };
   const save = () => fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config));
   save();

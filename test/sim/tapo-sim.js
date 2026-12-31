@@ -65,6 +65,7 @@ class TapoSim {
       fw_ver: '1.0.0 Build 000000 Rel.000000',
       device_on: false,
       ...(kind === 'bulb' ? { brightness: 50, hue: 0, saturation: 0, color_temp: 2700, color_temp_range: [2500, 6500] } : {}),
+      ...(kind === 'hub' ? { in_alarm: false } : {}), // every recording of an H100 and KH100 has it
     };
     this.power = 0;
     // hub children: { model, nickname, … } plus anything the real one reports (category, open, current_temp …)

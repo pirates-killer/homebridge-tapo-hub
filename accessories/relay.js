@@ -8,7 +8,7 @@ class RelayAccessory extends BaseAccessory {
     const { Service, Characteristic } = this.hap;
     this.svc = this.service(Service.Switch, accessory.displayName);
     this.svc.getCharacteristic(Characteristic.On)
-      .onGet(() => this.value(Boolean(this.state.on)))
+      .onGet(() => this.value(this.state.on))
       .onSet(async (v) => {
         const on = Boolean(v);
         try {

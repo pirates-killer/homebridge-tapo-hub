@@ -17,6 +17,9 @@ node --expose-gc test/soak.js 600         # does it leak or get slower? 10 minut
 node --expose-gc test/soak.js 600 camera  # the same for live view, snapshots and recordings
 ```
 
+On GitHub every push also goes through [Homebridge's own checks](https://github.com/homebridge/plugins/blob/latest/CHECKS.md)
+(`.github/workflows/homebridge-checks.yml`). Don't release a version unless they all pass, also the "points to review".
+
 The e2e tests use addresses such as 127.0.0.11 and the real discovery ports. If a Homebridge runs on the same computer,
 keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` (Linux).
 

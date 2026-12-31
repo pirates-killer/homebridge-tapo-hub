@@ -30,11 +30,11 @@ class BulbAccessory extends BaseAccessory {
     this.merger = new WriteMerger((p) => this.apply(p));
 
     this.svc.getCharacteristic(Characteristic.On)
-      .onGet(() => this.value(Boolean(this.state.on)))
+      .onGet(() => this.value(this.state.on))
       .onSet((v) => this.merger.push({ device_on: Boolean(v) }));
     if (this.hasBrightness) {
       this.svc.getCharacteristic(Characteristic.Brightness)
-        .onGet(() => this.value(this.state.brightness ?? 100))
+        .onGet(() => this.value(this.state.brightness))
         .onSet((v) => this.merger.push({ brightness: Math.max(1, Number(v)) }));
     }
     if (this.hasColor) {
@@ -153,7 +153,7 @@ class BulbAccessory extends BaseAccessory {
     const wasOn = this.state.on;
     this.merge(info);
     if (this.adapting && this.wantK && info.device_on && info.color_temp !== undefined) {this.followAdaptive(info, wasOn);}
-    this.svc.updateCharacteristic(Characteristic.On, Boolean(this.state.on));
+    if (this.state.on !== undefined) {this.svc.updateCharacteristic(Characteristic.On, this.state.on);}
     if (this.hasBrightness && this.state.brightness !== undefined) {this.svc.updateCharacteristic(Characteristic.Brightness, this.state.brightness);}
     if (this.hasColor && this.state.hue !== undefined) {
       // while it is white, a lamp still reports its last colour: show the white's own tint, like Home does
