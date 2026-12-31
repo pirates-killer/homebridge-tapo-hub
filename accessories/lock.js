@@ -15,7 +15,7 @@ class LockAccessory extends BaseAccessory {
     super(platform, accessory, device);
     const { Service, Characteristic, Perms, HAPStatus, HapStatusError } = this.hap;
     const L = Characteristic.LockCurrentState;
-    this.state = { current: L.UNKNOWN, target: Characteristic.LockTargetState.SECURED, battery: 100, low: 0 };
+    this.state = {};
     this.svc = this.service(Service.LockMechanism, accessory.displayName);
     this.svc.getCharacteristic(L).onGet(() => this.value(this.state.current));
     this.svc.getCharacteristic(Characteristic.LockTargetState)
@@ -34,13 +34,13 @@ class LockAccessory extends BaseAccessory {
     const s = r.lock_status;
     // anything not known for sure is "unknown", never "locked"
     this.state.current = STUCK.has(s) ? L.JAMMED : LOCKED.has(s) ? L.SECURED : UNLOCKED.has(s) ? L.UNSECURED : L.UNKNOWN;
-    this.state.target = UNLOCKED.has(s) ? T.UNSECURED : T.SECURED;
+    this.state.target = UNLOCKED.has(s) ? T.UNSECURED : LOCKED.has(s) ? T.SECURED : undefined;
     if (Number.isFinite(r.battery_percentage)) {this.state.battery = Math.min(100, Math.max(0, r.battery_percentage));}
-    this.state.low = r.at_low_battery ? 1 : 0;
-    this.svc.updateCharacteristic(T, this.state.target);
+    if (typeof r.at_low_battery === 'boolean') {this.state.low = Number(r.at_low_battery);}
+    this.svc.updateCharacteristic(T, this.state.target ?? this.commFailure());
     this.svc.updateCharacteristic(L, this.state.current);
-    this.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, this.state.battery);
-    this.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, this.state.low);
+    if (this.state.battery !== undefined) {this.batterySvc.updateCharacteristic(Characteristic.BatteryLevel, this.state.battery);}
+    if (this.state.low !== undefined) {this.batterySvc.updateCharacteristic(Characteristic.StatusLowBattery, this.state.low);}
   }
 
   update() {}

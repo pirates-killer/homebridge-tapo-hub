@@ -896,8 +896,16 @@ class TapoHubPlatform {
     watcher = new HubWatcher(hub, { intervalMs: this.buttonPollMs, debug: (m) => this.log.debug(m) });
     watcher.on('event', (ev) => this.onHubEvent(ev));
     watcher.on('error', () => {});
-    watcher.on('offline', (err) => this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`));
-    watcher.on('online', () => this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`));
+    const listening = (id, ok) => this.handlers.get(id)?.setListening?.(ok);
+    watcher.on('listening', (id) => listening(id, true));
+    watcher.on('offline', (err) => {
+      this.log.warn(`Hub ${this.label(hub)}: button/sensor updates paused (${err.message}), retrying.`);
+      for (const id of watcher.children.keys()) {listening(id, false);}
+    });
+    watcher.on('online', () => {
+      this.log.info(`Hub ${this.label(hub)}: button/sensor updates working again.`);
+      for (const [id, st] of watcher.children) {if (st.at) {listening(id, true);}}
+    });
     this.watchers.set(hub.id, watcher);
     setImmediate(() => {if (!this.stopped) {watcher.start();}});
     this.log.info(`Hub ${this.label(hub)}: checking its buttons and sensors every ${this.buttonPollMs} ms.`);

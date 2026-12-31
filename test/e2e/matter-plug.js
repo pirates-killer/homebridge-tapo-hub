@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     bridge: { name: 'TapoHub Matter E2E', username: '0E:AA:BB:CC:EE:02', port, pin: '031-45-154', matter: { port: port + 1000 } },
     platforms: [{
       platform: 'TapoHub', accounts: [ME], sweep: false, discoverySeconds: 3600, pollSeconds: 1,
-      _testDevices: [rec(plug), rec(lamp), rec(strip), rec(s112), rec(relay), rec(wall), rec(vac)],
+      _testSureMs: 3000, _testDevices: [rec(plug), rec(lamp), rec(strip), rec(s112), rec(relay), rec(wall), rec(vac)],
       devices: [{ id: plug.state.device_id, matter: true, led: true }, { id: vac.state.device_id, matter: true }, { id: relay.state.device_id, matter: true }, { id: wall.state.device_id, matter: true }, ...[...strip.relays, s112.relays[0]].map((r) => ({ id: r.device_id, matter: true }))],
     }],
   };

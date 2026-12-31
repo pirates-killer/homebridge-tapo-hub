@@ -61,7 +61,7 @@ run('more devices E2E', async (t) => {
   // door locks: 0 is locked, 1 unlocked, stuck is jammed, and what isn't known is unknown; never a command
   const states = {};
   for (const n of ['Locked Door', 'Open Door', 'Stuck Door', 'New Door']) {states[n] = [await hb.get(n, 'LockMechanism', 'LockCurrentState'), await hb.get(n, 'LockMechanism', 'LockTargetState')];}
-  assert.deepEqual(states, { 'Locked Door': [1, 1], 'Open Door': [0, 0], 'Stuck Door': [2, 0], 'New Door': [3, 1] });
+  assert.deepEqual(states, { 'Locked Door': [1, 1], 'Open Door': [0, 0], 'Stuck Door': [2, 0], 'New Door': [3, 'No Response'] });
   assert.deepEqual([await hb.get('Open Door', 'Battery', 'BatteryLevel'), await hb.get('Open Door', 'Battery', 'StatusLowBattery')], [44, 1]);
   assert.notEqual(await hb.set('Locked Door', 'LockMechanism', { LockTargetState: 0 }), 'ok');
   for (const s of sims.filter((x) => x.lock)) {assert.deepEqual([...new Set(s.requests.map((r) => r.method))].sort(), ['getDeviceInfo', 'getDeviceRunningInfo']);}

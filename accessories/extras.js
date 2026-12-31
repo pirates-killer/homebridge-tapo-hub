@@ -47,7 +47,10 @@ class SwitchesAccessory extends BaseAccessory {
 
   take(states) {
     Object.assign(this.state, states);
-    for (const svc of this.switches()) {svc.updateCharacteristic(this.hap.Characteristic.On, Boolean(this.state[svc.subtype.slice(this.prefix.length)]));}
+    for (const svc of this.switches()) {
+      const on = this.state[svc.subtype.slice(this.prefix.length)];
+      if (on !== undefined) {svc.updateCharacteristic(this.hap.Characteristic.On, Boolean(on));}
+    }
   }
 
   switches() {
@@ -61,7 +64,7 @@ class SwitchesAccessory extends BaseAccessory {
       const svc = this.service(Service.Switch, name, this.prefix + id);
       if (this.prefix || list.length > 1) {this.label(svc, id, name);}
       svc.getCharacteristic(Characteristic.On)
-        .onGet(() => this.value(Boolean(this.state[id])))
+        .onGet(() => this.value(this.source.momentary ? false : this.state[id]))
         .onSet((v) => this.change(svc, id, Boolean(v)));
     }
   }

@@ -32,11 +32,9 @@ class BaseAccessory {
     return this.accessory.addService(type, name, subtype);
   }
 
-  /** Throws HomeKit's "No Response" while the device is unreachable. */
+  /** For Home: "No Response" while the device is unreachable, and for a value it hasn't told (yet). Never a guess. */
   value(v) {
-    if (!this.reachable) {
-      throw new this.hap.HapStatusError(this.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-    }
+    if (!this.reachable || v === undefined || v === null) {throw this.commFailure();}
     return v;
   }
 

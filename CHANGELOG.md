@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0-beta.5 (unreleased)
+Checked against [Homebridge's requirements](https://github.com/homebridge/plugins/blob/latest/CHECKS.md) for certified plugins and its list of
+[common mistakes](https://developers.homebridge.io/#/certification/common-mistakes). Their checks now run on every change.
+
+- **A value the device hasn't told is *No Response*, never a guess**: switches, lamps, fans, vacuums, locks and radiator valves before
+  their first reading, and the target of a door lock in a state this plugin doesn't know (it said "should be locked").
+- **Batteries**: S200, T100 and others only tell whether the battery is low. Home showed 100 % or 10 %, which nobody had measured; now it
+  shows the low-battery warning only. Devices that do measure a percentage keep it.
+- **Motion** is *No Response* while the hub's event log can't be read, or while a camera is away. It said "no motion".
+- **Several relays** (S112, power strips): accessories that are no longer used are removed after the device has said so for a minute. Two
+  answers in a row, seconds apart, were enough before, and removing one costs its room and automations.
+- The settings page gets its QR code library as a normal package, not from inside Homebridge.
+
 ## 1.0.0-beta.4 (2026-12-29)
 Fixed:
 - **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
