@@ -506,8 +506,7 @@ class TapoHubPlatform {
   async refreshExtra(dev, x, info) {
     if (x.gone) {return;}
     try {
-      await x.refresh(info);
-      x.refused = null;
+      if (await x.refresh(info)) {x.refused = null;}
     } catch (err) {
       if (typeof err.code !== 'number' || err.code === INTERNAL_ERROR) {throw err;}
       // not after one odd answer: its automations go with it

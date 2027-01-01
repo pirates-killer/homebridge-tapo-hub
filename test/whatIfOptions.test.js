@@ -171,3 +171,28 @@ test('a switch that was ticked: one odd error does not take it out of Home with 
   assert.ok(sent(lamp, 'set_dynamic_light_effect_rule_enable').length);
   await h.close();
 });
+
+test('a switch that the device really doesn\'t have goes, after it has said so for a while, and that is said once', async () => {
+  const lamp = await new TapoSim({ ...ME, kind: 'bulb', nickname: 'Lamp', settings: { rules: [{ id: 'L1', scene_name: '' }, { id: 'L2', scene_name: '' }] } }).start();
+  lamp.state.dynamic_light_effect_enable = false;
+  const h = new Home({ _testSureMs: 60, devices: [{ id: lamp.state.device_id, effects: true }] });
+  h.find(lamp);
+  await h.poll(lamp);
+  const has = () => Boolean(h.accessory('Lamp').getServiceById(hap.Service.Switch, 'set:L1'));
+  const [x] = h.sims.get(lamp).extras;
+  const look = async (n) => {
+    for (let i = 0; i < n; i++) {
+      Object.assign(x, { readAt: 0, known: null }); // asked from the start, like after a restart
+      await h.poll(lamp, 3); // the next two don't ask: not due
+    }
+  };
+  lamp.settings.rules = undefined;
+  await look(4);
+  assert.ok(has());
+  await wait(70);
+  await look(3);
+  assert.equal(has(), false);
+  assert.equal(h.log(/not something the L530 can do/).length, 1);
+  assert.ok(h.accessory('Lamp').getService(hap.Service.Lightbulb), 'the lamp itself stays');
+  await h.close();
+});

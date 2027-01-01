@@ -40,8 +40,9 @@ class SwitchesAccessory extends BaseAccessory {
     return ours.length > 0;
   }
 
+  /** false: not due yet, so the device was not asked. */
   async refresh(info, now = Date.now()) {
-    if (this.readAt && now - this.readAt < READ_MS) {return;}
+    if (this.readAt && now - this.readAt < READ_MS) {return false;}
     this.readAt = now;
     if (!this.known) {
       this.known = await this.source.list(info);
@@ -52,6 +53,7 @@ class SwitchesAccessory extends BaseAccessory {
       if (this.source.renamed && this.source.renamed(this.known)) {this.show(this.known = await this.source.list(info));}
       this.take(states);
     }
+    return true;
   }
 
   take(states) {

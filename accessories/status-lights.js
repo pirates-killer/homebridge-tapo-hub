@@ -17,13 +17,14 @@ class Member {
   get known() {return this.reachable && this.on !== undefined;}
 
   async refresh(info, now = Date.now()) {
-    if (now - this.readAt < READ_MS) {return;}
+    if (now - this.readAt < READ_MS) {return false;}
     this.readAt = now;
     const { on } = this;
     const { led } = await this.source.read(info);
-    if (this.on !== on) {return;} // switched while it was being read
+    if (this.on !== on) {return true;} // switched while it was being read
     this.on = led;
     this.all.show();
+    return true;
   }
 
   async set(on) {
@@ -104,7 +105,7 @@ class StatusLights {
 
   /** All of them at once. Home only hears "no" when none of them did it; the log names the others. */
   async set(on) {
-    const members = [...this.members.values()].filter((m) => m.reachable);
+    const members = [...this.members.values()].filter((m) => m.reachable && !m.refused); // refused: it says it has no such light (platform.refreshExtra)
     const failed = [];
     await Promise.all(members.map((m) => m.set(on).catch((err) => {failed.push(`${this.platform.label(m.device)} (${err.message})`);})));
     if (failed.length) {this.platform.log.warn(`${NAME}: could not switch ${on ? 'on' : 'off'}: ${failed.join(', ')}`);}

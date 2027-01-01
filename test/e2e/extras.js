@@ -41,7 +41,7 @@ run('EXTRAS E2E', async (t) => {
   const names = [...(await hb.accessories()).keys()].slice(1).sort();
   assert.deepEqual(names, ['Door Sensor', 'Garage Door', 'Heater', 'Lamp', 'Living Room TV', 'Old Plug', 'Radiator', 'Robot', 'Status Lights', 'Strip']);
   assert.match(hb.log, /Air Con: an infrared remote with 3 keys\. Tick the ones you want/);
-  assert.match(hb.log, /Old Plug.*not something the P100 can do/);
+  assert.doesNotMatch(hb.log, /Old Plug.*not something the P100 can do/, 'not after one answer: see whatIfOptions');
   // inside the device, which stays the main thing of its tile
   for (const [n, main, count] of [['Heater', 'Outlet', 0], ['Old Plug', 'Outlet', 0], ['Lamp', 'Lightbulb', 1], ['Strip', 'Lightbulb', 1], ['Radiator', 'Thermostat', 2], ['Robot', 'Switch', 3]]) {
     const { services } = (await hb.accessories()).get(n);
@@ -119,6 +119,9 @@ run('EXTRAS E2E', async (t) => {
   assert.equal(pressed(), false);
   hub.children[0].open = true;
   await until('open', async () => (await door())[0] === 0, 4000);
+  assert.notEqual(await hb.set('Garage Door', 'GarageDoorOpener', { TargetDoorState: 1 }), 'ok', 'the sensor says "open" as soon as it starts: not yet');
+  assert.equal(pressed(), false);
+  await sleep(2600);
   assert.equal(await hb.set('Garage Door', 'GarageDoorOpener', { TargetDoorState: 1 }), 'ok');
   assert.equal(pressed(), true);
   await until('it did not close: shown as open again', async () => (await door()).join() === '0,0', 5000);
