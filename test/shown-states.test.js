@@ -78,7 +78,7 @@ test('garage: asked twice at once is one press, and both hear how it went', asyn
   clearTimeout(g.timer);
 
   let tries = 0;
-  const bad = garage(platform(), async () => {tries++; await wait(20); throw gone();});
+  const bad = garage(platform(), async () => {tries++; await wait(20); throw gone('EHOSTUNREACH');}); // surely not pressed; for an answer that got lost see whatIfGarage
   assert.deepEqual(await Promise.all([set(bad, Service.GarageDoorOpener, C.TargetDoorState, OPEN), set(bad, Service.GarageDoorOpener, C.TargetDoorState, OPEN)]), [NO_RESPONSE, NO_RESPONSE]);
   assert.equal(tries, 1);
   await set(bad, Service.GarageDoorOpener, C.TargetDoorState, OPEN);

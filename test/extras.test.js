@@ -59,7 +59,13 @@ test('only the modes that were ticked get a switch, and one that was unticked go
 
 test('a scene that switches one mode on and the other off: the one that is on stays on', async () => {
   const sent = [];
-  const e = lightEffects({ request: async (method, params) => {sent.push(params);} });
+  let now = { enable: false };
+  const e = lightEffects({ request: async (method, params) => {
+    if (method === 'get_device_info') {return { dynamic_light_effect_enable: now.enable, dynamic_light_effect_id: now.id };}
+    now = params;
+    sent.push(params);
+    return {};
+  } });
   await e.read({ dynamic_light_effect_enable: false });
   await Promise.all([e.set('L1', true), e.set('L2', false)]);
   assert.deepEqual(sent, [{ enable: true, id: 'L1' }]);

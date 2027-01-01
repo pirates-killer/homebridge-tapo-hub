@@ -35,7 +35,7 @@ class BulbAccessory extends BaseAccessory {
     if (this.hasBrightness) {
       this.svc.getCharacteristic(Characteristic.Brightness)
         .onGet(() => this.value(this.state.brightness))
-        .onSet((v) => this.merger.push({ brightness: Math.max(1, Number(v)) }));
+        .onSet((v) => this.merger.push({ brightness: Number(v) }));
     }
     if (this.hasColor) {
       this.svc.getCharacteristic(Characteristic.Hue)
@@ -70,6 +70,10 @@ class BulbAccessory extends BaseAccessory {
 
   async apply(p) {
     const params = { ...p };
+    if (params.brightness <= 0) { // "0 %" is off, and the lamp keeps the brightness it had
+      delete params.brightness;
+      params.device_on = false;
+    }
     // Hue/saturation come in pairs from HomeKit; send both so the bulb doesn't jump.
     if (params.hue !== undefined && params.saturation === undefined) {params.saturation = this.state.saturation ?? 100;}
     if (params.saturation !== undefined && params.hue === undefined) {params.hue = this.state.hue ?? 0;}

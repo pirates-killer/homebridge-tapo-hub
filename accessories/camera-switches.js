@@ -90,7 +90,10 @@ function homeSettings(hap, svc, controls, log, wanted) {
     for (const [name, type] of pairs) {
       if (!reachable || state[name] === undefined) {continue;}
       if (!svc.testCharacteristic(type)) { // only what this camera has
-        svc.getCharacteristic(type).onGet(() => Boolean(controls.state[name])).onSet((v) => controls.set(name, Boolean(v)).catch((err) => {
+        svc.getCharacteristic(type).onGet(() => {
+          if (controls.reachable === false) {throw new hap.HapStatusError(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);}
+          return Boolean(controls.state[name]);
+        }).onSet((v) => controls.set(name, Boolean(v)).catch((err) => {
           log.warn(`${controls.cam.name}: could not change its ${name === 'nightVision' ? 'night vision' : 'status light'}: ${err.message}`);
           throw new hap.HapStatusError(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }));

@@ -22,6 +22,15 @@ class SwitchesAccessory extends BaseAccessory {
     this.prefix = host ? INSIDE : '';
     if (host && host.svc) {host.svc.setPrimaryService(true);} // the device itself is what its tile is about
     this.setReachable(true);
+    // from the last time, until the device has said which ones it has: a tap has to reach it, or be refused
+    for (const svc of this.switches()) {this.wire(svc);}
+  }
+
+  wire(svc) {
+    const id = String(svc.subtype || '').slice(this.prefix.length);
+    svc.getCharacteristic(this.hap.Characteristic.On)
+      .onGet(() => this.value(this.source.momentary ? false : this.state[id]))
+      .onSet((v) => this.change(svc, id, Boolean(v)));
   }
 
   /** Takes our switches out of the accessory of a device. */
@@ -58,14 +67,12 @@ class SwitchesAccessory extends BaseAccessory {
   }
 
   show(list) {
-    const { Service, Characteristic } = this.hap;
+    const { Service } = this.hap;
     for (const svc of this.switches()) {if (!list.some((x) => this.prefix + x.id === svc.subtype)) {this.accessory.removeService(svc);}}
     for (const { id, name } of list) {
       const svc = this.service(Service.Switch, name, this.prefix + id);
       if (this.prefix || list.length > 1) {this.label(svc, id, name);}
-      svc.getCharacteristic(Characteristic.On)
-        .onGet(() => this.value(this.source.momentary ? false : this.state[id]))
-        .onSet((v) => this.change(svc, id, Boolean(v)));
+      this.wire(svc);
     }
   }
 
@@ -126,7 +133,6 @@ function statusLight(device) {
  */
 function lightEffects(device, wanted = () => true) {
   let strip = null;
-  let current; // the mode of a bulb that is on now; null: none
   // without an effect chosen yet the name is something like "station"
   const stripName = () => (strip && strip.id && strip.name) || 'Effect';
   return {
@@ -144,25 +150,23 @@ function lightEffects(device, wanted = () => true) {
         strip = await device.request('get_lighting_effect');
         return { effect: Boolean(strip.enable) };
       }
-      current = info.dynamic_light_effect_enable ? String(info.dynamic_light_effect_id) : null;
+      const current = info.dynamic_light_effect_enable ? String(info.dynamic_light_effect_id) : null;
       return { L1: current === 'L1', L2: current === 'L2' };
     },
     set: async (id, on) => {
       if (id === 'effect') {
-        strip = strip || await device.request('get_lighting_effect');
+        strip = await device.request('get_lighting_effect');
+        if (!on && !strip.enable) {return { effect: false };} // not on: "off" would change what the strip shows now
         if (on && !strip.id) {throw new Error('no effect to start: choose one in the Tapo app once');}
         await device.request('set_lighting_effect', { ...strip, enable: on ? 1 : 0 });
         return { effect: on };
       }
-      // "Relax off" is not "Party off": a scene can switch one on and the other off
-      if (!on && typeof current === 'string' && current !== id) {return { [id]: false };}
-      current = on ? id : null;
-      try {
-        await device.request('set_dynamic_light_effect_rule_enable', on ? { enable: true, id } : { enable: false });
-      } catch (err) {
-        current = undefined;
-        throw err;
+      if (!on) {
+        // "Relax off" is not "Party off": a scene can switch one on and the other off. And it does nothing to a lamp without either.
+        const info = await device.request('get_device_info');
+        if (!info.dynamic_light_effect_enable || String(info.dynamic_light_effect_id) !== id) {return { [id]: false };}
       }
+      await device.request('set_dynamic_light_effect_rule_enable', on ? { enable: true, id } : { enable: false });
       return { L1: false, L2: false, [id]: on };
     },
   };
@@ -172,7 +176,7 @@ const BOOST_S = 30 * 60;
 
 /** A radiator valve's child lock, and for the KE110 its boost (heats for a while, then goes back by itself). */
 function valveSwitches(relay, wanted) {
-  const call = (method, params) => relay.parent.childCall(relay.id, [{ method, params }]);
+  const call = (method, params) => relay.call(method, params);
   const list = [];
   if (wanted.childLock) {list.push({ id: 'lock', name: 'Child Lock' });}
   if (wanted.boost) {list.push({ id: 'boost', name: 'Boost' });}
@@ -197,7 +201,7 @@ function vacuumButtons(device, wanted) {
   return {
     momentary: true,
     list: () => list,
-    set: (id) => (id === 'bin' ? device.request('setSwitchDustCollection', { switch_dust_collection: true }) : device.request('playSelectAudio', { audio_type: 'seek_me' })),
+    set: (id) => (id === 'bin' ? device.request('setSwitchDustCollection', { switch_dust_collection: true }, { once: true }) : device.request('playSelectAudio', { audio_type: 'seek_me' }, { once: true })),
   };
 }
 
@@ -214,7 +218,7 @@ function infraredRemote(hub, child, wanted) {
   return {
     momentary: true,
     list: () => remoteKeys(child).filter((k) => wanted.includes(k.id)),
-    set: (id) => hub.childCall(child.device_id, [{ method: 'sendIrCmdById', params: { name: id } }]),
+    set: (id) => hub.childCall(child.device_id, [{ method: 'sendIrCmdById', params: { name: id } }], { once: true }), // "power" sent twice switches the TV off again
   };
 }
 

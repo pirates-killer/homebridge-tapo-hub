@@ -183,7 +183,7 @@ class ValveAccessory extends ChildAccessory {
     this.svc.getCharacteristic(Doing).setProps({ validValues: [Doing.OFF, Doing.HEAT] });
     this.show(this.svc, Characteristic.CurrentTemperature, 'temp');
     // a choice, not a reading: what "heat" asks for when the valve is off and only tells its frost temperature
-    this.state.target = clamp(20, min, max);
+    this.state.target = target.value;
     this.show(this.svc, Characteristic.TargetTemperature, 'target');
     this.show(this.svc, Mode, 'mode');
     this.show(this.svc, Doing, 'doing');
@@ -196,8 +196,12 @@ class ValveAccessory extends ChildAccessory {
 
   async send({ target, mode }) {
     const { TargetHeatingCoolingState: Mode } = this.hap.Characteristic;
-    // choosing a temperature switches heating on, like in the Tapo app
-    const off = mode === undefined ? target === undefined && this.state.mode === Mode.OFF : mode === Mode.OFF;
+    const off = (mode ?? this.state.mode) === Mode.OFF;
+    if (mode === undefined && off) { // a temperature for a valve that is off is for later: it doesn't start to heat
+      if (!this.reachable) {throw this.commFailure();}
+      this.state.target = target;
+      return;
+    }
     const params = off ? { frost_protection_on: true } : { frost_protection_on: false, target_temp: fromC(target ?? this.state.target, this.child) };
     try {
       await this.device.setInfo(params);
@@ -206,7 +210,7 @@ class ValveAccessory extends ChildAccessory {
       throw this.commFailure();
     }
     this.state.mode = off ? Mode.OFF : Mode.HEAT;
-    if (!off && target !== undefined) {this.state.target = target;}
+    if (target !== undefined) {this.state.target = target;}
     this.platform.devicePolled(this.device, 'soon');
   }
 

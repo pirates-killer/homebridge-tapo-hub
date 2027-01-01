@@ -1,5 +1,6 @@
 'use strict';
 const { BaseAccessory } = require('./base');
+const { moment } = require('../lib/device');
 
 // getVacStatus.status, as in the Tapo app (RobotStatusType)
 const CLEANING = 1, GOING_HOME = 4, CHARGING = 5, CHARGED = 6;
@@ -31,7 +32,23 @@ class VacuumAccessory extends BaseAccessory {
   get low() {return this.state.battery === undefined ? undefined : Number(this.state.battery <= 15);}
   get charging() {return this.state.status === CHARGING ? 1 : 0;}
 
-  async pause() {
+  /** One command after the other, each from what the vacuum does by then: an "off" right after an "on" has to see the "on". */
+  inTurn(fn) {
+    const p = (this.line || Promise.resolve()).then(fn, fn);
+    this.line = p.catch(() => {});
+    return p;
+  }
+
+  /** What it does right now: it can have been sent off in the Tapo app, or be away. */
+  async look() {
+    const { status } = await this.device.request('getVacStatus');
+    if (Number.isInteger(status)) {this.state.status = status;}
+  }
+
+  pause() {return this.inTurn(() => this.pauseNow());}
+  run(on) {return this.inTurn(() => this.runNow(on));}
+
+  async pauseNow() {
     try {
       await this.device.request('setRobotPause', { pause: true });
     } catch (err) {
@@ -39,13 +56,15 @@ class VacuumAccessory extends BaseAccessory {
       throw this.commFailure();
     }
     this.state.status = PAUSE_OF[this.state.status] || 7;
+    this.device.wroteAt = moment();
     this.platform.devicePolled(this.device, 'soon');
   }
 
-  async run(on) {
-    // "off" sends it home from anywhere: paused or stopped in the middle of a room it isn't working either
-    if (on ? this.working : AT_HOME.has(this.state.status)) {return;}
+  async runNow(on) {
     try {
+      await this.look();
+      // "off" sends it home from anywhere: paused or stopped in the middle of a room it isn't working either
+      if (on ? this.working : AT_HOME.has(this.state.status)) {return;}
       if (!on) {
         await this.device.request('setSwitchCharge', { switch_charge: true });
       } else if (PAUSED.has(this.state.status)) {
@@ -58,15 +77,17 @@ class VacuumAccessory extends BaseAccessory {
       throw this.commFailure();
     }
     this.state.status = on ? CLEANING : GOING_HOME;
+    this.device.wroteAt = moment();
     this.platform.devicePolled(this.device, 'soon');
   }
 
   /** Its state isn't in get_device_info: read here, with every poll. */
   async read() {
     const { Characteristic } = this.hap;
+    const asked = moment();
     const vac = await this.device.request('getVacStatus');
     const battery = await this.device.request('getBatteryInfo');
-    if (Number.isInteger(vac.status)) {this.state.status = vac.status;}
+    if (Number.isInteger(vac.status) && !(this.device.wroteAt > asked)) {this.state.status = vac.status;}
     if (Number.isFinite(battery.battery_percentage)) {this.state.battery = Math.min(100, Math.max(0, battery.battery_percentage));}
     const errors = [].concat(vac.err_status || []).filter((e) => e > 0);
     if (errors.join() !== (this.errors || '')) {
@@ -100,7 +121,7 @@ class ChimeAccessory extends BaseAccessory {
         try {
           // the sound chosen in the Tapo app, played once
           const c = await device.request('get_chime_alarm_configure').catch(() => ({}));
-          await device.request('play_alarm', { ...(c.type ? { alarm_type: c.type } : {}), ...(c.volume ? { alarm_volume: c.volume } : {}), alarm_duration: 0 });
+          await device.request('play_alarm', { ...(c.type ? { alarm_type: c.type } : {}), ...(c.volume ? { alarm_volume: c.volume } : {}), alarm_duration: 0 }, { once: true });
         } catch (err) {
           this.log.warn(`[${this.name}] could not ring: ${err.message}`);
           throw this.commFailure();

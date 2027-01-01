@@ -131,7 +131,7 @@ class MotionAccessory extends BaseAccessory {
     this.svc.getCharacteristic(Characteristic.MotionDetected).onGet(() => this.value(this.deaf ? undefined : this.state.motion));
     this.fromList = !device.hasLogs;
     this.batterySvc = battery(this);
-    this.clearAfterMs = (platform.config.motionClearSeconds ?? 30) * 1000;
+    this.clearAfterMs = Math.max(1, platform.config.motionClearSeconds ?? 30) * 1000;
     this.timer = null;
   }
 

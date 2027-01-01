@@ -8,7 +8,7 @@ const path = require('node:path');
 const { anyTicked, cleanSettings, isTicked } = require('./lib/settings');
 const crypto = require('node:crypto');
 const { discover } = require('./lib/discovery');
-const { createDevice, kindOf, isKasa, unsupportedReason } = require('./lib/device');
+const { createDevice, moment, kindOf, isKasa, unsupportedReason } = require('./lib/device');
 const { HubWatcher } = require('./lib/hubwatch');
 const { HomeKitRemote } = require('./lib/homekit-remote');
 const { createRotation } = require('./lib/rotation');
@@ -30,7 +30,7 @@ const { newReasons } = require('./lib/protection');
 const { EnergyStore } = require('./lib/matter/energy');
 const { CameraManager } = require('./lib/camera/manager');
 const { RingListener } = require('./lib/camera/rings');
-const { RelayBox, Relay, mayHaveRelays } = require('./lib/relays');
+const { RelayBox, Relay, mayHaveRelays, seenAgain } = require('./lib/relays');
 const { isBeta } = require('./lib/relay-log');
 const { hold, release } = require('./lib/waiting');
 const { version } = require('./package.json');
@@ -507,8 +507,15 @@ class TapoHubPlatform {
     if (x.gone) {return;}
     try {
       await x.refresh(info);
+      x.refused = null;
     } catch (err) {
       if (typeof err.code !== 'number' || err.code === INTERNAL_ERROR) {throw err;}
+      // not after one odd answer: its automations go with it
+      x.refused = seenAgain(x.refused, 'no', this.config._testSureMs, Date.now());
+      if (!x.refused.sure) {
+        x.readAt = Date.now() - 15_000; // asked again a bit sooner
+        return;
+      }
       x.gone = true;
       this.log.info(`${this.label(dev)}: a switch that was ticked is not something the ${dev.rec.model} can do (${err.message}): removed from Home.`);
       if (x.remove) {x.remove();} else if (x.prefix) {this.clearExtras(x);} else {this.unregister(x.accessory.UUID, 'removed from HomeKit');}
@@ -576,6 +583,10 @@ class TapoHubPlatform {
       }
     }
     const garageId = `${hkId}:garage`;
+    if (o.garage && dev.kind === 'switch' && info.is_pulse_mode === undefined && this.cached.has(this.uuid(garageId))) {
+      dev.ready = false;
+      throw Object.assign(new Error('it doesn\'t say whether it is in pulse mode'), { code: 'INCOMPLETE' }); // it was a garage door: asked again, nothing is removed
+    }
     if (o.garage && dev.kind === 'switch' && Number(info.is_pulse_mode) === 1) {
       handler = new GarageAccessory(this, this.accessoryFor(garageId, name, Categories.GARAGE_DOOR_OPENER, dev.id), dev, String(o.garage));
       handler.setInfo({ model: dev.rec.model, serial: dev.rec.mac, firmware: info.fw_ver });
@@ -842,7 +853,7 @@ class TapoHubPlatform {
       if (host) {this.clearExtras(host);}
       return;
     }
-    const source = valveSwitches(new Relay(hub, child, 'valve'), o);
+    const source = valveSwitches(this.handlers.get(child.device_id).device, o);
     const x = this.extra(id, `${name} Extras`, hub, source, hub.id, host);
     if (!x) {return;}
     if (!host) {x.setInfo({ model: child.model, serial: child.mac, firmware: child.fw_ver });}
@@ -914,6 +925,7 @@ class TapoHubPlatform {
 
   async refreshChildren(hub) {
     hub.lastChildren = Date.now();
+    const asked = moment();
     try {
       const children = await hub.getChildren();
       if (hub.listFails >= LIST_TRIES) {this.log.info(`Hub ${this.label(hub)}: its devices can be read again.`);}
@@ -923,6 +935,7 @@ class TapoHubPlatform {
         const h = this.handlers.get(c.device_id);
         if (h) {
           h.setReachable(c.status !== 'offline');
+          if (h.device?.wroteAt > asked) {continue;} // switched since the list was asked for
           h.updateChild(c);
           if (h.extras) {
             h.extras.setReachable(c.status !== 'offline');
