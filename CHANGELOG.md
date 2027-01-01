@@ -22,6 +22,7 @@ loses its answer, or Homebridge restarts just then? That found these, all fixed:
 - **Camera lamps**: two taps at once could cancel each other, and the camera's settings in Home showed old values while it was away.
 - **A switch you ticked** could disappear from Home, with its automations, after one odd answer of the device.
 - **Switches and radiator valves on a hub, relays**: a tap at the moment the state was read jumped back in Home for a second.
+- **Doorbell**: when its port was taken at the start, the button stayed silent until a restart. Now it is tried again.
 - **Settings**: a very large number made a timer run non-stop.
 - **Log**: with debug logging on, an unreadable answer or a broken `config.json` was quoted in the log, which could show a part of a password.
 

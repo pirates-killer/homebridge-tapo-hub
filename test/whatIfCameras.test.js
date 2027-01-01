@@ -2,7 +2,9 @@
 // The switches of a camera at an odd moment. A lamp that can only be "turned over" is like a garage door: once too often is wrong.
 const test = require('node:test');
 const assert = require('node:assert');
+const dgram = require('node:dgram');
 const hap = require('@homebridge/hap-nodejs');
+const { RingListener } = require('../lib/camera/rings');
 const { CameraControls } = require('../lib/camera/controls');
 const { homeSettings } = require('../accessories/camera-switches');
 
@@ -69,4 +71,26 @@ test('status light in the settings of the camera: No Response while the camera d
   await c.poll();
   assert.ok(!await led.handleGetRequest());
   c.stop();
+});
+
+test('doorbell: its port is taken at the start: said once, tried again, and heard as soon as it is free', async () => {
+  const other = dgram.createSocket('udp4'); // somebody who doesn't share
+  await new Promise((r) => other.bind(0, r));
+  const { port } = other.address();
+  const lines = [];
+  const say = (m) => lines.push(m);
+  const bells = new RingListener({ log: { info: say, warn: say, debug() {} }, port, retryMs: 40 });
+  let rang = 0;
+  bells.add('door', () => '127.0.0.1', () => rang++);
+  await wait(150);
+  assert.equal(lines.length, 1, lines.join());
+  await new Promise((r) => other.close(r));
+  await wait(120);
+  const door = dgram.createSocket('udp4');
+  await new Promise((r) => door.send('ring', port, '127.0.0.1', r));
+  await wait(50);
+  assert.equal(rang, 1);
+  assert.match(lines[1], /heard again/);
+  bells.stop();
+  door.close();
 });
