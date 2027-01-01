@@ -52,7 +52,7 @@ twice. Tapo Hub adds the power readings of switch mode, and needs no Matter pair
 ## Trying a beta version
 
 In the Homebridge UI: *Plugins* → **Tapo Hub** → the ⋮ menu → *Manage Version* (*Install Alternate Version*
-in older ones) → choose the newest version with **beta** in its name → restart. The same menu brings you back to
+in older ones) → choose the newest version with **beta** or **rc** in its name → restart. The same menu brings you back to
 the normal version.
 
 ## Something doesn't work? The relay log

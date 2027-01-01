@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## 1.0.0-rc.1 (2027-01-02)
+The release candidate of 1.0.0: when nothing new turns up, this becomes 1.0.0 as it is.
+
 Nearly every Tapo and Kasa device that can be used on the home network, TP-Link's new login, camera switches and much more: everything from the 1.0.0
 betas below. **Coming from 0.3, your devices keep their rooms, scenes and automations**, and new options are off until you tick them. What looks different:
 buttons and motion sensors no longer show a battery percentage that nobody had measured, only *low battery*; and a power strip or S112 that was one tile
