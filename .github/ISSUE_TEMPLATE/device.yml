@@ -1,0 +1,30 @@
+name: My device works (or doesn't)
+description: Tell us how a device does, so the device table can say "Tested". One or two lines are enough.
+title: "Device: "
+body:
+  - type: input
+    id: model
+    attributes: { label: "Device model", placeholder: "T315, RV30, C520WS…" }
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes:
+      label: How does it go?
+      options: ["It works", "It works, except for something", "It doesn't work"]
+    validations: { required: true }
+  - type: input
+    id: firmware
+    attributes: { label: "Firmware version (Tapo app → device → Settings → Firmware)", placeholder: "1.4.1 Build 240314" }
+    validations: { required: true }
+  - type: input
+    id: hub
+    attributes: { label: "Its hub, if it has one", placeholder: "H100" }
+  - type: input
+    id: version
+    attributes: { label: "Tapo Hub version", placeholder: "1.0.0" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you try?
+      description: "For example: on and off, brightness, live view. If something is wrong, add the log lines from that moment (remove e-mail addresses, names and IP addresses first)."

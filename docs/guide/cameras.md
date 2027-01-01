@@ -83,6 +83,7 @@ your storage). Needs a **home hub** (Apple TV or HomePod) and an **iCloud+** pla
   live view and motion only.
 
 ## More switches
+**Experimental**: nobody has confirmed them on a real camera yet.
 
 Tick them per camera in the settings. A camera only gets what it has; the log says what it lacks.
 

@@ -80,7 +80,9 @@ in the settings. For that, Homebridge has to run in *insecure mode* ([what that 
 | Cameras C1xx/C2xx/C3xx, TC, wired doorbells | live view with sound, snapshots, motion, HomeKit Secure Video (Camera Account) |
 
 **Not everything was tested on a real device.** The [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices)
-says for each one whether it is *tested*, *checked* against recordings of a real one, or *built from the app*.
+says for each one whether it is *tested*, *checked* against recordings of a real one, or *built from the app*. The garage door, robot vacuums and the
+switches of cameras are **experimental** until somebody confirms them on a real device. Do you have one?
+[Tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues/new/choose), also when it just works.
 
 **TP-Link's new login (TPAP) works.** Newer firmware uses it while *Tapo app → Me → Third-Party Services → Third-Party Compatibility* is
 off. Tapo Hub signs in either way and follows by itself when you change the switch. It is tested on a P110, L510E, L530E and H100. The
@@ -125,6 +127,17 @@ new accessories. See the docs (Configuration → Power in Apple Home).
 
 https://pirates-killer.github.io/homebridge-tapo-hub/: setup, buttons and dial, shared accounts,
 every option, and how it works inside.
+
+## Your passwords and your network
+
+- Everything happens on your own network. Your TP-Link login is only used to sign in to your own devices, never sent to us, and not written to the log.
+- Some devices (robot vacuums, H200 and H500 hubs, cameras) are reached over HTTPS with a certificate they made themselves. There is nothing to check
+  such a certificate against, so Tapo Hub doesn't. Instead the login proves that it is your device: both sides have to show that they know the password.
+- The *older login* (AES) can't prove that. It is off, unless you allow it for a device.
+- For the dial to control accessories of other plugins, Tapo Hub reads the bridges and their PIN from Homebridge's own `config.json`. They stay on this computer.
+- The button of a doorbell is a message that any device on your network could send, so don't let it open a door.
+
+Found a security problem? Please [report it in private](https://github.com/pirates-killer/homebridge-tapo-hub/security/advisories/new).
 
 ## Say hello
 

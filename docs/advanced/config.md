@@ -44,7 +44,7 @@ hand.
 | `sweep` | `true` | Also ask every address of the local network directly (mesh Wi-Fi). |
 | `powerThreshold` | `2` | Watts above which a plug shows *In Use*. |
 | `relayLog` | on in beta versions | What devices with several relays report and answer, in the log ([relay log](guide/relays.md)). Holds no names, ids or addresses. |
-| `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears. |
+| `motionClearSeconds` | `30` | Seconds without motion before a motion sensor clears (1–3600). |
 | `homebridgeConfigPath` | Homebridge's own | Where to find the bridges for [dial targets](advanced/dial.md). |
 
 Device and button ids are shown by the settings page (it writes them for you); they are the ids the

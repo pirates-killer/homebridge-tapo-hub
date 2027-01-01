@@ -12,6 +12,8 @@ node test/e2e/lights.js        # dimmers, two-part lamps, fan, Adaptive Lighting
 node test/e2e/kasa.js          # Kasa with old and new firmware, and one that gets its update meanwhile
 node test/e2e/more-devices.js  # vacuums, chime, locks, H200, the older login
 npm run lint
+OLD_PLUGIN=<folder of an installed 0.3.8> node test/e2e/upgrade.js   # to this version and back: everything keeps its place in Home
+WHAT_IF_SEED=5000 WHAT_IF_RUNS=300 node --test test/whatIfRandom.test.js   # other random stories
 
 node --expose-gc test/soak.js 600         # does it leak or get slower? 10 minutes = most of a day of normal use
 node --expose-gc test/soak.js 600 camera  # the same for live view, snapshots and recordings
@@ -42,6 +44,12 @@ keep them apart: `unshare -rn sh -c "ip link set lo up; node test/e2e/kasa.js"` 
 - `test/regressions.test.js` plays problems again that were reported here, or for the same devices in python-kasa and Home Assistant. Each test
   names its report. Reading their new issues now and then is the cheapest way to find our next bug.
 - `test/shown-states.test.js`: Home only shows what a device said, and only hears "done" when it was done. New accessories belong in here.
+- `test/whatIf*.test.js` ask "what if" for everything: each accessory type tapped while it is away, refuses, was changed in the Tapo app, is tapped
+  twice, or restarts (`whatIfTaps`); the garage door (`whatIfGarage`); each setting with odd values, and no password in any log line (`whatIfOptions`, which
+  also fails when a setting is in no test); camera switches (`whatIfCameras`); and random stories, where "ok" has to mean done and Home has to show what the
+  device is in the end (`whatIfRandom`). A new accessory goes into the tables of `whatIfTaps` and `whatIfRandom`.
+- **Commands that can't be repeated** (a garage door's button, an infrared key, a chime) are sent with `{ once: true }`: when their answer gets lost they
+  are not sent again.
 - `test/tpap.test.js` also compares SPAKE2+ with the test numbers in RFC 9383.
 - `test/matter.test.js` covers the fast lane (against the dev copy of matter.js), the arbiter, the
   energy counter and the Matter plug with a fake `api.matter`.

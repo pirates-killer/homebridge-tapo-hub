@@ -1,14 +1,33 @@
 # Changelog
 
-## 1.0.0-beta.6 (not released yet)
-- **Live view that stutters or stays broken for the first seconds**, mostly on an Apple TV. The video could start before the viewer was ready. The
-  first picture was then lost, and the camera sends the next one only 2 seconds later. It now waits until the viewer is ready (about a second).
-  With debug logging on, the line "live view stopped" tells how long the first picture took.
+## 1.0.0 (not released yet)
+Nearly every Tapo and Kasa device that can be used on the home network, TP-Link's new login, camera switches and much more: everything from the 1.0.0
+betas below. **Coming from 0.3, your devices keep their rooms, scenes and automations**, and new options are off until you tick them. What looks different:
+buttons and motion sensors no longer show a battery percentage that nobody had measured, only *low battery*; and a power strip or S112 that was one tile
+without a use becomes a tile per socket or switch.
 
-## 1.0.0-beta.5 (unreleased)
-Checked against [Homebridge's requirements](https://github.com/homebridge/plugins/blob/latest/CHECKS.md) for certified plugins and its list of
-[common mistakes](https://developers.homebridge.io/#/certification/common-mistakes). Their checks now run on every change.
+**Not every device was tested on a real one.** The [device table](https://pirates-killer.github.io/homebridge-tapo-hub/#/advanced/devices) says which.
+The garage door, robot vacuums and the switches of cameras are marked *experimental* until an owner confirms them. If you have one,
+[please tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues/new/choose), also when it just works.
 
+Since 1.0.0-beta.4 every accessory and every setting was tested with "what if": what if it is unplugged, was changed in the Tapo app, is tapped twice,
+loses its answer, or Homebridge restarts just then? That found these, all fixed:
+- **Garage door**: when the relay's answer got lost, its button was pressed a second time, which can stop or turn the door. A *close* right after an *open*
+  did the same. And one incomplete answer at the start could remove the door from Home.
+- **Infrared keys, chime, Empty Bin**: also sent twice when an answer got lost. A second "power" switches a TV off again.
+- **Radiator valves**: a temperature set while the valve is off switched the heating on. It is now kept for the next time it heats.
+- **Robot vacuums**: a tap for what Home showed already did nothing, also when the vacuum was away or had been changed in the Tapo app.
+- **Lamps**: 0 % brightness was the lowest light; now it is off.
+- **Party, Relax and strip effects**: switching one off that wasn't on could change the lamp.
+- **Camera lamps**: two taps at once could cancel each other, and the camera's settings in Home showed old values while it was away.
+- **A switch you ticked** could disappear from Home, with its automations, after one odd answer of the device.
+- **Switches and radiator valves on a hub, relays**: a tap at the moment the state was read jumped back in Home for a second.
+- **Settings**: a very large number made a timer run non-stop.
+- **Log**: with debug logging on, an unreadable answer or a broken `config.json` was quoted in the log, which could show a part of a password.
+
+Also new since 1.0.0-beta.4:
+- **Live view that stutters or stays broken for the first seconds**, mostly on an Apple TV. The video could start before the viewer was ready; now it
+  waits for it (about a second). Confirmed with a C200.
 - **A value the device hasn't told is *No Response*, never a guess**: switches, lamps, fans, vacuums, locks and radiator valves before
   their first reading, and the target of a door lock in a state this plugin doesn't know (it said "should be locked").
 - **Batteries**: S200, T100 and others only tell whether the battery is low. Home showed 100 % or 10 %, which nobody had measured; now it
@@ -17,6 +36,7 @@ Checked against [Homebridge's requirements](https://github.com/homebridge/plugin
 - **Several relays** (S112, power strips): accessories that are no longer used are removed after the device has said so for a minute. Two
   answers in a row, seconds apart, were enough before, and removing one costs its room and automations.
 - The settings page gets its QR code library as a normal package, not from inside Homebridge.
+- [Homebridge's own checks](https://github.com/homebridge/plugins/blob/latest/CHECKS.md) for certified plugins run on every change.
 
 ## 1.0.0-beta.4 (2026-12-29)
 Fixed:
@@ -156,6 +176,13 @@ ones. Please tell us how it goes on a real one.** Asked for by [@vitva](https://
 - The old single tile of such a device is replaced, so the new ones need their room and automations.
 - **Relay log**: beta versions write what these devices report and answer to the log, without names, ids or addresses,
   so you can post it. `relayLog` turns it on or off.
+
+## 0.3.8 (2026-12-29)
+- **The dial dimmed a lamp but didn't switch it off** when the lamp uses Adaptive Lighting. Every step of dimming also gives the lamp a new white,
+  and one that went out right after the "off" switched it on again, at its lowest brightness. More turns to the left then did nothing. The same
+  could happen when a lamp was dimmed and switched off in Home at the same moment.
+
+Nothing changes in your settings or in Apple Home.
 
 ## 0.3.7 (2026-12-25)
 Four fixes, found while testing 1.0.0:

@@ -11,7 +11,7 @@ body:
     validations: { required: true }
   - type: input
     id: versions
-    attributes: { label: "Tapo Hub / Homebridge / Node.js versions", placeholder: "0.1.0 / 2.5.1 / 24.x" }
+    attributes: { label: "Tapo Hub / Homebridge / Node.js versions", placeholder: "1.0.0 / 2.5.1 / 24.x" }
     validations: { required: true }
   - type: textarea
     id: what

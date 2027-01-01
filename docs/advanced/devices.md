@@ -8,6 +8,8 @@ What stands behind each device, honestly:
 | **Checked** | Tapo Hub was run against recordings of the answers of a real device (made by the python-kasa community). It appears correctly and switches there; nobody has confirmed it at home yet. |
 | **Built from the app** | Built from what the Tapo or Kasa app sends, and tested with a simulated device only. |
 
+The garage door, robot vacuums and the switches of cameras are called **experimental** in the settings until an owner has confirmed them.
+
 If you have a device that isn't *Tested*, please [tell us how it goes](https://github.com/pirates-killer/homebridge-tapo-hub/issues), also
 when it just works.
 

@@ -31,7 +31,7 @@ const record = (sim, extra = {}) => ({
   mac: String(sim.state.mac).replace(/-/g, ':'), ...extra,
 });
 
-async function startHomebridge(platform, { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-e2e-')), matter = false } = {}) {
+async function startHomebridge(platform, { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tapohub-e2e-')), matter = false, root: plugin = root } = {}) {
   const port = 52000 + Math.floor(Math.random() * 900);
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
     bridge: { name: 'TapoHub E2E', username: '0E:AA:BB:CC:EE:10', port, pin: PIN, ...(matter ? { matter: { port: port + 1000 } } : {}) },
@@ -40,7 +40,7 @@ async function startHomebridge(platform, { dir = fs.mkdtempSync(path.join(os.tmp
   const plugins = path.join(dir, 'plugins');
   if (!fs.existsSync(plugins)) {
     fs.mkdirSync(plugins);
-    fs.symlinkSync(root, path.join(plugins, 'homebridge-tapo-hub'));
+    fs.symlinkSync(plugin, path.join(plugins, 'homebridge-tapo-hub'));
   }
   const hb = spawn(process.execPath, [path.join(process.env.HOMEBRIDGE_DIR || path.join(root, 'node_modules/homebridge'), 'bin/homebridge.js'), '-U', dir, '-P', plugins, '--strict-plugin-resolution', '-I'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const self = { dir, log: '' };

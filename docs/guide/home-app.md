@@ -15,7 +15,7 @@
 | Temperature sensor T310, T315 | Temperature + humidity | |
 | Presence sensor | Occupancy sensor | Also a light sensor when it measures the light. |
 | Battery switch S210, S220 | Switch | One per button. |
-| Radiator valve KE100 | Thermostat | *Heat* or *Off* (off: frost protection). In summer mode it shows *Off*; end that mode in the Tapo or Kasa app. |
+| Radiator valve KE100 | Thermostat | *Heat* or *Off* (off: frost protection). A temperature you set while it is *Off* is used the next time it heats. In summer mode it shows *Off*; end that mode in the Tapo or Kasa app. |
 | Hub siren *(optional)* | Switch | With the sound, volume and duration from the Tapo app. |
 | Robot vacuum | Switch | On: clean (or go on). Off: back to the dock. Battery level. Or a real vacuum, [through Matter](#more-switches-per-device). |
 | Chime D100C | Switch | Rings once, then goes back to off. |
@@ -45,7 +45,7 @@ open its settings there and choose *Show as Separate Tiles*. The switches of a c
 | Child Lock, Boost | KE100, KE110 (Boost) | Switches |
 | Empty Bin, Locate | Robot vacuums | Buttons (switches that go back to off) |
 | Show as a vacuum | Robot vacuums | A vacuum with start, pause and dock. Needs Matter on this bridge (Homebridge 2.0 or newer) and iOS 18.4. It is added to Home once, with its own code from the Homebridge log. |
-| Garage door | S110E in pulse mode + a door sensor (T110) | A garage door. It moves only when the sensor says where the door is, never twice at once, and says so when it didn't arrive within 30 seconds. |
+| Garage door | S110E in pulse mode + a door sensor (T110) | A garage door. **Experimental.** It moves only when the sensor says where the door is, never twice at once, and says so when it didn't arrive within 30 seconds. |
 | Keys | Infrared remotes on an H110 | A switch per key. The hub sends the code and can't know what the TV did with it. |
 | Doorbell button | H200, H500 with a doorbell | A button for automations |
 
@@ -66,6 +66,9 @@ open its settings there and choose *Show as Separate Tiles*. The switches of a c
 - **Cameras** have theirs in the *Cameras* step: [More switches](guide/cameras.md#more-switches).
 
 Untick it, save and restart, and it is gone from Home again.
+
+The sensor says "open" as soon as the door starts to move. So for 30 seconds after you opened it, *close* is refused with a line in the log: pressing
+the opener's button then would stop the door half way. The same goes when the relay's answer got lost and nobody knows whether it pressed.
 
 A garage door can hurt somebody. Keep the opener's own safety (light barrier, obstacle stop) working, and try it while you can see the door.
 

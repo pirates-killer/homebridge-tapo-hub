@@ -208,7 +208,7 @@
    * The words are those of the Tapo app. The page shows those the device can have (`can`).
    */
   const EXTRAS = {
-    matter: (n) => ['Show as a vacuum', `${n} becomes a real vacuum in the Home app, with start, pause and dock, instead of an on/off switch. It comes through Matter, which has to be on for this bridge (see Power in Apple Home), and is added to Home once with a code of its own, from the Homebridge log.`],
+    matter: (n) => ['Show as a vacuum (experimental)', `${n} becomes a real vacuum in the Home app, with start, pause and dock, instead of an on/off switch. It comes through Matter, which has to be on for this bridge (see Power in Apple Home), and is added to Home once with a code of its own, from the Homebridge log.`],
     led: (n) => ['Status LED', `Puts the small light on ${n} itself into “Status Lights”: one tile in Home that switches the small lights of all devices where this is ticked. ${n} itself stays as it is.`],
     childLock: (n) => ['Child Lock', `Adds the switch “Child Lock” inside ${n} in Home. On: the temperature can only be changed in an app, not on the valve.`],
     boost: (n, d) => ['Boost', `Adds the switch “Boost” inside ${n} in Home. On heats up quickly${d.boostMinutes ? ` for ${d.boostMinutes} minutes, the time set in the Tapo app` : ' for the time set in the Tapo app'}, then goes back to the temperature you had.`],
@@ -251,10 +251,10 @@
     if (!(d.can || []).includes('garage')) {return null;}
     const sensors = found.devices.flatMap((x) => (x.kind === 'hub' ? x.children.filter((c) => c.kind === 'contact') : []));
     const now = override(d.id)?.garage || '';
-    return h('label', { class: 'th-opt' }, h('span', {}, 'Garage door with the sensor ',
+    return h('label', { class: 'th-opt' }, h('span', {}, 'Garage door (experimental) with the sensor ',
       h('select', { class: 'form-control', 'aria-label': 'Door sensor', onchange: (e) => setOption(d.id, 'garage', e.target.value || false) },
         h('option', { value: '', selected: !now }, 'none: a switch'), sensors.map((c) => h('option', { value: c.id, selected: c.id === now }, c.name))),
-      h('span', { class: 'th-muted' }, sensors.length ? `${d.name || d.model} becomes a garage door in Home, with open and close. It only moves when the sensor says where the door is.` : 'Needs a door sensor (T110) on a hub, at the garage door.')));
+      h('span', { class: 'th-muted' }, sensors.length ? `${d.name || d.model} becomes a garage door in Home, with open and close. It only moves when the sensor says where the door is, and not again within 30 seconds after it was told to open. Nobody has confirmed this on a real door yet: try it while you can see the door.` : 'Needs a door sensor (T110) on a hub, at the garage door.')));
   }
 
   /** The keys of an infrared remote (H110). */
@@ -561,10 +561,10 @@
     ['audio', 'Sound', true, 'Sound in the live view and in recordings.'],
     ['recording', 'Recording', true, 'HomeKit Secure Video. Turn it on in the Home app too (camera → Recording Options).'],
     // these need the TP-Link account that owns the camera, not only its Camera Account
-    ['privacy', 'Privacy Mode', false, (n) => `Adds the switch “${n} Privacy” to Home. On covers the lens: no picture, no motion, no recording.`],
-    ['light', 'Floodlight or spotlight', false, (n) => `Adds the light “${n} Light” to Home, for cameras with a lamp.`],
-    ['siren', 'Siren', false, (n) => `Adds the switch “${n} Siren” to Home. On sounds the siren of the camera, off stops it. It is loud.`],
-    ['tracking', 'Auto Tracking', false, (n) => `Adds the switch “${n} Auto Tracking” to Home. On: the camera turns to follow what moves. For cameras that can turn.`],
+    ['privacy', 'Privacy Mode (experimental)', false, (n) => `Adds the switch “${n} Privacy” to Home. On covers the lens: no picture, no motion, no recording.`],
+    ['light', 'Floodlight or spotlight (experimental)', false, (n) => `Adds the light “${n} Light” to Home, for cameras with a lamp.`],
+    ['siren', 'Siren (experimental)', false, (n) => `Adds the switch “${n} Siren” to Home. On sounds the siren of the camera, off stops it. It is loud.`],
+    ['tracking', 'Auto Tracking (experimental)', false, (n) => `Adds the switch “${n} Auto Tracking” to Home. On: the camera turns to follow what moves. For cameras that can turn.`],
   ];
 
   /** Options that are ticked one by one: [setting, id, label, explanation]. The viewpoints are known once the camera has told them. */
